@@ -39,6 +39,7 @@ $index_url = maintenance_new_maintenance_index_url();
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<?php require_once __DIR__ . '/includes/mn_favicon.php'; ?>
 <link rel="stylesheet" href="css/mn-theme.css" />
 <link rel="stylesheet" href="css/mn-layout.css" />
 <link rel="stylesheet" href="css/mn-nav.css?v=<?php echo filemtime(__DIR__ . '/css/mn-nav.css'); ?>" />

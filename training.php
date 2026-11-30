@@ -137,6 +137,7 @@ $render_fb = function (array $rows, $show_topic) use ($unlocked, $d, $t, $view, 
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<?php require_once __DIR__ . '/includes/mn_favicon.php'; ?>
 <link rel="stylesheet" href="css/mn-theme.css" />
 <link rel="stylesheet" href="css/mn-layout.css" />
 <link rel="stylesheet" href="css/mn-nav.css?v=<?php echo filemtime(__DIR__ . '/css/mn-nav.css'); ?>" />

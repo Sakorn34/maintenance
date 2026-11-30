@@ -588,7 +588,7 @@ jQuery(document).ready(function ($) {
         <div class="mn-dj2-card mn-dj2-machine" data-dj-m="<?php echo (int) $k; ?>"<?php echo $k > 0 ? ' hidden' : ''; ?>>
           <div class="mn-dj2-mh">
             <span class="mn-dj2-pn"><?php echo dj_h($mc['product']); ?></span>
-            <span class="mn-dj2-sn">S/N <?php echo dj_val($mc['sn']); ?></span>
+            <span class="mn-dj2-sn" title="หมายเลขสินค้า"><span class="mn-dj2-sn-val"><?php echo dj_val($mc['sn']); ?></span></span>
             <?php if ($ins !== '') { ?><span class="mn-dj2-chip <?php echo $ins_in ? 'is-blue' : 'is-gray'; ?>"><?php echo dj_h($ins); ?></span><?php } ?>
             <span class="mn-dj2-sp"></span>
             <button type="button" class="mn-dj2-btn is-hist" data-dj-hist="<?php echo (int) $k; ?>"<?php echo $hist ? '' : ' disabled="disabled" title="ไม่พบประวัติซ่อมของ S/N นี้"'; ?>><i class="fa fa-history" aria-hidden="true"></i> ประวัติซ่อม <b><?php echo count($hist); ?></b></button>

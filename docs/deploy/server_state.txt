@@ -1,9 +1,9 @@
 # สิ่งที่อยู่บน server production /maintenance ตอนนี้ (เขียนโดย tools/release_prod.php mark — ห้ามแก้มือ)
-# version=2026-11-30-p1
-# updated=2026-11-30 07:23:36
+# version=2026-11-30-p3
+# updated=2026-11-30 10:38:45
 # path | md5 (ไม่สน CRLF/LF)
 .htaccess | 51737c6683536e6bc766fd7cd5beda87
-VERSION.txt | 7eba810df6a362db32e11257718ade0e
+VERSION.txt | 16db4613e3cb1d16f27ca37bbdf4b108
 _img/BIT-logo-252x50.png | 29e6b84204164fbd865a06a8ea36a135
 _img/bitcombine-logo.png | a9f3e97c1cdf893c1d4f64947c916459
 _img/success.gif | 670ff6b72323d06867670cdbf9bbeabd
@@ -44,7 +44,7 @@ add_job.php | a1444dd771f73871e443fc247cfba386
 add_job_assist.php | 51b0c51f6e0aee1dcc4feb6e02acf946
 add_job_attach.php | 61af3f021d96199eccfac6dbe1a944b9
 add_job_list_existing_transac.php | fc132897c3d7e482380fe7d248a593a1
-add_job_mobile.php | f858c7ee4c2ebab43de025c1c93f6450
+add_job_mobile.php | edd70c0b8b49f3de74dddca4a4affc47
 add_rate.php | 19e56cf17778727deb7756ee6805d282
 add_rate_rates_json.php | 8e9581c521a130030023c5675cca4152
 add_spare.php | 29e13c4148da8e09960d6223139efea6
@@ -52,8 +52,8 @@ assess_pdf.php | 93c594b2d7092f6196f385912b0b737a
 assess_repair.php | 5a1826868f3a0aab541e921f5dc7cfa1
 buy_date_suggest.php | 8de9bc0c64284f477800b1474dcfc86a
 cal_lifetime.php | f4d42481888215b5bdb50ededd1bcdc2
-check_history_repair.php | 8e636de99c14ca832183e3d28aa93879
-check_history_spare.php | 10d3296c06d8ec952a8142ff43ec71e8
+check_history_repair.php | 3dfcdbbea6670b0a6b42020dc9a20313
+check_history_spare.php | 539bcd18a5c008b75e9d9c3627123bb3
 checklist_export.php | 8d5d24db2523a9489a568e9ccda9f66d
 checklist_items.php | 42b4724846d22ea455cafb4edee0ba83
 checklist_photo.php | 578eba09651a828562120510ee90b3a6
@@ -83,7 +83,7 @@ css/mn-page-assess-repair.css | c65e04d307b055fa9ddcea630a2e430b
 css/mn-page-check-history-repair.css | 902fad1e07c8d1d9ca1fef2ee2c3ec31
 css/mn-page-check-history-spare.css | 27cbf4795e33c90269cf4660c139d930
 css/mn-page-checklist-settings.css | ea3e4a7b20fd5f58cbd54f6aaf335759
-css/mn-page-detail-job.css | 69c31a3e11841578cc7802c39076a67e
+css/mn-page-detail-job.css | efb5c48489b2ad24476efee199fc9100
 css/mn-page-edit-offer-price.css | 8918c0de3beba2138d50ff9e2cc70578
 css/mn-page-edit-spare.css | 6830ef74490ff5a90dfda2af5e0c59f6
 css/mn-page-index.css | ba8a64bc23b278a9e5360465ccee4a06
@@ -129,10 +129,11 @@ css/smoothness/images/ui-icons_454545_256x240.png | ebe74b0cc8e35ad6d11d721833ba
 css/smoothness/images/ui-icons_888888_256x240.png | faf6f5dc44e713178784c1fb053990aa
 css/smoothness/images/ui-icons_cd0a0a_256x240.png | 5d8808d43cefca6f6781a5316d176632
 css/smoothness/jquery-ui-1.7.2.custom.css | 5181c9c62e8d736ccece587bc8fe0b4d
-detail_job.php | 156f08e1c78d96402122786b54928856
+detail_job.php | a576e2b6fd2f48f29750bcfea72542f4
 detail_job_field_update.php | 756010d767545b1507cc3ec501273296
 edit_offer_price.php | 3ee371b9db5b1b38492cdf314f6224a4
 edit_spare.php | c6968e1034e16da17be24e0d9d46a252
+favicon.png | f1ae4dad27b65fe6f6b41827927b425b
 includes/activity_log_helpers.php | 3e405779177a4aa8ea529824a9d02739
 includes/add_borrow_endpoints.php | 89e49bf263305f9372bdce92aff0ff73
 includes/add_job_assist_helpers.php | 02dd2456a0ff0baef44ef9cfebf66342
@@ -186,8 +187,9 @@ includes/maintenance_inventory_pickup_helpers.php | a1625b2dec92263c22751fc460b7
 includes/maintenance_tracking_job_token.php | 2a7272d4ca11966b27c87fa4dee15adf
 includes/maintenance_tracking_link.php | 9ac0909c9d1ec617ff2a5488e964d6c2
 includes/manage_logistics_helpers.php | 3930b4b5306b479deb88048a306282a9
+includes/mn_favicon.php | 2ce5b59174f3c2c6c8b89b6041304a32
 includes/mn_logistics_tracking_assets.php | 06d18c9f45852028e6b9299e0d0e3bf2
-includes/mn_modal_assets.php | f06e8ff030546c659d8dd8194110d492
+includes/mn_modal_assets.php | 41a4da39dbdf6152f71365133a3edd01
 includes/mysql_address_search.php | 1ee529c408ece9ba9c56ee12bbfa741c
 includes/mysql_customer_search.php | a9ec47fb8ef0e837c7413e564c8e7b5e
 includes/mysql_odbc_compat.php | 6b28d00825c5214396f92c32efbdf365
@@ -281,15 +283,15 @@ js/update_wait_hardware-page.js | bfc272f558ca43ac9ea08532e270f28d
 js/wait_sendtracking-page.js | 30899ca47b48d97b1c52b7f463c1427b
 js/warranty-timeline.js | 57573a7086f448d88729e5403a3efbff
 list_sn_spare.php | e1448a1f1f1586527eb1a85f9fc50213
-login.php | 833f357af7992f20c0f10eb444531695
+login.php | 0b730ee653fd5644eb1f491891d77bf7
 logout.php | a7fb4173cb8a2c3ae9c5b83d1990a5d6
 maintenance_inventory_pickup_lines.php | a4a3ecfcdb2c53f7993fe77f26e53f11
 manage_logistics.php | 935bb1371456b215803ab56b2888e4a2
-photo_upload.php | 5947be0db1696fb4b9136a359704bdb2
+photo_upload.php | c621e3bf1aace41d9e9482451c236eaa
 pickup_wait_hardware.php | 7da7665e460f8146ea4ea06cf2741285
 qc_checklist.php | aefc262b43dc280e6075fd61822a805e
 remove_sendtracking_queue.php | b1ba903cac118cd782cbe7ce28497758
-repair_dashboard.php | a2532cd1548b21806638d6e5345bc5e8
+repair_dashboard.php | 76d44e10763018285183b13c2c116bbc
 repair_warranty.php | c7fedb560c33a2d9ddc93c721566d593
 save_checklist.php | 0398c5dc620dba48920203fa7219ae23
 save_job_process_activate_spare.php | 558deb4a99728bad97caf3f44c7d5f60
@@ -310,16 +312,16 @@ status_logistic.php | 4e483f5f4958a5d48eaa0f6ca238249a
 status_logistic_pickup.php | 99989e7a49ea6041e11a2c32d6e100a4
 status_offer_price.php | b2fdbe331c7426a6948881c6b46f96ae
 status_onsite.php | c0a92b755ad8cf1f4ff1607ceb506ddf
-status_rate.php | e03136ddf8e4a6bd3d53a2442c49a0fa
+status_rate.php | e61eae891f19ef3e6a882e4a181c54b4
 status_wait_firmQV.php | b120097726bf00e59e6abf91953a5956
 status_wait_hardware.php | 812cc4b2522ac3b6c3dfed4797b02eaa
 status_wait_ma.php | df391cf0df2d8a530a6b262af8695664
-status_wait_qc.php | a2b7fbbad8c1adfe7962df88831d44f5
+status_wait_qc.php | 7ed08ac847445643df7abaae0d56247a
 status_wait_spare.php | e480c261955766432aa47a890b04e24e
 storage/.htaccess | 9f9fc608fe4ae35f5a481c802f2e333f
 suggest_rates.php | 6fa0e6859cf07e8781ccd19f75fa3b62
 tracking_history.php | aed0a36e850d643bd309992cfe7f562f
-training.php | 101ee4094c7e38f71d1f95adeb31bdf6
+training.php | 3ed9b64898dc855f28c2778a6f332050
 training_img.php | c1251cf6f51a6bcac7c99805bb780db8
 update_change_spare.php | df4592c4b5a7d15756256c2ac47c72d0
 update_edit_spare.php | 4842dfcde692810810f6c65f72239c14
@@ -337,6 +339,6 @@ update_wait_ma.php | 9ee9af4e47c4b8dc8936abef61be245c
 update_wait_qc.php | aa2008da7b33df3ed762844cbd71ec02
 update_wait_spare.php | 8e5b70aafa31d4b28428a32554fcf130
 wait_sendtracking.php | c984badfb0ba5bdc3c6382b4017548eb
-warranty_registry.php | 17940d5b5f47377e41bb9a25bb45ac9a
-warranty_settings.php | 11c6cae7d9beb05bf1acd1dd41e4017a
+warranty_registry.php | f832f8af903e990357103731f2f8b2ff
+warranty_settings.php | 94c842a737da4474eeaa15221523f592
 warranty_status.php | 5deedb9f10043ffd57a12a956dc52df8

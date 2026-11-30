@@ -25,3 +25,14 @@
 - รวมไฟล์ **สร้างใหม่** และ **แก้ไข**; ไม่ต้องรายการไฟล์ที่เปิดอ่านอย่างเดียว
 - ถ้าไม่มีการเปลี่ยนไฟล์ (ตอบคำถามอย่างเดียว) ให้ระบุสั้น ๆ ว่าไม่ได้แก้ไฟล์
 - อธิบายสั้นในตารางหรือ bullet ได้ถ้าช่วยให้เข้าใจ แต่ **ต้องมีรายชื่อ path ครบ**
+
+## Deploy ขึ้น server (บังคับ ทุก AI)
+
+ทำตาม **`docs/DEPLOY_PRODUCTION.md`** เท่านั้น ห้ามคัดไฟล์เองหรือเขียนสคริปต์ build ใหม่
+
+- production: `php tools/release_prod.php status | build <ปปปป-ดด-วว-pN> | mark <เวอร์ชัน>`
+- ชุดทดลอง test-tom: `php tools/build_test_tom_full_package.php <ปปปป-ดด-วว-fN>`
+- กติกาไฟล์ที่ขึ้น server ได้อยู่ที่ `tools/deploy_rules.php` ที่เดียว (ใช้ร่วมกันทั้งสองสาย)
+- เขียนหัวข้อเวอร์ชันใน `docs/RELEASES.md` ก่อน build ทุกครั้ง
+- `mark` ได้เฉพาะเมื่อผู้ใช้แจ้งว่าอัปโหลดแล้วจริง แล้ว commit `docs/deploy/`
+- ห้ามทับ config ของ server (`config/database.php`, `customer_mysql.php`, `inventory_mysql.php`, `env.local.php`) และห้ามตั้ง `session_name` บน server

@@ -84,6 +84,13 @@ if (!function_exists('maintenance_new_env_local_config')) {
         }
         $loaded = include $path;
         if (is_array($loaded)) {
+            // กันพลาด: บล็อกบัญชี DB ที่ยังเป็นค่าแม่แบบ (CHANGE_ME — คัดมาจาก env.local.example.php ทั้งไฟล์)
+            // ไม่ให้ไปทับบัญชีจริงใน config/database.php ฯลฯ บน server → ข้ามบล็อกนั้นเหมือนไม่ได้ใส่
+            foreach ($loaded as $k => $v) {
+                if (is_array($v) && ((isset($v['password']) && $v['password'] === 'CHANGE_ME') || (isset($v['user']) && $v['user'] === 'CHANGE_ME'))) {
+                    unset($loaded[$k]);
+                }
+            }
             $cached = $loaded;
         }
         return $cached;
@@ -203,6 +210,14 @@ if (!function_exists('maintenance_new_maintenance_web_base')) {
         if (!empty($local['maintenance_web_base']) && is_string($local['maintenance_web_base'])) {
             return rtrim($local['maintenance_web_base'], '/');
         }
+        // ไม่ได้ตั้งค่า: ใช้โฟลเดอร์ที่แอปวางอยู่จริง (เช่น /maintenance_new) — ทุกหน้าเว็บอยู่ที่รากแอป
+        // จึงดูจาก SCRIPT_NAME ได้ ต้องลงท้ายด้วยชื่อโฟลเดอร์แอปเท่านั้น กันค่าแปลกจาก proxy
+        $script = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', (string) $_SERVER['SCRIPT_NAME']) : '';
+        $dir = rtrim(dirname($script), '/');
+        $appFolder = basename(dirname(__DIR__));
+        if ($dir !== '' && $dir !== '.' && basename($dir) === $appFolder && preg_match('#^(/[A-Za-z0-9_.-]+)+$#', $dir)) {
+            return $dir;
+        }
         return '/maintenance';
     }
 }
@@ -282,3 +297,23 @@ if (!function_exists('maintenance_new_inventory_web_base')) {
         return '/inventory';
     }
 }
+
+/**
+ * ชื่อ session แยกของระบบงานซ่อม (คีย์ `session_name` ใน env.local.php)
+ * ใช้บน localhost ที่ setupsystem/ระบบอื่นอยู่โดเมนเดียวกันแล้วเขียน `$_SESSION['profile']` ทับกัน
+ * ไม่ตั้ง = ใช้ PHPSESSID ร่วมกับ bitlogin แบบเดิม (server ต้องแชร์กับ bitlogin ห้ามตั้ง)
+ */
+if (!function_exists('maintenance_new_apply_session_name')) {
+    function maintenance_new_apply_session_name()
+    {
+        if (session_status() !== PHP_SESSION_NONE) {
+            return;
+        }
+        $local = maintenance_new_env_local_config();
+        $name = isset($local['session_name']) ? (string) $local['session_name'] : '';
+        if ($name !== '' && preg_match('/^[A-Za-z][A-Za-z0-9]{2,31}$/', $name)) {
+            session_name($name);
+        }
+    }
+}
+maintenance_new_apply_session_name();

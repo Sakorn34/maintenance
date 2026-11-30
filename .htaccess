@@ -9,6 +9,12 @@ DirectoryIndex index.php
 	# URL ลงท้ายด้วย / ของโฟลเดอร์นี้ → ให้เข้า index.php ชัดเจน (บางโฮสต์ไม่มี DirectoryIndex สำหรับ subfolder)
 	RewriteRule ^$ index.php [L,QSA]
 
+	# ปิดไม่ให้เปิด/ดาวน์โหลดจากเว็บ (403): โฟลเดอร์ข้อมูล/เครื่องมือ และไฟล์ฐานข้อมูล เอกสาร log กุญแจ
+	# ไม่กระทบระบบ เพราะ PHP อ่านไฟล์เหล่านี้ผ่านดิสก์ ไม่ใช่ผ่าน URL
+	RewriteRule ^(database|docs|tools|deploy|DB-project|config|storage|old_system|\.git|\.cursor|\.claude|\.vscode)(/|$) - [F,L,NC]
+	RewriteRule \.(sql|mdb|accdb|md|log|bak|zip|ps1|json|csv|xlsx?|ini|pem|key|env)$ - [F,L,NC]
+	RewriteRule (^|/)\.git - [F,L,NC]
+
 	RewriteCond %{REQUEST_FILENAME} -f [OR]
 	RewriteCond %{REQUEST_FILENAME} -d
 	RewriteRule ^ - [L]

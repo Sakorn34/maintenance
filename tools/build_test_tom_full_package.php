@@ -16,9 +16,10 @@ $www = $out . '/www';
 if (is_dir($out)) { fwrite(STDERR, "มีโฟลเดอร์ $out อยู่แล้ว — ตั้งชื่อเวอร์ชันใหม่\n"); exit(1); }
 
 // ไม่ใส่ในชุด: ซอร์สคอนโทรล, เอกสาร, เครื่องมือ, ฐานข้อมูลดิบ (มีข้อมูลลูกค้า), แพ็กเก่า, ไฟล์ในเครื่อง
-$skip_dirs = array('.git', '.cursor', '.claude', 'deploy', 'DB-project', 'database', 'docs', 'tools', 'config/server', 'node_modules');
-$skip_ext = array('md', 'sql', 'mdb', 'accdb', 'xlsx', 'xls', 'csv', 'bak', 'log', 'zip', 'ps1');
-$skip_files = array('.gitignore', 'AGENTS.md');
+require __DIR__ . '/deploy_rules.php'; // กติกากลางร่วมกับชุด production (tools/release_prod.php)
+$skip_dirs = mn_deploy_skip_dirs();
+$skip_ext = mn_deploy_skip_ext();
+$skip_files = mn_deploy_skip_files();
 // config: ไม่ใส่ไฟล์ที่มีรหัสผ่าน/กุญแจ — ใช้แม่แบบ (*.example.php) ที่อ่านค่าจาก env.local.php แทน
 $config_from_example = array('database', 'customer_mysql', 'inventory_mysql');
 

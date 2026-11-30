@@ -1,9 +1,9 @@
 # สิ่งที่อยู่บน server production /maintenance ตอนนี้ (เขียนโดย tools/release_prod.php mark — ห้ามแก้มือ)
-# version=2026-11-30-p4
-# updated=2026-11-30 11:30:32
+# version=2026-11-30-p5
+# updated=2026-11-30 11:55:36
 # path | md5 (ไม่สน CRLF/LF)
 .htaccess | 51737c6683536e6bc766fd7cd5beda87
-VERSION.txt | 526eef869b92ade4e9ddf89163358936
+VERSION.txt | 6476152eac1ca2d612dcb63230beb4a9
 _img/BIT-logo-252x50.png | 29e6b84204164fbd865a06a8ea36a135
 _img/bitcombine-logo.png | a9f3e97c1cdf893c1d4f64947c916459
 _img/success.gif | 670ff6b72323d06867670cdbf9bbeabd
@@ -49,7 +49,7 @@ add_rate.php | 19e56cf17778727deb7756ee6805d282
 add_rate_rates_json.php | 8e9581c521a130030023c5675cca4152
 add_spare.php | 29e13c4148da8e09960d6223139efea6
 assess_pdf.php | 93c594b2d7092f6196f385912b0b737a
-assess_repair.php | 5a1826868f3a0aab541e921f5dc7cfa1
+assess_repair.php | 696427b3b0ca9a9e741f0ef1d5fd39eb
 buy_date_suggest.php | 8de9bc0c64284f477800b1474dcfc86a
 cal_lifetime.php | f4d42481888215b5bdb50ededd1bcdc2
 check_history_repair.php | 3dfcdbbea6670b0a6b42020dc9a20313
@@ -95,6 +95,7 @@ css/mn-page-qc-checklist.css | 33740715102deb1948cd72821dfe9371
 css/mn-page-receive-hw.css | 75dd2a37c191182ff3715c12a2420f8f
 css/mn-page-repair-dashboard.css | acaed01355749dc99a2944da9c72bc24
 css/mn-page-settings.css | cd7423866bf52af4d3625a2bd45e411b
+css/mn-page-staff-profiles.css | 9812ae6469b18ba6acaf1109bdfcc444
 css/mn-page-status-borrow.css | 810d0b9f56873f4912934f9506a92783
 css/mn-page-status-logistic-pickup.css | c1bc08cfad161af1a135db2188fe08ef
 css/mn-page-status-logistic.css | a46ff310588fcb0658360f493e7b3680
@@ -143,7 +144,7 @@ includes/add_job_insert_debug.php | ca3387a021b1249b1856e8268f33a39d
 includes/add_rate_endpoints.php | e0e997cfb1c7a8308ad918866fadaefa
 includes/add_rate_helpers.php | 6f3cfd10b8f210092711e7ddacd39dba
 includes/add_spare_helpers.php | c1c302094ab069803e8366e9e25602ff
-includes/assess_pdf_helpers.php | de28cd6bf186401e5f4989c98b6d8080
+includes/assess_pdf_helpers.php | 7a19ffa5a5ab737c56f9d32d1e3833d8
 includes/assess_side_panels.php | 5007576dc16538de431e2e0fc7171750
 includes/auth_guard.php | 6be353c8a59b2fa65d0fe0c0183e250c
 includes/bootstrap_add_job_page.php | 18a42af6bbe54038ac5672ceaa000fec
@@ -204,6 +205,7 @@ includes/sendtracking_history_helpers.php | 491a04ff29b7f7533e38041c6c5e1ae5
 includes/session_profile.php | b62f98a02a902fe267e731cd137599c2
 includes/settings_lock_helpers.php | efd9c4b9e14c64e8111a55fd8a3ffa35
 includes/spare_flow_helpers.php | 90c0011239a4daa59924d9b363461924
+includes/staff_profile_helpers.php | 7a04e1ce8a710b430e5a4cd2641865d2
 includes/status_borrow_helpers.php | 49511c9836da45a43d12a92d9e32bfc0
 includes/status_logistic_helpers.php | 7fbcfd575fb6fe4dbe501d3d14a7c91b
 includes/status_logistic_pickup_helpers.php | 426ea23ccf523bba779a4e9841d963f4
@@ -237,7 +239,7 @@ js/add_job-form.js | 339f876c6ab008be0bc22325c9087f9f
 js/add_job_mobile-page.js | 05839dd6c4b9cab9807a22a899e34cfb
 js/add_rate-page.js | 34c578fb05efcb15dc42be3b8693e5e9
 js/add_spare-page.js | 91573a3faaf2c57f67aa7f3f4d25542d
-js/assess_repair-page.js | 05bfc18e97d43486364643c9f3ac39d9
+js/assess_repair-page.js | 786815191cca80eecf181aa9d1e9fa0f
 js/buy-date-suggest.js | dbc9bc68673430c4ff43f524c08fe141
 js/checklist_settings-page.js | 6b0119c6bd071ff2d09fdb2b10279b3e
 js/detail_job-field-edit-modal.js | f07ba38ba499dfd76cc22756d7e5d6be
@@ -266,6 +268,7 @@ js/pickup_wait_hardware-page.js | 4e580a7967d9c2565197ba2813049cfb
 js/qc_checklist-page.js | 1cf012597237ebc523e57d9458494049
 js/repair_dashboard-page.js | e63bb3188ec645cba50dd07f72eee330
 js/settings-page.js | 7e967d19605c43bc5241de039d7a3c31
+js/staff_profiles-page.js | f7ba45f86e569768e9f7d98c0247c6a1
 js/status_borrow-page.js | 21c890a5c6ee682f09553c5f1f8968df
 js/status_logistic-page.js | 43a996d6a46df03c6b4fab1ea7f25337
 js/status_logistic_pickup-page.js | 0b6eff7fc42ac2f453d060e1e47f76c1
@@ -305,8 +308,9 @@ search_address.php | f25cc067ab1b31020cd419365bfb5f68
 search_cusname.php | d2095dab84f37a5e4b7df6a6971a7370
 search_cusname_security.php | 252bdb9961cdb8da9041cc35405d68ac
 search_qv.php | 3803940f412a456f01d5ade293fd0ee2
-settings.php | b462d60a95ec567a791656eb4722b901
+settings.php | 7156f73ab5af9962a73708e89523ef49
 spare_action.php | 3f62c7f70d330f4e8ac8466295ce1b57
+staff_profiles.php | d3cfda7b0ed4e3290db833f21d1ba1ae
 status_borrow.php | ddbac94a1f59982a7b293a64dd187309
 status_logistic.php | 4e483f5f4958a5d48eaa0f6ca238249a
 status_logistic_pickup.php | 99989e7a49ea6041e11a2c32d6e100a4

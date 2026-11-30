@@ -131,7 +131,8 @@ if (!function_exists('mn_assess_pdf_sanitize')) {
                     $val = (string) $a->nodeValue;
                     $bad = !in_array($name, $attrs, true);
                     if (!$bad && $name === 'style' && preg_match('/url\s*\(|expression|javascript:|@import|behavior|-moz-binding/i', $val)) { $bad = true; }
-                    if (!$bad && $name === 'src' && !preg_match('~^(https?://|(?![a-z][a-z0-9+.-]*:)[^\s"\'<>]+$)~i', $val)) { $bad = true; }
+                    // src: http(s) / path ในระบบ / ลายเซ็นผู้ประเมิน (data URL เฉพาะ PNG/JPEG base64 — ไม่มีสคริปต์)
+                    if (!$bad && $name === 'src' && !preg_match('~^(https?://|(?![a-z][a-z0-9+.-]*:)[^\s"\'<>]+$|data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$)~i', $val)) { $bad = true; }
                     if (!$bad && $name !== 'src' && $name !== 'style' && preg_match('/javascript:|data:/i', $val)) { $bad = true; }
                     if ($bad) { $remove[] = $a->nodeName; }
                 }

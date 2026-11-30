@@ -121,6 +121,7 @@ alwaysApply: true
 | `update_wait_qc` | *(ไม่มี `title-h` — redirect)* | *(ไม่มี class ที่สอง)* | *(ไม่มี)* |
 | `warranty_settings` | `warranty_settings` | `mn-warranty-settings-page` | `mn-page-warranty-settings.css` |
 | `settings` | `settings` *(ไม่มีในเมนูหลัก — ปุ่มเฟืองข้างชื่อผู้ใช้ใน `title-h`)* | `mn-settings-page` | `mn-page-settings.css` *(รวมการตั้งค่าระบบ: ลิงก์หน้าตั้งค่า, เงื่อนไขที่ปรับได้ใน `cl_setting` ผ่าน `includes/system_settings_helpers.php`, สถานะ Google Drive, แหล่งหลักฐานวันที่ซื้อ — `js/settings-page.js`)* |
+| `staff_profiles` | `settings` *(หลังบ้าน ต้องใส่รหัส — ไทล์ในหน้า settings กลุ่มระบบ)* | `mn-settings-page mn-staff-page` | `mn-page-settings.css` + `mn-page-staff-profiles.css` *(โปรไฟล์พนักงาน: ชื่อ-นามสกุล/ชื่อเล่น ไทย-อังกฤษ + ลายเซ็น PNG ใน `cl_staff_profile` ผูก `employee.emp_id` — `includes/staff_profile_helpers.php`, `js/staff_profiles-page.js`, รูปลายเซ็น `staff_profiles?sign=ID`)* |
 | `save_warranty_settings` | *(ไม่มี `title-h` — redirect)* | *(ไม่มี class ที่สอง)* | *(ไม่มี)* |
 | `checklist_items` | *(AJAX JSON — ไม่มี HTML)* | *(ไม่มี)* | *(ไม่มี)* |
 | `save_checklist` | *(AJAX JSON — ไม่มี HTML)* | *(ไม่มี)* | *(ไม่มี)* |

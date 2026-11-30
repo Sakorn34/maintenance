@@ -106,9 +106,15 @@ if ($trp_id > 0) {
     }
 }
 
+// ผู้ประเมินบนใบประเมิน (PDF): ชื่อจริงไม่เอานามสกุล + ลายเซ็น จากโปรไฟล์พนักงาน (ไม่มีโปรไฟล์ = ชื่อในระบบเหมือนเดิม)
+require_once __DIR__ . '/includes/staff_profile_helpers.php';
+$rater_login = trim(mn_ar_f($ar_row, 'trp_user_rate'));
+if ($rater_login === '') { $rater_login = (string) $mn_logistic_recorder_value; }
+$rater = $rater_login !== '' ? mn_staff_signer($connect, $rater_login) : array('first' => '', 'sign' => '');
+
 maintenance_db_odbc_close($connect);
 
-$missing = ($trp_id < 1 || !is_array($ar_row));
+$missing =($trp_id < 1 || !is_array($ar_row));
 
 function mn_ar_h($v)
 {
@@ -221,6 +227,7 @@ $boot = array(
         'remarks' => mn_ar_f($ar_row, 'trp_repair_remarks'),
     ),
     'userRate'       => $user_rate,
+    'rater'          => $rater,
     'insurance'      => $insurance,
     'statusJob'      => mn_ar_f($ar_row, 'trp_status_job'),
     'qvEdit'         => $qv_edit,

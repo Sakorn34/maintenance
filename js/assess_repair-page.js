@@ -1163,7 +1163,8 @@
       + '.pic div{padding:3px 6px;font-size:8.5pt;color:#475569;line-height:1.35}'
       + '.sign{display:flex;gap:28px;margin-top:26px;break-inside:avoid;page-break-inside:avoid}'
       + '.sign div{flex:1;text-align:center;font-size:9.5pt;color:#475569}'
-      + '.sign .ln{border-bottom:1px dotted #64748b;height:30px;margin:0 12px 4px}'
+      + '.sign .ln{position:relative;border-bottom:1px dotted #64748b;height:30px;margin:0 12px 4px}'
+      + '.sign .ln img{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);max-width:80%;max-height:54px;object-fit:contain}'
       + '.sign b{color:#1e293b;font-weight:600}'
       + 'section{break-inside:auto}tr{break-inside:avoid;page-break-inside:avoid}'
       // ขึ้นหน้าใหม่: หัวข้อไม่ค้างท้ายหน้า ไปพร้อมรายการของมัน (หัวข้อยาวเกินหน้าค่อยแบ่ง)
@@ -1181,6 +1182,10 @@
       + '}'
       + '@media print{#x{display:none!important}.hot{outline:0}}';
 
+    // ผู้ประเมิน: ชื่อจริงไม่เอานามสกุลจากโปรไฟล์พนักงาน + ลายเซ็น (ไม่มีโปรไฟล์ = ชื่อในระบบ)
+    var raterName = (B.rater && B.rater.first) || B.userRate || '';
+    var raterSign = (B.rater && B.rater.sign) || '';
+
     var html = '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">'
       + '<title>' + esc(pdfName()) + '</title>'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -1197,7 +1202,7 @@
       + '<div class="meta">'
       + '<div><span>เลขที่ใบงาน</span><b>' + esc(B.jobNo || '—') + '</b></div>'
       + '<div><span>วันที่ประเมิน</span><b>' + esc(rateDate || '—') + '</b></div>'
-      + '<div><span>ผู้ประเมิน</span><b>' + esc(B.userRate || '—') + '</b></div>'
+      + '<div><span>ผู้ประเมิน</span><b>' + esc(raterName || '—') + '</b></div>'
       + '<div><span>หมายเลขเครื่อง</span><b>' + esc(info.sn || '—') + '</b></div>'
       + '</div>';
     if (B.demo) {
@@ -1276,7 +1281,7 @@
     }
 
     html += '<div class="sign">'
-      + '<div><div class="ln"></div>ผู้ประเมิน <b>' + esc(B.userRate || '') + '</b><br>วันที่ ' + esc(rateDate || '..........') + '</div>'
+      + '<div><div class="ln">' + (raterSign ? '<img src="' + esc(raterSign) + '" alt="ลายเซ็น">' : '') + '</div>ผู้ประเมิน <b>' + esc(raterName) + '</b><br>วันที่ ' + esc(rateDate || '..........') + '</div>'
       + '<div><div class="ln"></div>ผู้ตรวจสอบ<br>วันที่ ..........</div>'
       + '</div>';
     html += '<div class="ft"><span>' + esc(info.product + (info.sn ? '  S/N ' + info.sn : '')) + '</span><span>พิมพ์เมื่อ <span class="pt">' + printed + '</span></span></div>';

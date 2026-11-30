@@ -137,6 +137,10 @@ $pj_pages = max(1, (int) ceil($pj['total'] / $pj_per));
 // ป้ายเมนูเทรน: จำนวนคน | ความคืบหน้าเฉลี่ย
 require_once __DIR__ . '/includes/training_helpers.php';
 $tr_overall = mn_tr_overall($connect);
+require_once __DIR__ . '/includes/staff_profile_helpers.php';
+$staff_rows = mn_staff_list($connect);
+$staff_ok = 0;
+foreach ($staff_rows as $sr) { if ($sr['missing'] === 0) { $staff_ok++; } }
 maintenance_db_odbc_close($connect);
 
 $sources_ok = 1;
@@ -173,6 +177,7 @@ $menu = array(
             $tr_overall[0] . '/' . $tr_overall[1] . ' หัวข้อ' . ($tr_overall[2] > 0 ? ' | ข้อเสนอแนะ ' . $tr_overall[2] : '')),
     ),
     'ระบบ' => array(
+        array('staff_profiles', 'fa-id-card-o', 'โปรไฟล์พนักงาน', 'ชื่อ-นามสกุล ชื่อเล่น ไทย/อังกฤษ และรูปลายเซ็น', $staff_ok . '/' . count($staff_rows) . ' คนครบ'),
         array('manage_logistics', 'fa-truck', 'รายการขนส่ง', 'ชื่อขนส่ง, ลิงก์ตรวจ tracking, เปิด/ปิดใช้งาน', ''),
         array('settings?view=rules', 'fa-cogs', 'เงื่อนไขอัตโนมัติที่ใช้อยู่', 'สรุปกฎทั้งหมดของระบบ', ''),
         array('settings?view=pin', 'fa-key', 'รหัสเข้าหน้าตั้งค่า', 'เปลี่ยนรหัสล็อกหน้าหลังบ้าน', ''),

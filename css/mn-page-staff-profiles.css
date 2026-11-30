@@ -1,0 +1,89 @@
+/* staff_profiles — โปรไฟล์พนักงาน (ใช้คู่กับ mn-page-settings.css: mn-set__card / mn-set__btn / mn-set__alert) */
+
+.mn-staff-page .mn-set__head p b { color: #0f172a; }
+.mn-staff-page .mn-set__btn.is-quiet { border-color: transparent; background: transparent; color: #64748b; }
+.mn-staff-page .mn-set__btn.is-quiet:hover { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+.mn-staff-page .mn-set__muted i, .mn-staff-page .mn-sl i { font-style: normal; color: #94a3b8; }
+
+/* ─ รายชื่อ ─ */
+.mn-staff-page .mn-sl { padding: 14px 16px; }
+.mn-staff-page .mn-sl__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 10px; }
+.mn-staff-page .mn-sl__count { font-size: 14px; color: #475569; }
+.mn-staff-page .mn-sl__count b { color: #0f172a; font-size: 16px; }
+.mn-staff-page .mn-sl__search {
+  margin-left: auto; width: 260px; max-width: 100%; height: 36px; padding: 0 12px; box-sizing: border-box;
+  border: 1px solid #d5dee8; border-radius: 8px; font: inherit; font-size: 14px;
+}
+.mn-staff-page .mn-sl__search:focus { outline: none; border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+.mn-staff-page .mn-sl__list { list-style: none; margin: 0; padding: 0; }
+.mn-staff-page .mn-sl__row { border-top: 1px solid #f1f5f9; }
+.mn-staff-page .mn-sl__row:first-child { border-top: 0; }
+.mn-staff-page .mn-sl__row.is-saved { background: #f0fdf4; }
+.mn-staff-page .mn-sl__link {
+  display: grid; grid-template-columns: 38px minmax(90px, 0.8fr) minmax(0, 1.6fr) 130px 52px 14px; align-items: center; gap: 12px;
+  padding: 10px 8px; color: #0f172a; text-decoration: none; border-radius: 10px;
+}
+.mn-staff-page .mn-sl__link:hover { background: #f0f9ff; }
+.mn-staff-page .mn-sl__av {
+  width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 600; font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.mn-staff-page .mn-sl__who, .mn-staff-page .mn-sl__names { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.mn-staff-page .mn-sl__who b { font-size: 15px; font-weight: 600; }
+.mn-staff-page .mn-sl__who small { font-size: 12.5px; color: #64748b; }
+.mn-staff-page .mn-sl__names span { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-staff-page .mn-sl__names span + span { font-size: 13px; color: #475569; }
+.mn-staff-page .mn-sl__sign { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; }
+.mn-staff-page .mn-sl__sign img { max-width: 130px; max-height: 40px; object-fit: contain; }
+.mn-staff-page .mn-sl__st { justify-self: start; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mn-staff-page .mn-sl__st.is-ok { background: #ecfdf3; color: #15803d; }
+.mn-staff-page .mn-sl__st.is-miss { background: #fffbeb; color: #b45309; }
+.mn-staff-page .mn-sl__go { color: #94a3b8; }
+.mn-staff-page .mn-sl__none { padding: 10px 8px; margin: 0; }
+
+/* ─ ฟอร์มแก้ไข ─ */
+.mn-staff-page .mn-sf__grid { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+.mn-staff-page .mn-sf__lang { font-size: 12.5px; font-weight: 600; color: #64748b; }
+.mn-staff-page .mn-sf__k { font-size: 14px; color: #334155; font-weight: 500; }
+.mn-staff-page .mn-sf__in {
+  width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid #d5dee8; border-radius: 8px; font: inherit; font-size: 15px; color: #0f172a;
+}
+.mn-staff-page .mn-sf__in:focus { outline: none; border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+
+.mn-staff-page .mn-sf__pad {
+  position: relative; height: 150px; border: 1px dashed #cbd5e1; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background-color: #fff;
+  background-image: linear-gradient(45deg, #f8fafc 25%, transparent 25%), linear-gradient(-45deg, #f8fafc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f8fafc 75%), linear-gradient(-45deg, transparent 75%, #f8fafc 75%);
+  background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.mn-staff-page .mn-sf__pad img { max-width: 92%; max-height: 130px; object-fit: contain; }
+.mn-staff-page .mn-sf__pad img[hidden], .mn-staff-page .mn-sf__empty[hidden], .mn-staff-page .mn-sf__state[hidden],
+.mn-staff-page .mn-sf__draw[hidden], .mn-staff-page [hidden] { display: none !important; }
+.mn-staff-page .mn-sf__empty { color: #94a3b8; font-size: 14px; }
+.mn-staff-page .mn-sf__pad.is-new { border-color: #0ea5e9; border-style: solid; }
+.mn-staff-page .mn-sf__pad.is-del { opacity: 0.45; }
+.mn-staff-page .mn-sf__sign-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mn-staff-page .mn-sf__sign-acts label.mn-set__btn { cursor: pointer; }
+.mn-staff-page .mn-sf__state { margin: 6px 0 0; font-size: 13px; color: #0369a1; }
+.mn-staff-page .mn-sf__state.is-bad { color: #b91c1c; }
+
+.mn-staff-page .mn-sf__draw { margin-top: 12px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.mn-staff-page .mn-sf__draw canvas {
+  display: block; width: 100%; max-width: 640px; aspect-ratio: 640 / 220; height: auto; margin: 0 auto;
+  background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; touch-action: none; cursor: crosshair;
+}
+.mn-staff-page .mn-sf__draw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.mn-staff-page .mn-sf__draw-acts .mn-set__muted { margin-right: auto; font-size: 13px; }
+
+.mn-staff-page .mn-sf__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+.mn-staff-page .mn-sf__foot .mn-set__muted { margin-right: auto; font-size: 13px; }
+
+@media (max-width: 760px) {
+  .mn-staff-page .mn-sl__link { grid-template-columns: 38px minmax(0, 1fr) auto 14px; }
+  .mn-staff-page .mn-sl__names, .mn-staff-page .mn-sl__sign { display: none; }
+  .mn-staff-page .mn-sl__search { margin-left: 0; width: 100%; }
+  .mn-staff-page .mn-sf__grid { grid-template-columns: minmax(0, 1fr); }
+  .mn-staff-page .mn-sf__grid > span:first-child { display: none; }
+  .mn-staff-page .mn-sf__lang { display: none; }
+}

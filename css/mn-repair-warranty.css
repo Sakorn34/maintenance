@@ -1,0 +1,31 @@
+/* หน้าต่างบันทึกประกันงานซ่อม (js/mn-repair-warranty.js) — ใช้ใน status_logistic / detail_job */
+.mn-rw-dialog { max-width: 520px; }
+.mn-rw-dialog .mn-modal-header { display: flex; align-items: center; gap: 8px; }
+.mn-rw-ic { color: #0f766e; }
+.mn-rw-job { padding: 8px 10px; background: #f8fafc; border-radius: 8px; font-size: 13.5px; line-height: 1.5; }
+.mn-rw-job b { color: #0f172a; }
+.mn-rw-job small { display: block; color: #64748b; font-size: 12.5px; }
+.mn-rw-cur { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 12.5px; line-height: 1.5; }
+.mn-rw-f { margin-top: 12px; }
+.mn-rw-l { display: block; margin-bottom: 5px; font-size: 12.5px; color: #64748b; }
+.mn-rw-l em { font-style: normal; color: #b91c1c; }
+.mn-rw-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.mn-rw-pill { border: 1px solid #d5dce6; border-radius: 999px; padding: 5px 13px; font: inherit; font-size: 13px; background: #fff; cursor: pointer; color: #334155; }
+.mn-rw-pill.is-on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; font-weight: 600; }
+.mn-rw-pill.is-none.is-on { background: #fff4ec; border-color: #f6c19f; color: #c2410c; }
+.mn-rw-parts { display: grid; gap: 4px; max-height: 210px; overflow: auto; padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.mn-rw-parts label { display: flex; align-items: flex-start; gap: 7px; font-size: 13.5px; color: #0f172a; cursor: pointer; padding: 2px 0; }
+.mn-rw-parts label.is-svc { color: #64748b; }
+.mn-rw-parts label small { color: #94a3b8; font-size: 11.5px; margin-left: 4px; }
+.mn-rw-parts input { margin-top: 3px; }
+.mn-rw-other { display: flex; gap: 6px; margin-top: 6px; }
+.mn-rw-other input { flex: 1; }
+.mn-rw-dialog .mn-modal-field-edit-input { width: 100%; box-sizing: border-box; }
+.mn-rw-end { margin-top: 6px; font-size: 12.5px; color: #047857; }
+.mn-rw-err { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fdf0f0; color: #b91c1c; font-size: 13px; }
+
+/* ป้ายสถานะประกันในรายการ */
+.mn-rw-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 9px; border-radius: 999px; border: 1px solid #a7f3d0; background: #ecfdf5;
+  color: #047857; font-size: 12px; cursor: pointer; font: inherit; font-size: 12px; line-height: 1.6; text-align: left; }
+.mn-rw-badge.is-need { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.mn-rw-badge.is-none { border-color: #e2e8f0; background: #f8fafc; color: #475569; }

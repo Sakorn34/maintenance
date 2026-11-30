@@ -6,6 +6,7 @@
  * เพื่อให้หน้าอื่น (รอส่งพัสดุ, รอเครื่องสำรอง, ปิดงาน) ใช้คอลัมน์เดิมได้
  *
  * สถานะ (key): prep เตรียมส่ง | ship กำลังส่ง | bounce ตีกลับ | cust อยู่กับลูกค้า | wait รอรับคืน | back คืนแล้ว | cancel ยกเลิก | lost สูญหาย/เสียหาย
+ * เหตุการณ์เพิ่มเติม: report ลูกค้าแจ้งเสีย (ไม่เปลี่ยนสถานะ) | swap_undo ยกเลิกสลับ ใช้เครื่องเดิมต่อ (ล้าง swap_out ก่อนหน้า)
  *
  * ต้องการ: maintenance_flow_sql_helpers.php, detail_job_edit_helpers.php (validate วันที่/ขนส่ง), status_logistic_helpers.php
  */
@@ -124,6 +125,19 @@ if (!function_exists('mn_spare_events_for_tsp')) {
     }
 }
 
+/** swap_out ล่าสุดที่ยังไม่ถูกยกเลิกด้วย swap_undo → แถว event หรือ null */
+if (!function_exists('mn_spare_swap_active')) {
+    function mn_spare_swap_active(array $events)
+    {
+        $out = null;
+        foreach ($events as $e) {
+            if ($e['se_type'] === 'swap_out') { $out = $e; }
+            if ($e['se_type'] === 'swap_undo') { $out = null; }
+        }
+        return $out;
+    }
+}
+
 /**
  * สถานะของเครื่องสำรอง 1 แถว
  * $tsp: แถว transac_spare (คอลัมน์ tsp_*) | $events: เหตุการณ์ของแถวนั้น | $trp_status: trp_status_job ของรายการซ่อม
@@ -137,15 +151,17 @@ if (!function_exists('mn_spare_state')) {
         $last_delivered = 0;
         foreach ($events as $e) {
             $t = (string) $e['se_type'];
+            if ($t === 'report') { continue; } // บันทึกอาการ ไม่เปลี่ยนสถานะ
             $has[$t] = true;
             $last = $t;
             if ($t === 'bounce') { $last_bounce = (int) $e['se_id']; }
-            if ($t === 'delivered' || $t === 'pickup') { $last_delivered = (int) $e['se_id']; }
+            // ยกเลิกสลับ = ลูกค้ายืนยันว่าใช้เครื่องนี้อยู่ ถือว่าอยู่กับลูกค้า
+            if ($t === 'delivered' || $t === 'pickup' || $t === 'swap_undo') { $last_delivered = (int) $e['se_id']; }
         }
         if (!empty($has['cancel'])) { return 'cancel'; }
         if (!empty($has['lost'])) { return 'lost'; }
         if (mn_spare_ymd(isset($tsp['tsp_datereturn']) ? $tsp['tsp_datereturn'] : '') !== '') { return 'back'; }
-        if (!empty($has['swap_out'])) { return 'wait'; }
+        if (mn_spare_swap_active($events)) { return 'wait'; }
         $send = mn_spare_ymd(isset($tsp['tsp_datesend']) ? $tsp['tsp_datesend'] : '');
         if ($send === '') {
             return $last === 'bounce' ? 'bounce' : 'prep';
@@ -212,6 +228,10 @@ if (!function_exists('mn_spare_timeline')) {
                 $items[] = array('kind' => $t, 'title' => 'ถึงลูกค้าแล้ว', 'text' => '', 'date' => $d, 'by' => $by, 'tone' => 'blue');
             } elseif ($t === 'swap_out') {
                 $items[] = array('kind' => $t, 'title' => 'สลับออก', 'text' => 'ส่ง ' . $e['se_sn'] . ' ไปแทน' . ($e['se_reason'] !== '' && $e['se_reason'] !== null ? ' เพราะ ' . $e['se_reason'] : ''), 'date' => $d, 'by' => $by, 'tone' => 'warn');
+            } elseif ($t === 'swap_undo') {
+                $items[] = array('kind' => $t, 'title' => 'ยกเลิกสลับ ใช้เครื่องเดิมต่อ', 'text' => trim((string) $e['se_reason'] . ((string) $e['se_sn_old'] !== '' ? ' (ไม่ใช้ ' . $e['se_sn_old'] . ')' : '')), 'date' => $d, 'by' => $by, 'tone' => 'blue');
+            } elseif ($t === 'report') {
+                $items[] = array('kind' => $t, 'title' => 'ลูกค้าแจ้งเสีย', 'text' => (string) $e['se_reason'], 'date' => $d, 'by' => $by, 'tone' => 'bad');
             } elseif ($t === 'lost') {
                 $items[] = array('kind' => $t, 'title' => 'สูญหาย/เสียหาย', 'text' => (string) $e['se_reason'], 'date' => $d, 'by' => $by, 'tone' => 'vio');
             } elseif ($t === 'cancel') {
@@ -232,23 +252,25 @@ if (!function_exists('mn_spare_timeline')) {
 
 /** ปุ่มที่กดได้ในแต่ละสถานะ → array(action => label) */
 if (!function_exists('mn_spare_actions')) {
-    function mn_spare_actions($state, array $tsp)
+    function mn_spare_actions($state, array $tsp, array $events = array())
     {
         $log = trim((string) (isset($tsp['tsp_logistics']) ? $tsp['tsp_logistics'] : ''));
         switch ($state) {
             case 'prep':
                 return array('send' => 'ส่ง', 'pickup' => 'ลูกค้ารับเอง', 'change' => 'เปลี่ยน S/N', 'cancel' => 'ยกเลิกสำรอง');
             case 'ship':
-                return array('delivered' => 'ถึงลูกค้าแล้ว', 'bounce' => 'ตีกลับ', 'return' => 'รับคืน', 'swap' => 'สลับเครื่อง', 'lost' => 'สูญหาย/เสียหาย');
+                return array('delivered' => 'ถึงลูกค้าแล้ว', 'report' => 'ลูกค้าแจ้งเสีย', 'bounce' => 'ตีกลับ', 'return' => 'รับคืน', 'swap' => 'สลับเครื่อง', 'lost' => 'สูญหาย/เสียหาย');
             case 'bounce':
                 return array('send' => 'ส่งใหม่', 'pickup' => 'ลูกค้ามารับเอง', 'change' => 'เปลี่ยนเป็นเครื่องอื่น', 'cancel' => 'ไม่ต้องส่งแล้ว');
             case 'cust':
-                $a = array('return' => 'รับคืน', 'swap' => 'สลับเครื่อง');
+                $a = array('report' => 'ลูกค้าแจ้งเสีย', 'return' => 'รับคืน', 'swap' => 'สลับเครื่อง');
                 if (strcasecmp($log, 'Customer') !== 0) { $a['bounce'] = 'ตีกลับ'; }
                 $a['lost'] = 'สูญหาย/เสียหาย';
                 return $a;
             case 'wait':
-                return array('return' => 'รับคืน', 'lost' => 'สูญหาย/เสียหาย');
+                $a = array();
+                if (mn_spare_swap_active($events)) { $a['unswap'] = 'ยกเลิกสลับ ใช้เครื่องเดิมต่อ'; }
+                return $a + array('return' => 'รับคืน', 'lost' => 'สูญหาย/เสียหาย');
         }
         return array();
     }
@@ -326,6 +348,36 @@ if (!function_exists('mn_spare_resend_badge')) {
     }
 }
 
+/**
+ * เครื่องที่ส่งแทน (swap_out.se_ref_tsp_id) — ถ้าเครื่องนั้นถูกเปลี่ยนต่อ (ยกเลิกแล้วมี se_ref_tsp_id) ตามไปเครื่องล่าสุด
+ * → array('row' => แถว transac_spare, 'state' => สถานะ) หรือ null
+ */
+if (!function_exists('mn_spare_follow_replacement')) {
+    function mn_spare_follow_replacement($connect, $tsp_id)
+    {
+        $seen = array();
+        $found = null;
+        while ($tsp_id > 0 && !isset($seen[$tsp_id]) && count($seen) < 6) {
+            $seen[$tsp_id] = true;
+            $st = mysqli_prepare($connect, 'SELECT s.*, r.trp_status_job FROM transac_spare s INNER JOIN transac_repair r ON r.trp_id = s.tsp_trp_id WHERE s.tsp_id = ? LIMIT 1');
+            mysqli_stmt_bind_param($st, 'i', $tsp_id);
+            mysqli_stmt_execute($st);
+            $res = mysqli_stmt_get_result($st);
+            $row = $res ? mysqli_fetch_assoc($res) : null;
+            mysqli_stmt_close($st);
+            if (!$row) { break; }
+            $ev = mn_spare_events_for_tsp($connect, $tsp_id);
+            $found = array('row' => $row, 'state' => mn_spare_state($row, $ev, trim(maintenance_flow_db_text_to_utf8($row['trp_status_job']))));
+            $next = 0;
+            if ($found['state'] === 'cancel') {
+                foreach ($ev as $e) { if ($e['se_type'] === 'cancel' && (int) $e['se_ref_tsp_id'] > 0) { $next = (int) $e['se_ref_tsp_id']; } }
+            }
+            $tsp_id = $next;
+        }
+        return $found;
+    }
+}
+
 if (!function_exists('mn_spare_log')) {
     function mn_spare_log($connect, array $f)
     {
@@ -400,7 +452,7 @@ if (!function_exists('mn_spare_do_action')) {
         if ($trp_status === 'เสร็จสิ้น') { return array('ok' => false, 'error' => 'งานนี้เสร็จสิ้นแล้ว แก้เครื่องสำรองไม่ได้'); }
         $events = mn_spare_events_for_tsp($connect, $tsp_id);
         $state = mn_spare_state($tsp, $events, $trp_status);
-        $allowed = mn_spare_actions($state, $tsp);
+        $allowed = mn_spare_actions($state, $tsp, $events);
         if (!isset($allowed[$action])) { return array('ok' => false, 'error' => 'สถานะตอนนี้ (' . mn_spare_state_meta($state)[0] . ') ทำรายการนี้ไม่ได้ ลองรีเฟรชหน้า'); }
 
         $trp_id = (int) $tsp['tsp_trp_id'];
@@ -409,6 +461,7 @@ if (!function_exists('mn_spare_do_action')) {
         $who = mn_spare_txt($who, 100);
         $base = array('se_tsp_id' => $tsp_id, 'se_trp_id' => $trp_id, 'se_ts_id' => $ts_id, 'se_sn' => $sn, 'se_by' => $who);
         $reason = mn_spare_txt(isset($in['reason']) ? $in['reason'] : '', 255);
+        $result_note = '';
 
         try {
             mysqli_begin_transaction($connect);
@@ -477,6 +530,40 @@ if (!function_exists('mn_spare_do_action')) {
                     mysqli_stmt_close($st);
                     mn_spare_set_stock($connect, $sn, 'blank');
                     mn_spare_close_if_done($connect, $trp_id, $trp_status);
+                    break;
+
+                case 'report':
+                    $date = mn_spare_valid_date(isset($in['date']) ? $in['date'] : '', 'วันที่ลูกค้าแจ้ง');
+                    if ($reason === '') { throw new InvalidArgumentException('กรุณาระบุอาการที่ลูกค้าแจ้ง'); }
+                    mn_spare_log($connect, $base + array('se_type' => 'report', 'se_date' => $date, 'se_reason' => $reason));
+                    break;
+
+                case 'unswap':
+                    // ลูกค้าไม่เอาเครื่องใหม่ ใช้เครื่องเดิมต่อ: เครื่องนี้กลับเป็น "อยู่กับลูกค้า"
+                    // เครื่องใหม่ที่ยังไม่ออกจากบริษัท (เตรียมส่ง/ตีกลับ) ยกเลิกแล้วกลับคลัง ส่งออกไปแล้วต้องตีกลับ/รับคืนที่เครื่องนั้นแยก
+                    $date = mn_spare_valid_date(isset($in['date']) ? $in['date'] : '', 'วันที่');
+                    if ($reason === '') { throw new InvalidArgumentException('กรุณาเลือกเหตุผล'); }
+                    $sw = mn_spare_swap_active($events);
+                    $new = mn_spare_follow_replacement($connect, $sw ? (int) $sw['se_ref_tsp_id'] : 0);
+                    $new_sn = '';
+                    if ($new) {
+                        $new_sn = trim(maintenance_flow_db_text_to_utf8($new['row']['tsp_sn']));
+                        if ($new['state'] === 'prep' || $new['state'] === 'bounce') {
+                            $nid = (int) $new['row']['tsp_id'];
+                            mn_spare_log($connect, array('se_tsp_id' => $nid, 'se_trp_id' => $trp_id, 'se_ts_id' => $ts_id, 'se_type' => 'cancel', 'se_sn' => $new_sn,
+                                'se_date' => $date, 'se_reason' => 'ยกเลิกสลับ ใช้เครื่องเดิม ' . $sn . ' ต่อ เพราะ ' . $reason, 'se_by' => $who));
+                            $recv = mb_substr($who, 0, 50, 'UTF-8');
+                            $st = mysqli_prepare($connect, 'UPDATE transac_spare SET tsp_datereturn = ?, tsp_receiveby = ? WHERE tsp_id = ? LIMIT 1');
+                            mysqli_stmt_bind_param($st, 'ssi', $date, $recv, $nid);
+                            mysqli_stmt_execute($st);
+                            mysqli_stmt_close($st);
+                            if ($new_sn !== '' && stripos($new_sn, 'Waiting') !== 0) { mn_spare_set_stock($connect, $new_sn, 'blank'); }
+                        } elseif (in_array($new['state'], array('ship', 'cust', 'wait'), true)) {
+                            $result_note = 'เครื่องใหม่ ' . $new_sn . ' ส่งออกไปแล้ว บันทึกตีกลับหรือรับคืนที่เครื่องนั้นด้วย';
+                        }
+                    }
+                    mn_spare_log($connect, $base + array('se_type' => 'swap_undo', 'se_date' => $date, 'se_reason' => $reason,
+                        'se_sn_old' => $new_sn, 'se_ref_tsp_id' => $new ? (int) $new['row']['tsp_id'] : 0));
                     break;
 
                 case 'lost':
@@ -553,7 +640,7 @@ if (!function_exists('mn_spare_do_action')) {
             maintenance_activity_log_write($connect, 'spare_flow_' . $action, array('entity_type' => 'transac_spare', 'entity_id' => (string) $tsp_id,
                 'payload' => array('ts_id' => $ts_id, 'trp_id' => $trp_id, 'state_before' => $state, 'in' => array_intersect_key($in, array_flip(array('date', 'logistics', 'tracking', 'sendby', 'reason', 'person', 'new_sn'))))));
         }
-        return array('ok' => true);
+        return $result_note !== '' ? array('ok' => true, 'note' => $result_note) : array('ok' => true);
     }
 }
 

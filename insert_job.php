@@ -40,6 +40,12 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
 	));
 
 	$job_in = maintenance_insert_job_request_input();
+	// ผู้รับเรื่อง = ผู้ที่ล็อกอินทำรายการนี้ ไม่ใช้ค่าจากฟอร์ม (กันหน้าเก่าค้าง/ส่งชื่อคนอื่นมา)
+	require_once __DIR__ . '/includes/data_add_job.php';
+	$mn_receiver = maintenance_new_current_receiver_name($connect);
+	if ($mn_receiver !== '') {
+		$job_in['ts_user_recive'] = $mn_receiver;
+	}
 
 	$ts_spare = "No";
 	//เธฃเธฒเธขเธเธฒเธฃเน€เธเธฃเธทเนเธญเธเธเนเธญเธก
@@ -401,6 +407,27 @@ ts_remarks, ts_spare, ts_sendspare, ts_mtn_number)";
 			$sqlmtn1 = "('" . $ts_id . "', '" . $ts_mtn10 . "', '" . $ts_mtn11 . "', '" . $ts_mtn12 . "','".$status_sp1."' )";
 			$r_mtn1 = maintenance_db_odbc_exec($connect, $sqlmtn . $sqlmtn1);
 			$rp_ID1 = maintenance_insert_job_last_trp_id($connect, (int) $ts_id, $ts_mtn10, $ts_mtn11, $status_sp1);
+		}
+
+		// อาการที่เลือกจากปุ่มตอนเปิดใบ (ts_sym1–8 = id อาการคั่น ,) → cl_job_reported ให้หน้าประเมินติ๊กล่วงหน้า
+		require_once __DIR__ . '/includes/job_reported_symptom_helpers.php';
+		$mn_rp_ids = array(1 => $rp_ID1, 2 => $rp_ID2, 3 => $rp_ID3, 4 => $rp_ID4, 5 => $rp_ID5, 6 => $rp_ID6, 7 => $rp_ID7, 8 => $rp_ID8);
+		$mn_rp_pd = array(1 => $ts_mtn10, 2 => $ts_mtn20, 3 => $ts_mtn30, 4 => $ts_mtn40, 5 => $ts_mtn50, 6 => $ts_mtn60, 7 => $ts_mtn70, 8 => $ts_mtn80);
+		foreach ($mn_rp_ids as $mn_k => $mn_trp) {
+			$mn_sym_raw = maintenance_insert_job_input_string($job_in, 'ts_sym' . $mn_k);
+			if ((int) $mn_trp > 0 && $mn_sym_raw !== '') {
+				mn_jrs_save($connect, (int) $mn_trp, $mn_rp_pd[$mn_k], $mn_sym_raw, maintenance_insert_job_input_string($job_in, 'ts_user_recive'));
+			}
+		}
+		// รูป/วิดีโออาการที่แนบไว้ในฟอร์ม (attach_token) → ผูกกับเครื่องแต่ละลำดับ
+		$mn_attach_token = maintenance_insert_job_input_string($job_in, 'attach_token');
+		if ($mn_attach_token !== '') {
+			require_once __DIR__ . '/includes/job_media_helpers.php';
+			foreach ($mn_rp_ids as $mn_k => $mn_trp) {
+				if ((int) $mn_trp > 0) { mn_jm_claim($connect, $mn_attach_token, $mn_k, (int) $mn_trp, maintenance_insert_job_input_string($job_in, 'ts_user_recive')); }
+			}
+			// บันทึกแล้ว ปิดลิงก์มือถือของฟอร์มนี้
+			if (mn_jm_token_ok($mn_attach_token)) { mn_jml_revoke($connect, $mn_attach_token); }
 		}
 
 		// Insert [เน€เธเธฃเธทเนเธญเธเธชเธณเธฃเธญเธ]

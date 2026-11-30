@@ -53,7 +53,8 @@ $row_count = count($join_rows);
 <link rel="stylesheet" type="text/css" href="css/smoothness/jquery-ui-1.7.2.custom.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.min.css" />
 <link rel="stylesheet" href="css/mn-page-addjob.css" />
-<link rel="stylesheet" href="css/mn-page-status-wait-hardware.css" />
+<link rel="stylesheet" href="css/mn-page-status-wait-hardware.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-status-wait-hardware.css'); ?>" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <?php
 $mnModalAssetPrefix = '';
 require_once __DIR__ . '/includes/mn_modal_assets.php';
@@ -79,122 +80,156 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
       <div class="progress-bar" id="myBar"></div>
     </div>
   </div>
+<?php
+// ─ แบบ 1 การ์ดรายการ: เตรียมข้อมูลการ์ด (ระยะเวลารอเป็นสี, ป้ายสำรอง / นัดเข้ารับ / ติดตาม) ─────────────────
+$wh_h = 'maintenance_status_logistic_h';
+$wh_u8 = function ($r, $k) { return trim((string) maintenance_flow_db_text_to_utf8(isset($r[$k]) ? $r[$k] : '')); };
+$wh_today = date('Y-m-d');
+/** วันที่ (หลายรูปแบบ) → Y-m-d หรือ '' */
+$wh_ymd = function ($v) {
+    $v = trim((string) $v);
+    if ($v === '' || $v === '-' || strpos($v, '0000') === 0) { return ''; }
+    $t = strtotime($v);
+    return $t ? date('Y-m-d', $t) : '';
+};
+$wh_cards = array();
+$wh_count = array('all' => 0, 'nopick' => 0, 'pick' => 0, 'follow' => 0);
+foreach ($join_rows as $r) {
+    $trp_id = (int) (isset($r['trp_id']) ? $r['trp_id'] : 0);
+    $ts_id = (int) (isset($r['ts_id']) ? $r['ts_id'] : 0);
+    $eu = $wh_u8($r, 'ts_enduser_com');
+    $sec = $wh_u8($r, 'ts_security_com');
+    $eu = preg_match('/^[-\s]*$/u', $eu) ? '' : $eu;
+    $sec = preg_match('/^[-\s]*$/u', $sec) ? '' : $sec;
+    // ระยะเวลารอ (นับจากวันรับเรื่อง)
+    $d0 = $wh_ymd(isset($r['ts_date']) ? $r['ts_date'] : '');
+    $days = $d0 !== '' ? max(0, (int) floor((strtotime($wh_today) - strtotime($d0)) / 86400)) : -1;
+    if ($days < 0) { $age = '-'; } elseif ($days < 60) { $age = $days . ' วัน'; } elseif ($days < 365) { $age = floor($days / 30) . ' เดือน'; } else { $age = floor($days / 365) . ' ปี' . (floor(($days % 365) / 30) > 0 ? ' ' . floor(($days % 365) / 30) . ' เดือน' : ''); }
+    $tone = $days < 0 ? 'is-none' : ($days <= 7 ? 'is-ok' : ($days <= 30 ? 'is-warn' : 'is-bad'));
+    // เครื่องสำรอง
+    $sp = isset($spare_by_trp[$trp_id]) ? $spare_by_trp[$trp_id] : array();
+    // นัดเข้ารับพัสดุ
+    $pick_contact = $wh_u8($r, 'trp_contact_pickup');
+    $pick_date = $wh_ymd(isset($r['trp_date_pickup']) ? $r['trp_date_pickup'] : '');
+    $pick_log = $wh_u8($r, 'trp_logistics_pickup');
+    if ($pick_contact === '' && $pick_date === '') { $pick = array('ยังไม่นัดเข้ารับ', 'is-none'); $pick_key = 'nopick'; }
+    elseif ($pick_date !== '') { $pick = array('นัดรับ' . ($pick_log !== '' ? ' ' . $pick_log : '') . ' ' . date('d/m', strtotime($pick_date)), 'is-blue'); $pick_key = 'pick'; }
+    else { $pick = array('แจ้งเข้ารับแล้ว รอวันนัด', 'is-blue'); $pick_key = 'pick'; }
+    // ติดตามลูกค้า
+    $th = isset($track_by_trp[$trp_id]) ? $track_by_trp[$trp_id] : array();
+    $due = $wh_ymd(isset($th['th_date_nextdue']) ? $th['th_date_nextdue'] : '');
+    $follow = null;
+    if ($due !== '' && $due < $wh_today) { $follow = array('ติดตามเกินกำหนด ' . date('d/m', strtotime($due)), 'is-bad'); }
+    elseif ($due !== '') { $follow = array('นัดติดตาม ' . date('d/m', strtotime($due)), 'is-none'); }
+    $is_follow = $due !== '' && $due <= $wh_today;
+    $product = $wh_u8($r, 'trp_product');
+    $sn = $wh_u8($r, 'trp_sn');
+    $mtn = $wh_u8($r, 'ts_mtn_number');
+    $wh_cards[] = array('trp_id' => $trp_id, 'ts_id' => $ts_id, 'mtn' => $mtn, 'customer' => $eu !== '' ? $eu : $sec, 'security' => $eu !== '' ? $sec : '',
+        'contact' => trim($wh_u8($r, 'ts_report_name') . ' ' . $wh_u8($r, 'ts_report_tel')), 'product' => $product, 'sn' => $sn,
+        'inform' => $wh_u8($r, 'trp_repair_inform'), 'receiver' => $wh_u8($r, 'ts_user_recive'), 'days' => $days, 'age' => $age, 'tone' => $tone,
+        'spare' => $sp ? trim(maintenance_flow_db_text_to_utf8(isset($sp['tsp_sn']) ? $sp['tsp_sn'] : '')) : null, 'tsp_id' => isset($sp['tsp_id']) ? (int) $sp['tsp_id'] : 0,
+        'pick' => $pick, 'pick_key' => $pick_key, 'follow' => $follow, 'is_follow' => $is_follow,
+        'th_title' => maintenance_wait_hardware_tracking_title_attr($th),
+        'q' => mb_strtolower(implode(' ', array($eu, $sec, $mtn, $product, $sn, $wh_u8($r, 'ts_report_name'))), 'UTF-8'));
+    $wh_count['all']++;
+    $wh_count[$pick_key]++;
+    if ($is_follow) { $wh_count['follow']++; }
+}
+// รอนานสุดขึ้นก่อน
+usort($wh_cards, function ($a, $b) { return $b['days'] - $a['days']; });
+?>
   <div class="content mn-workspace">
-    <div class="mn-form-centered">
-    <table id="table1" class="mn-status-wait-hardware-table" width="100%">
-      <thead>
-      <tr class="mn-status-wait-hardware-row-under mn-status-wait-hardware-thead">
-        <th width="5%"><div align="center"><b>No</b></div></th>
-        <th width="20%"><div align="center">
-          <b>บริษัท</b><br />
-          <select class="custom-select" id="head_company" name="head_company" onchange="mnWaitHwSortCompany(this.value);">
-            <option value="">All</option>
-            <?php
-            for ($a = 0; $a < $arr_length_com; $a++) {
-                $com_opt = (string) $arr_com[$a];
-                $com_enc = maintenance_status_logistic_h($com_opt);
-                $sel = ($filters['company'] === $com_opt) ? ' selected="selected"' : '';
-                ?>
-            <option value="<?php echo $com_enc; ?>"<?php echo $sel; ?>><?php echo $com_enc; ?></option>
-                <?php
-            }
-            ?>
+    <div class="mn-wh" id="mn_wh">
+      <div class="mn-wh-top">
+        <div class="mn-wh-tabs">
+          <button type="button" class="mn-wh-tab is-on" data-wh-tab="all">ทั้งหมด <b><?php echo $wh_count['all']; ?></b></button>
+          <button type="button" class="mn-wh-tab" data-wh-tab="nopick">ยังไม่นัดรับ <b><?php echo $wh_count['nopick']; ?></b></button>
+          <button type="button" class="mn-wh-tab" data-wh-tab="pick">นัดรับแล้ว <b><?php echo $wh_count['pick']; ?></b></button>
+          <button type="button" class="mn-wh-tab" data-wh-tab="follow">ต้องติดตาม <b><?php echo $wh_count['follow']; ?></b></button>
+        </div>
+        <div class="mn-wh-filters">
+          <select class="mn-wh-sel" id="head_company" onchange="mnWaitHwSortCompany(this.value);" aria-label="บริษัท">
+            <option value="">บริษัท ทั้งหมด</option>
+            <?php foreach ($arr_com as $com_opt) { $com_opt = (string) $com_opt; ?><option value="<?php echo $wh_h($com_opt); ?>"<?php echo $filters['company'] === $com_opt ? ' selected="selected"' : ''; ?>><?php echo $wh_h($com_opt); ?></option><?php } ?>
           </select>
-        </div></th>
-        <th width="10%"><div align="center"><b>สินค้า</b><br />
-          <select class="custom-select" id="head_product" name="head_product" onchange="mnWaitHwSortProduct(this.value);">
-            <option value="">All</option>
-            <?php
-            for ($a = 0; $a < $arr_length_product; $a++) {
-                $prod_opt = (string) $arr_product[$a];
-                $prod_enc = maintenance_status_logistic_h($prod_opt);
-                $selp = ($filters['product'] === $prod_opt) ? ' selected="selected"' : '';
-                ?>
-            <option value="<?php echo $prod_enc; ?>"<?php echo $selp; ?>><?php echo $prod_enc; ?></option>
-                <?php
-            }
-            ?>
+          <select class="mn-wh-sel" id="head_product" onchange="mnWaitHwSortProduct(this.value);" aria-label="สินค้า">
+            <option value="">สินค้า ทั้งหมด</option>
+            <?php foreach ($arr_product as $prod_opt) { $prod_opt = (string) $prod_opt; ?><option value="<?php echo $wh_h($prod_opt); ?>"<?php echo $filters['product'] === $prod_opt ? ' selected="selected"' : ''; ?>><?php echo $wh_h($prod_opt); ?></option><?php } ?>
           </select>
-        </div></th>
-        <th width="20%"><div align="center"><b>อาการ</b></div></th>
-        <th width="10%"><div align="center"><b>สำรอง</b></div></th>
-        <th width="10%"><div align="center"><b>ระยะเวลา</b></div></th>
-        <th width="5%"><div align="center"><b>ผู้รับเรื่อง</b></div></th>
-        <th width="10%"><div align="center"><b>เข้ารับพัสดุ</b></div></th>
-        <th width="5%"><div align="center"><b>ติดตาม</b></div></th>
-        <th width="5%"><div align="center"><b>edit</b></div></th>
-      </tr>
-      </thead>
-      <tbody>
-      <?php
-        $i = 0;
-        foreach ($join_rows as $result_join) {
-            $i += 1;
-            $trp_id = (int) (isset($result_join['trp_id']) ? $result_join['trp_id'] : 0);
-            $ts_id = (int) (isset($result_join['ts_id']) ? $result_join['ts_id'] : 0);
-            $result_s = isset($spare_by_trp[$trp_id]) ? $spare_by_trp[$trp_id] : array();
-            $has_spare = $result_s !== array();
-            $tsp_id_for_link = isset($result_s['tsp_id']) ? (int) $result_s['tsp_id'] : 0;
-            $detail_html = maintenance_wait_hardware_contact_html($result_join);
-            $result_th = isset($track_by_trp[$trp_id]) ? $track_by_trp[$trp_id] : array();
-            $title_th = maintenance_wait_hardware_tracking_title_attr($result_th);
-            $next_due = isset($result_th['th_date_nextdue']) ? $result_th['th_date_nextdue'] : '';
-            $trp_product = maintenance_flow_db_text_to_utf8(isset($result_join['trp_product']) ? $result_join['trp_product'] : '');
-            $trp_sn = maintenance_flow_db_text_to_utf8(isset($result_join['trp_sn']) ? $result_join['trp_sn'] : '');
-            $trp_repair_inform = maintenance_flow_db_text_to_utf8(isset($result_join['trp_repair_inform']) ? $result_join['trp_repair_inform'] : '');
-            $tracking_product_q = rawurlencode($trp_product . ' ' . $trp_sn);
-            ?>
-      <tr id="row<?php echo (int) $i; ?>" class="mn-status-wait-hardware-row-under" style="border-collapse:collapse; background-color:#fff;" onmouseover="ChangeHoverBGColor(this)" onmouseout="RestoreHoverBGColor(this)">
-        <td align="center"><?php echo maintenance_status_logistic_h(isset($result_join['ts_mtn_number']) ? $result_join['ts_mtn_number'] : ''); ?></td>
-        <td align="left"><a target="_blank" href="detail_job?ts_id=<?php echo $ts_id; ?>"><?php echo $detail_html; ?></a></td>
-        <td align="center"><?php echo maintenance_status_logistic_h($trp_product) . '<br />' . maintenance_status_logistic_h($trp_sn); ?></td>
-        <td align="left"><?php echo maintenance_status_logistic_h($trp_repair_inform); ?></td>
-        <td align="center">
-          <?php if ($has_spare) { ?>
-          <div class="mn-wait-hw-spare-label mn-wait-hw-spare-label--has">มีสำรอง</div>
-          <?php } else { ?>
-          <div class="mn-wait-hw-spare-label mn-wait-hw-spare-label--none">ไม่มีสำรอง</div>
-          <?php } ?>
-          <a class="mn-wait-hw-spare-detail-link" target="_blank" href="detail_job?ts_id=<?php echo (int) $ts_id; ?>" title="แก้ไขเครื่องสำรอง — หน้ารายละเอียดงาน"><i class="fa fa-edit"></i></a>
-        </td>
-        <td align="center"><?php echo cal_wait_date(isset($result_join['ts_date']) ? $result_join['ts_date'] : ''); ?></td>
-        <td align="center"><?php echo maintenance_status_logistic_h(isset($result_join['ts_user_recive']) ? $result_join['ts_user_recive'] : ''); ?></td>
-        <td align="center">
-          <a href="pickup_wait_hardware?trp_id=<?php echo (int) $trp_id; ?>" onclick="window.open(this.href,'targetWindow','toolbar=no, location=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=800, height=550'); return false;">
-            <?php
-            $pick_contact = isset($result_join['trp_contact_pickup']) ? (string) $result_join['trp_contact_pickup'] : '';
-            $pick_date = isset($result_join['trp_date_pickup']) ? (string) $result_join['trp_date_pickup'] : '';
-            if ($pick_contact === '') {
-                ?><i class="fa fa-truck"></i>...<?php
-            } elseif ($pick_date !== '') {
-                ?><span style="color:#006600;">แจ้งแล้ว</span><?php
-            } else {
-                ?>รอดำเนินการ<?php
-            }
-            ?>
-          </a>
-        </td>
-        <td align="center" title="<?php echo maintenance_status_logistic_h($title_th); ?>">
-          <a href="tracking_history?ts_id=<?php echo $ts_id; ?>&amp;trp_id=<?php echo (int) $trp_id; ?>&amp;tsp_id=<?php echo (int) $tsp_id_for_link; ?>&amp;trp_product=<?php echo $tracking_product_q; ?>&amp;th_status_job=<?php echo rawurlencode('ติดตามเครื่องซ่อม'); ?>"
-             onclick="window.open(this.href,'targetWindow','toolbar=no, location=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=800, height=550'); return false;">
-            <i class="fa fa-volume-control-phone" style="color:#0033FF;"></i>
-          </a><br /><?php echo cal_tracking_due($next_due); ?>
-        </td>
-        <td align="center"><a href="javascript:void(0);" onclick="mnWaitHwEditStatus(<?php echo (int) $trp_id; ?>,<?php echo (int) $i; ?>);"><div style="color:#FF9900;"><i class="fa fa-edit"></i></div></a></td>
-      </tr>
-      <tr>
-        <td colspan="10"><hr /></td>
-      </tr>
-            <?php
-        }
-        ?>
-      <tr>
-        <td colspan="10" style="color:#FF9900">รวมเครื่องซ่อมที่รอ <?php echo (int) $row_count; ?> รายการ</td>
-      </tr>
-      </tbody>
-    </table>
-    <br />
+          <input type="search" class="mn-wh-search" id="mn_wh_q" placeholder="ค้นลูกค้า เลขงาน S/N" autocomplete="off" />
+        </div>
+      </div>
+
+      <?php if (!$wh_cards) { ?><p class="mn-wh-empty"><i class="fa fa-check-circle" aria-hidden="true"></i> ไม่มีเครื่องที่รอรับ</p><?php } ?>
+      <p class="mn-wh-empty" id="mn_wh_none" hidden>ไม่พบรายการที่ค้น</p>
+
+      <?php foreach ($wh_cards as $c) {
+          $track_url = 'tracking_history?ts_id=' . $c['ts_id'] . '&trp_id=' . $c['trp_id'] . '&tsp_id=' . $c['tsp_id']
+              . '&trp_product=' . rawurlencode($c['product'] . ' ' . $c['sn']) . '&th_status_job=' . rawurlencode('ติดตามเครื่องซ่อม');
+          ?>
+      <section class="mn-wh-card" data-pick="<?php echo $c['pick_key']; ?>" data-follow="<?php echo $c['is_follow'] ? '1' : '0'; ?>" data-q="<?php echo $wh_h($c['q']); ?>">
+        <div class="mn-wh-age <?php echo $c['tone']; ?>" title="รอตั้งแต่วันรับเรื่อง"><?php echo $wh_h($c['age']); ?></div>
+        <div class="mn-wh-info">
+          <div class="mn-wh-title">
+            <a href="detail_job?ts_id=<?php echo $c['ts_id']; ?>" target="_blank" rel="noopener"><b><?php echo $wh_h($c['customer'] !== '' ? $c['customer'] : 'ไม่ระบุลูกค้า'); ?></b></a>
+            <span class="mn-wh-mu"><?php echo $wh_h($c['mtn']); ?> | <?php echo $wh_h($c['product']); ?><?php echo $c['sn'] !== '' && $c['sn'] !== '-' ? ' ' . $wh_h($c['sn']) : ''; ?></span>
+          </div>
+          <div class="mn-wh-line" title="<?php echo $wh_h($c['inform']); ?>"><?php echo $wh_h($c['inform'] !== '' ? $c['inform'] : '-'); ?></div>
+          <div class="mn-wh-tags">
+            <?php if ($c['spare'] !== null) { ?><span class="mn-wh-tag is-warn">มีสำรอง<?php echo $c['spare'] !== '' ? ' ' . $wh_h($c['spare']) : ''; ?></span><?php } else { ?><span class="mn-wh-tag is-ok">ไม่มีสำรอง</span><?php } ?>
+            <span class="mn-wh-tag <?php echo $c['pick'][1]; ?>"><?php echo $wh_h($c['pick'][0]); ?></span>
+            <?php if ($c['follow']) { ?><span class="mn-wh-tag <?php echo $c['follow'][1]; ?>" title="<?php echo $wh_h($c['th_title']); ?>"><?php echo $wh_h($c['follow'][0]); ?></span><?php } ?>
+            <span class="mn-wh-mu mn-wh-recv">รับเรื่อง <?php echo $wh_h($c['receiver'] !== '' ? $c['receiver'] : '-'); ?></span>
+          </div>
+        </div>
+        <div class="mn-wh-acts">
+          <a class="mn-wh-ic" href="pickup_wait_hardware?trp_id=<?php echo $c['trp_id']; ?>" data-wh-pop title="นัดเข้ารับพัสดุ"><i class="fa fa-truck" aria-hidden="true"></i></a>
+          <a class="mn-wh-ic" href="<?php echo $wh_h($track_url); ?>" data-wh-pop title="บันทึกติดตามลูกค้า"><i class="fa fa-phone" aria-hidden="true"></i></a>
+          <a class="mn-wh-btn" href="update_wait_hardware?trp_id=<?php echo $c['trp_id']; ?>">รับเครื่อง</a>
+        </div>
+      </section>
+      <?php } ?>
     </div>
   </div>
+  <script type="text/javascript">
+  // แท็บ + ค้นหา (กรองในหน้า) | ไอคอนนัดรับ/ติดตาม เปิดหน้าต่างเล็กแบบเดิม
+  (function () {
+    var tab = 'all';
+    function filter() {
+      var q = String(document.getElementById('mn_wh_q').value || '').trim().toLowerCase();
+      var n = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.mn-wh-card'), function (c) {
+        var ok = tab === 'all' || (tab === 'follow' ? c.getAttribute('data-follow') === '1' : c.getAttribute('data-pick') === tab);
+        ok = ok && (!q || c.getAttribute('data-q').indexOf(q) >= 0);
+        c.hidden = !ok;
+        if (ok) { n++; }
+      });
+      document.getElementById('mn_wh_none').hidden = n > 0 || !document.querySelector('.mn-wh-card');
+    }
+    document.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-wh-tab]');
+      if (t) {
+        tab = t.getAttribute('data-wh-tab');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-wh-tab]'), function (b) { b.classList.toggle('is-on', b === t); });
+        filter();
+        return;
+      }
+      var p = ev.target.closest('[data-wh-pop]');
+      if (p) {
+        ev.preventDefault();
+        window.open(p.href, 'targetWindow', 'toolbar=no, location=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=800, height=550');
+      }
+    });
+    document.getElementById('mn_wh_q').addEventListener('input', filter);
+    var fitTop = function () {
+      var h = document.querySelector('.header');
+      var c = document.querySelector('.mn-status-wait-hardware-page .content');
+      if (h && c) { c.style.setProperty('padding-top', (h.offsetHeight + 16) + 'px', 'important'); }
+    };
+    fitTop();
+    window.addEventListener('resize', fitTop);
+  })();
+  </script>
 </body>
 </html>

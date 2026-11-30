@@ -16,6 +16,7 @@ header('Content-type: text/html; charset=utf-8');
 require_once __DIR__ . '/includes/bootstrap_maintenance_legacy.php';
 require_once __DIR__ . '/includes/bootstrap_logistic_recorder.php';
 require_once __DIR__ . '/includes/system_settings_helpers.php';
+require_once __DIR__ . '/includes/repair_warranty_helpers.php';
 require_once __DIR__ . '/includes/checklist_photo_helpers.php';
 require_once __DIR__ . '/includes/buy_date_suggest_helpers.php';
 require_once __DIR__ . '/includes/settings_lock_helpers.php';
@@ -160,8 +161,8 @@ $menu = array(
         array('settings?view=conditions', 'fa-sliders', 'เงื่อนไขที่ปรับได้', 'ใกล้ครบ 2 ปี, ประกันเริ่มต้น, ประกันงานซ่อม, แพ็กเกจประกัน, QR มือถือ, จำนวนรูป', ''),
     ),
     'ประกัน' => array(
-        array('warranty_settings', 'fa-shield', 'ระยะเวลาประกันรายรุ่น', 'จำนวนเดือนประกันเครื่องใหม่ของแต่ละรุ่น', ''),
-        array('warranty_registry', 'fa-certificate', 'ทะเบียนประกัน', 'ประวัติประกันต่อ S/N, บันทึก/ยกเลิกประกันซื้อเพิ่ม', ''),
+        array('warranty_settings', 'fa-shield', 'ระยะเวลาประกันรายรุ่น', 'ประกันเครื่องใหม่ต่อรุ่น ใช้เมื่อใบสั่งติดตั้งไม่มีข้อมูลประกัน', ''),
+        array('warranty_registry', 'fa-certificate', 'ทะเบียนประกัน', 'ดูประกันต่อ S/N, ประกันงานซ่อมล่าสุด (ลงประกันซื้อเพิ่มที่ระบบขาย)', ''),
     ),
     'รูปและข้อมูล' => array(
         array('settings?view=drive', 'fa-cloud-upload', 'รูปประกอบ / Google Drive', 'รูปรายใบงาน, สถานะการเชื่อมต่อ, ส่งรูปค้าง, ตั้งชื่อไฟล์ใหม่', number_format((int) $photo_stat['n']) . ' รูป'),
@@ -257,8 +258,8 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
           <div class="mn-set__field">
             <label for="set_<?php echo mn_set_h($k); ?>"><?php echo mn_set_h($d['label']); ?></label>
             <div class="mn-set__control">
-              <?php if (isset($d['type']) && $d['type'] === 'list') { ?>
-              <input type="text" id="set_<?php echo mn_set_h($k); ?>" name="set[<?php echo mn_set_h($k); ?>]" value="<?php echo mn_set_h(implode(', ', (array) $values[$k])); ?>" class="mn-set__list" />
+              <?php if (isset($d['type']) && ($d['type'] === 'list' || $d['type'] === 'textlist')) { ?>
+              <input type="text" id="set_<?php echo mn_set_h($k); ?>" name="set[<?php echo mn_set_h($k); ?>]" value="<?php echo mn_set_h(implode(', ', (array) $values[$k])); ?>" class="mn-set__list<?php echo $d['type'] === 'textlist' ? ' is-text' : ''; ?>" />
               <span class="mn-set__unit"><?php echo mn_set_h($d['unit']); ?></span>
               <?php } elseif (isset($d['format']) && $d['format'] === 'months') { ?>
               <select id="set_<?php echo mn_set_h($k); ?>" name="set[<?php echo mn_set_h($k); ?>]">
@@ -359,7 +360,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
             <span><b><?php echo mn_set_h($s['label']); ?></b><small><?php echo mn_set_h($s['db']); ?><?php echo $s['ok'] ? ' เชื่อมต่อแล้ว' : ' | ' . mn_set_h($s['note']); ?></small></span></li>
           <?php } ?>
         </ul>
-        <p class="mn-set__help">ตั้งบัญชีอ่านอย่างเดียวในบล็อก stockparts_mysql / production_mysql / setup_mysql ของ config/env.local.php (ตัวอย่างใน env.local.example.php)</p>
+        <p class="mn-set__help">ตั้งบัญชีอ่านอย่างเดียวในบล็อก stockparts_mysql / production_mysql / setup_mysql ของ config/env.local.php (server: คัด env.local.server.example.php ทั้งไฟล์ แล้วกรอก user / password)</p>
       </section>
       <?php } ?>
 
@@ -377,8 +378,9 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
           <li>QR มือถือใช้ได้ <b><?php echo (int) $values['qr_hours']; ?> ชั่วโมง</b> ปิดเองเมื่อบันทึกการประเมิน หรือใบงานเสนอราคาแล้ว</li>
           <li>แก้ไขงานประเมินได้จนกว่าจะออกเลขเสนอราคา</li>
           <li>ประกันเครื่องใหม่ใช้เดือนตามรุ่น รุ่นที่ยังไม่ได้ตั้งใช้ค่าเริ่มต้น <b><?php echo (int) $values['default_warranty_months']; ?> เดือน</b> | ไม่มีวันที่ซื้อ = ให้เลือกเอง</li>
-          <li>ประกันนับถึง <b>วันรับเครื่อง</b>: เครื่องใหม่หรือซื้อเพิ่มยังเหลือ = อยู่ในประกัน | เหลือแค่ประกันงานซ่อม <b><?php echo (int) $values['repair_warranty_days']; ?> วัน</b> = อยู่ในประกันซ่อม</li>
-          <li>ประกันซื้อเพิ่ม (<?php echo mn_set_h(implode(' / ', (array) $values['warranty_packages'])); ?> เดือน) เริ่ม <b>ต่อท้ายประกันเครื่องใหม่/ซื้อเพิ่มที่ยังเหลือ</b> (ไม่นับประกันงานซ่อม) ถ้าหมดแล้วเริ่มวันที่ซื้อ</li>
+          <li>ประกันนับถึง <b>วันรับเครื่อง</b>: เครื่องใหม่หรือซื้อเพิ่มยังเหลือ = อยู่ในประกัน | เหลือแค่ประกันงานซ่อม = อยู่ในประกันซ่อม (เฉพาะอะไหล่ที่เปลี่ยน)</li>
+          <li>ประกันงานซ่อม (ของแถม): Admin บันทึกก่อนส่งเครื่องคืน งานอนุมัติซ่อมต้องบันทึกทุกงาน เลือก <b><?php echo mn_set_h(implode(' / ', array_map('mn_rw_months_label', (array) $values['repair_warranty_choices']))); ?></b> หรือไม่ให้ประกัน (ใส่เหตุผล) | ใบงานเดิมก่อนมีระบบนี้ <b><?php echo (int) $values['repair_warranty_days']; ?> วัน</b> ทั้งเครื่อง</li>
+          <li>ประกันซื้อเพิ่ม: ฝ่ายขายลงทะเบียนที่ระบบขาย (setupsystem เมนูประกัน) ระบบนี้อ่านอย่างเดียว</li>
         </ul>
       </section>
       <?php } ?>

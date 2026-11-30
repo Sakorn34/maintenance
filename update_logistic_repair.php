@@ -15,6 +15,8 @@ header('Content-type: text/html; charset=utf-8');
 require_once __DIR__ . '/includes/mysql_odbc_compat.php';
 require_once __DIR__ . '/includes/sendtracking_history_helpers.php';
 require_once __DIR__ . '/includes/spare_flow_helpers.php';
+require_once __DIR__ . '/includes/maintenance_flow_sql_helpers.php';
+require_once __DIR__ . '/includes/repair_warranty_helpers.php';
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $trp_send_date = isset($_GET['trp_send_date']) ? (string) $_GET['trp_send_date'] : '';
@@ -25,8 +27,13 @@ $trp_sendby = isset($_GET['trp_sendby']) ? (string) $_GET['trp_sendby'] : '';
 $mn_modal_msg = 'บันทึกไม่สำเร็จ';
 $mn_modal_variant = 'danger';
 
+$rw_job = $id > 0 ? mn_rw_job($connect, $id) : null;
 if ($id <= 0) {
     $mn_modal_msg = 'ข้อมูลไม่ครบ (id)';
+} elseif ($rw_job && mn_rw_required($rw_job['firmma']) && !mn_rw_current($connect, $id)) {
+    // งานอนุมัติซ่อม ต้องบันทึกประกันงานซ่อม (หรือไม่ให้ประกัน + เหตุผล) ก่อนส่งคืน
+    $mn_modal_msg = 'งานอนุมัติซ่อม ต้องบันทึกประกันงานซ่อมก่อนส่งคืน กด "ยังไม่บันทึกประกัน" ในแถวนั้น';
+    $mn_modal_variant = 'warning';
 } else {
     $sql = 'SELECT tsp_trp_id, tsp_datereturn FROM transac_spare WHERE tsp_trp_id = ' . $id;
     $exe = maintenance_db_odbc_exec($connect, $sql);

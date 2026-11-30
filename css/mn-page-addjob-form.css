@@ -1,0 +1,240 @@
+/* หน้าเปิดใบซ่อม (add_job) แบบ B: แถบสรุปด้านบน + สองคอลัมน์ (ลูกค้า/ผู้แจ้ง/ส่งสำรอง | เครื่องซ่อม)
+   ใช้คู่กับ mn-page-addjob.css (ฐานร่วมหลายหน้า) — กฎในไฟล์นี้จำกัดที่ body.mn-addjob-form-page */
+
+.mn-addjob-form-page .mn-ajf { display: flex; flex-direction: column; gap: 14px; }
+/* ระยะบนตามความสูงจริงของแถบเมนู (js/add_job-assist.js ตั้ง --mn-ajf-top) — มือถือแถบเมนูสูงเป็นสองแถว */
+.mn-addjob-form-page .content { padding-top: calc(var(--mn-ajf-top, 112px) + 10px) !important; }
+
+/* ─ แถบสรุป (ติดใต้แถบเมนูตอนเลื่อน) ─ */
+.mn-addjob-form-page .mn-ajf-bar {
+  position: sticky; top: var(--mn-ajf-top, 96px); z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 10px 14px; background: var(--mn-surface, #fff); border: 1px solid var(--mn-border, #e2e8f0); border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+.mn-addjob-form-page .mn-ajf-bar__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 0.88rem; color: var(--mn-text-muted, #64748b); }
+.mn-addjob-form-page .mn-ajf-bar__date { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.mn-addjob-form-page .mn-ajf-bar__date input[type="date"] { width: auto; padding: 4px 8px; font-size: 0.88rem; }
+.mn-addjob-form-page .mn-ajf-bar__who b { color: var(--mn-text, #0f172a); font-weight: 600; }
+.mn-addjob-form-page .mn-ajf-bar > .mn-ajf-save { flex: 0 0 auto; margin-left: auto; }
+.mn-addjob-form-page .mn-addjob-existing-summary-box {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+  background: var(--mn-accent-soft, #e0f2fe); color: #075985; font-size: 0.88rem;
+}
+.mn-addjob-form-page #mn-addjob-change-existing { font-size: 0.82rem; }
+
+.mn-addjob-form-page .mn-ajf-save {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 9px;
+  background: var(--mn-accent, #0369a1); color: #fff !important; font-weight: 600; text-decoration: none !important; white-space: nowrap;
+}
+.mn-addjob-form-page .mn-ajf-save:hover { filter: brightness(1.08); }
+.mn-addjob-form-page .mn-ajf-foot { display: flex; justify-content: flex-end; }
+
+/* ─ ปุ่มสลับ (radio เดิมซ่อนไว้ข้างใน) ─ */
+.mn-addjob-form-page .mn-ajf-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #bae6fd; border-radius: 9px; overflow: hidden; background: #fff; }
+.mn-addjob-form-page .mn-ajf-seg label { margin: 0; cursor: pointer; }
+.mn-addjob-form-page .mn-ajf-seg label + label { border-left: 1px solid #bae6fd; }
+.mn-addjob-form-page .mn-ajf-seg input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.mn-addjob-form-page .mn-ajf-seg span { display: inline-block; padding: 6px 14px; font-size: 0.9rem; color: var(--mn-accent, #0369a1); }
+.mn-addjob-form-page .mn-ajf-seg input:checked + span { background: var(--mn-accent, #0369a1); color: #fff; font-weight: 600; }
+.mn-addjob-form-page .mn-ajf-seg input:focus-visible + span { outline: 2px solid #38bdf8; outline-offset: -2px; }
+.mn-addjob-form-page .mn-ajf-seg input.mn-aj-miss + span { background: #fff5f5; color: #b91c1c; }
+/* ในการ์ด: ปุ่มแบ่งความกว้างเท่ากันเต็มแถว (ไม่เหลือที่โล่ง) */
+.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg span { display: block; text-align: center; padding: 8px 10px; }
+
+/* ─ สองคอลัมน์ + คอลัมน์แคบความคืบหน้าขวาสุด (โหมดเพิ่มเครื่องเข้างานเดิม: ซ่อนคอลัมน์ซ้าย เครื่องซ่อมขยายเต็ม) ─ */
+.mn-addjob-form-page .mn-ajf-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 190px; align-items: start; gap: 14px; }
+.mn-addjob-form-page .mn-ajf-cols:has(#mn-addjob-transac-block[style*="none"]) { grid-template-columns: minmax(0, 1fr) 190px; }
+.mn-addjob-form-page .mn-ajf-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* ─ ความคืบหน้า (แนวตั้ง ติดจอ) ─ */
+.mn-addjob-form-page .mn-ajf-side {
+  position: sticky; top: calc(var(--mn-ajf-top, 96px) + var(--mn-ajf-bar-h, 64px) + 10px);
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--mn-surface, #fff);
+  border: 1px solid var(--mn-border, #e2e8f0); border-radius: 12px;
+}
+.mn-addjob-form-page .mn-ajf-side__head { font-weight: 600; font-size: 0.9rem; color: #075985; display: flex; align-items: center; gap: 6px; }
+.mn-addjob-form-page .mn-ajf-steps { display: flex; flex-direction: column; gap: 6px; }
+.mn-addjob-form-page .mn-ajf-st {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 8px; font: inherit; font-size: 0.84rem; text-align: left;
+  background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; cursor: pointer;
+}
+.mn-addjob-form-page .mn-ajf-st .fa { width: 1rem; text-align: center; }
+.mn-addjob-form-page .mn-ajf-st.is-ok { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+.mn-addjob-form-page .mn-ajf-st.is-need { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.mn-addjob-form-page .mn-ajf-st:hover { filter: brightness(0.97); }
+.mn-addjob-form-page .mn-ajf-side__note { margin: 0; font-size: 0.78rem; color: var(--mn-text-muted, #64748b); }
+.mn-addjob-form-page .mn-ajf-side__note.is-ok { color: #15803d; }
+
+/* ปุ่มอาการ: เลือกแล้ว = ทึบ */
+.mn-addjob-form-page .mn-aj-sym__lb { width: 100%; }
+.mn-addjob-form-page .mn-aj-chip.is-sym.is-on { background: var(--mn-accent, #0369a1); color: #fff; border-color: var(--mn-accent, #0369a1); }
+.mn-addjob-form-page .mn-aj-sym__edit { font-size: 0.78rem; margin-left: 4px; text-decoration: none; }
+
+/* ─ การ์ดหมวด ─ */
+.mn-addjob-form-page .mn-ajf-card {
+  background: var(--mn-surface, #fff); border: 1px solid var(--mn-border, #e2e8f0); border-radius: 12px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.mn-addjob-form-page .mn-ajf-card__head {
+  display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; font-weight: 600; color: #075985;
+}
+.mn-addjob-form-page .mn-ajf-card__head .fa { width: 1.1rem; text-align: center; }
+.mn-addjob-form-page .mn-ajf-card__link { margin-left: auto; font-size: 0.8rem; font-weight: 400; text-decoration: none; }
+.mn-addjob-form-page .mn-ajf-hint { margin: 0; font-size: 0.82rem; color: var(--mn-text-muted, #64748b); }
+
+/* ─ ช่องกรอก: ชื่อกำกับอยู่บน ─ */
+.mn-addjob-form-page .mn-ajf-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; position: relative; }
+.mn-addjob-form-page .mn-ajf-f > label { margin: 0; font-size: 0.8rem; color: var(--mn-text-muted, #64748b); font-weight: 500; }
+.mn-addjob-form-page .mn-ajf-f > label:empty { display: none; }
+.mn-addjob-form-page .mn-ajf-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.mn-addjob-form-page .mn-ajf input[type="text"],
+.mn-addjob-form-page .mn-ajf textarea,
+.mn-addjob-form-page .mn-ajf select { width: 100% !important; max-width: 100%; box-sizing: border-box; }
+
+/* ช่องบริษัทที่ยังไม่ใช้ (ยังไม่เลือกประเภท / End user ไม่มี รปภ.) ไม่กินที่ */
+.mn-addjob-form-page .search-box-user:has(#ts_enduser_com[style*="none"]),
+.mn-addjob-form-page .search-box-sec:has(#ts_security_com[style*="none"]) { display: none; }
+.mn-addjob-form-page .mn-ajf-seg:not(:has(label:not([style*="none"]))) { display: none; }
+
+/* รายการค้นหา (บริษัท / ตำบล) ลอยใต้ช่อง */
+.mn-addjob-form-page .mn-ajf .result,
+.mn-addjob-form-page .mn-ajf .result_sec,
+.mn-addjob-form-page .mn-ajf .result_tambon {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15); max-height: 260px; overflow: auto;
+}
+.mn-addjob-form-page .mn-ajf .result:empty,
+.mn-addjob-form-page .mn-ajf .result_sec:empty,
+.mn-addjob-form-page .mn-ajf .result_tambon:empty { display: none; }
+.mn-addjob-form-page .mn-ajf .result p,
+.mn-addjob-form-page .mn-ajf .result_sec p,
+.mn-addjob-form-page .mn-ajf .result_tambon p { margin: 0; padding: 7px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+.mn-addjob-form-page .mn-ajf .result p:hover,
+.mn-addjob-form-page .mn-ajf .result_sec p:hover,
+.mn-addjob-form-page .mn-ajf .result_tambon p:hover { background: var(--mn-accent-soft, #e0f2fe); }
+
+/* ─ เครื่องซ่อม: กรอบต่อเครื่อง ─ */
+.mn-addjob-form-page .mn-ajf-item {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: #f8fbfe; border: 1px solid #dbe5ee;
+}
+.mn-addjob-form-page .mn-ajf-item__head { font-weight: 600; font-size: 0.88rem; color: #075985; }
+.mn-addjob-form-page .mn-ajf-items__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mn-addjob-form-page .mn-ajf-add {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; border: 1px dashed #7dd3fc;
+  color: var(--mn-accent, #0369a1); text-decoration: none !important; font-size: 0.88rem;
+}
+.mn-addjob-form-page .mn-ajf-add:hover { background: var(--mn-accent-soft, #e0f2fe); }
+.mn-addjob-form-page .mn-ajf-del { margin-left: auto; font-size: 0.82rem; color: #b91c1c !important; text-decoration: none !important; }
+
+/* ตัวช่วยกรอกอยู่ในกรอบเครื่อง ไม่ต้องเว้นบนเพิ่ม */
+.mn-addjob-form-page .mn-aj-sn:not([hidden]), .mn-addjob-form-page .mn-aj-spare:not([hidden]) { margin-top: 0; }
+.mn-addjob-form-page .mn-aj-box:not([hidden]) { margin: 0; }
+.mn-addjob-form-page .mn-aj-pick:not([hidden]) { margin: 0; }
+
+/* จอกลาง: ความคืบหน้าขึ้นไปอยู่บนสุด เรียงแนวนอน */
+@media (max-width: 1180px) {
+  .mn-addjob-form-page .mn-ajf-cols, .mn-addjob-form-page .mn-ajf-cols:has(#mn-addjob-transac-block[style*="none"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .mn-addjob-form-page .mn-ajf-cols:has(#mn-addjob-transac-block[style*="none"]) { grid-template-columns: minmax(0, 1fr); }
+  .mn-addjob-form-page .mn-ajf-side { position: static; grid-column: 1 / -1; grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .mn-addjob-form-page .mn-ajf-steps { flex-direction: row; flex-wrap: wrap; }
+  .mn-addjob-form-page .mn-ajf-st { width: auto; }
+}
+
+@media (max-width: 760px) {
+  .mn-addjob-form-page .mn-ajf-cols { grid-template-columns: minmax(0, 1fr) !important; }
+  .mn-addjob-form-page .content { width: 94% !important; }
+  .mn-addjob-form-page .mn-ajf-bar { position: static; }
+}
+
+/* ─ เลขใบงาน / หัวย่อยในการ์ด ─ */
+.mn-addjob-form-page .mn-ajf-bar__no { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 8px; background: var(--mn-accent-soft, #e0f2fe); color: #075985; }
+.mn-addjob-form-page .mn-ajf-bar__no b { font-size: 1.05rem; color: #0c4a6e; font-variant-numeric: tabular-nums; }
+.mn-addjob-form-page .mn-ajf-sub {
+  display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--mn-border, #e2e8f0);
+  font-weight: 600; font-size: 0.92rem; color: #075985;
+}
+.mn-addjob-form-page .mn-ajf-card__opt { margin-left: 6px; font-size: 0.75rem; font-weight: 400; color: var(--mn-text-muted, #64748b); }
+
+/* ─ แนบรูป/วิดีโออาการ ในกรอบเครื่อง (แบบเดียวกับรูปประกอบในหน้าประเมิน) ─ */
+.mn-addjob-form-page .mn-ajf-item.is-drop { outline: 2px dashed #38bdf8; outline-offset: -4px; }
+.mn-addjob-form-page .mn-ajm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mn-addjob-form-page .mn-ajm__tiles { display: contents; }
+.mn-addjob-form-page .mn-ajm__tile {
+  position: relative; width: 64px; height: 64px; flex-shrink: 0; border-radius: 10px; overflow: hidden;
+  background: #f1f5f9; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; justify-content: center;
+  color: #94a3b8; font-size: 18px;
+}
+.mn-addjob-form-page .mn-ajm__tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mn-addjob-form-page .mn-ajm__tile.is-vid { background: #0f172a; color: #fff; font-size: 26px; }
+.mn-addjob-form-page .mn-ajm__tile.is-bad { border-color: #fecaca; background: #fff5f5; color: #b91c1c; }
+.mn-addjob-form-page .mn-ajm__open { position: absolute; inset: 0; cursor: zoom-in; }
+.mn-addjob-form-page .mn-ajm__busy {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: rgba(15, 23, 42, 0.55); color: #fff; font-size: 11px;
+}
+.mn-addjob-form-page .mn-ajm__busy .fa { font-size: 16px; }
+.mn-addjob-form-page .mn-ajm__err {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 3px; background: rgba(185, 28, 28, 0.88); color: #fff;
+  font-size: 9.5px; line-height: 1.25; text-align: center;
+}
+.mn-addjob-form-page .mn-ajm__x {
+  position: absolute; top: 3px; right: 3px; z-index: 2; appearance: none; -webkit-appearance: none; border: 0;
+  width: 22px; height: 22px; border-radius: 50%; background: rgba(15, 23, 42, 0.62); color: #fff; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.mn-addjob-form-page .mn-ajm__x:hover { background: #b91c1c; }
+.mn-addjob-form-page .mn-ajm__add,
+.mn-addjob-form-page .mn-ajm__qr {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; margin: 0;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border: 1px dashed #cbd5e1; border-radius: 999px; background: transparent; color: #475569; font-size: 13px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.mn-addjob-form-page .mn-ajm__add:hover,
+.mn-addjob-form-page .mn-ajm__qr:hover { background: var(--mn-accent-soft, #e0f2fe); border-color: #9fcbe8; color: var(--mn-accent, #0369a1); }
+.mn-addjob-form-page .mn-ajm__add:focus-within,
+.mn-addjob-form-page .mn-ajm__qr:focus-visible { outline: 2px solid var(--mn-accent, #0369a1); outline-offset: 2px; }
+.mn-addjob-form-page .mn-ajm__add .fa { font-size: 14px; }
+.mn-addjob-form-page .mn-ajm__qr .fa { font-size: 15px; }
+.mn-addjob-form-page .mn-ajm__qr { position: relative; }
+/* ลิงก์มือถือยังเปิดอยู่ = จุดเขียว */
+.mn-addjob-form-page .mn-ajm__qr.is-live::after {
+  content: ''; position: absolute; top: 3px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 2px #fff;
+}
+
+/* ─ หน้าต่าง QR (แบบเดียวกับหน้าประเมิน) ─ */
+.mn-ajm-qr {
+  position: fixed; inset: 0; z-index: 2500; background: rgba(15, 23, 42, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.mn-ajm-qr[hidden] { display: none; }
+.mn-ajm-qr__panel {
+  position: relative; width: 100%; max-width: 380px; max-height: calc(100vh - 32px); overflow: auto;
+  background: #fff; border-radius: 18px; padding: 22px 22px 18px; text-align: center; color: #0f172a;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.3);
+}
+.mn-ajm-qr__x {
+  position: absolute; top: 10px; right: 10px; appearance: none; -webkit-appearance: none; border: 0; cursor: pointer;
+  width: 34px; height: 34px; border-radius: 50%; background: #f1f4f8; color: #475569; font-size: 15px;
+}
+.mn-ajm-qr__title { margin: 2px 28px 4px; font-size: 19px; font-weight: 600; line-height: 1.35; }
+.mn-ajm-qr__sub { margin: 0 0 12px; font-size: 13px; color: #475569; line-height: 1.5; }
+.mn-ajm-qr__code { min-height: 240px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 26px; }
+.mn-ajm-qr__code img { width: 240px; height: 240px; image-rendering: pixelated; border-radius: 8px; border: 1px solid #e5e9f0; }
+.mn-ajm-qr__err { font-size: 14px; color: #b91c1c; margin: 0; padding: 0 10px; }
+.mn-ajm-qr__exp { margin: 10px 0 0; font-size: 12.5px; color: #475569; }
+.mn-ajm-qr__exp:empty { display: none; }
+.mn-ajm-qr__warn { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4ec; color: #c2410c; font-size: 12.5px; }
+.mn-ajm-qr__warn[hidden] { display: none; }
+.mn-ajm-qr__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.mn-ajm-qr__btn {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer;
+  min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #d5dce6; background: #fff; color: #334155; font-size: 13px;
+}
+.mn-ajm-qr__btn:hover { border-color: #0369a1; color: #0369a1; }
+.mn-ajm-qr__btn:disabled { opacity: 0.5; cursor: default; }
+.mn-ajm-qr__btn[hidden] { display: none; }
+.mn-ajm-qr__btn.is-danger { color: #b91c1c; border-color: #f0b0b0; }
+.mn-addjob-form-page .mn-ajf-sparewrap[hidden] { display: none; }

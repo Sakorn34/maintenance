@@ -87,8 +87,28 @@ function mnWaitFirmQvSaveStatusAfterConfirm(id, idRow) {
   var dataUpdate = 'id_trp=' + encodeURIComponent(String(id))
     + '&trp_firm_qv_date=' + encodeURIComponent(elDate.value)
     + '&trp_backup=' + encodeURIComponent(elBackup.value)
-    + '&trp_status_firmma=' + encodeURIComponent(elFirm.value);
+    + '&trp_status_firmma=' + encodeURIComponent(elFirm.value)
+    + '&trp_reasons=' + encodeURIComponent(mnWaitFirmQvReasons(idRow).join('|'));
   window.location = 'update_wait_firmQV?' + dataUpdate;
+}
+
+/** เหตุผลที่ติ๊กไว้ (เฉพาะไม่อนุมัติซ่อม) */
+function mnWaitFirmQvReasons(idRow) {
+  var box = document.getElementById('trp_reasons' + idRow);
+  var el = document.getElementById('trp_status_firmma' + idRow);
+  if (!box || !el || el.value !== 'ไม่อนุมัติซ่อม') {
+    return [];
+  }
+  return Array.prototype.map.call(box.querySelectorAll('input:checked'), function (c) { return c.value; });
+}
+
+/** เลือก "ไม่อนุมัติซ่อม" → แสดงปุ่มเหตุผล */
+function mnWaitFirmQvToggleReasons(idRow) {
+  var box = document.getElementById('trp_reasons' + idRow);
+  var el = document.getElementById('trp_status_firmma' + idRow);
+  if (box && el) {
+    box.hidden = el.value !== 'ไม่อนุมัติซ่อม';
+  }
 }
 
 /**

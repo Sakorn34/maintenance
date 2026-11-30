@@ -59,6 +59,11 @@ mysqli_stmt_close($stmt);
 require_once __DIR__ . '/includes/job_stamp_helpers.php';
 mn_job_stamp_set($connect, array($trp_id), 'firm');
 
+// เหตุผลที่ไม่อนุมัติซ่อม (เลือกจากปุ่ม คั่นด้วย |) — อนุมัติซ่อม = ล้างเหตุผล
+require_once __DIR__ . '/includes/firm_reason_helpers.php';
+mn_fr_save($connect, $trp_id, trim($trp_status_firmma) === 'ไม่อนุมัติซ่อม' && isset($_GET['trp_reasons']) ? (string) $_GET['trp_reasons'] : '',
+	mn_job_stamp_who($connect));
+
 maintenance_db_odbc_close($connect);
 
 header('Location: status_wait_firmQV');

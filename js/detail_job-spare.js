@@ -13,7 +13,8 @@
     bounce: ['น้ำท่วม/ภัยพิบัติ', 'ไม่มีคนรับ', 'ที่อยู่ผิด', 'ลูกค้าปฏิเสธรับ'],
     change: ['สำรองเสีย', 'หยิบผิดรุ่น', 'ลูกค้าขอเปลี่ยน'],
     swap: ['สำรองเสีย', 'ลูกค้าขอเปลี่ยน', 'ผิดรุ่น'],
-    cancel: ['ลูกค้าไม่ต้องการแล้ว', 'งานยกเลิก']
+    cancel: ['ลูกค้าไม่ต้องการแล้ว', 'งานยกเลิก'],
+    unswap: ['ลูกค้าไม่เอาเครื่องใหม่ เครื่องเดิมใช้ได้แล้ว', 'แก้ที่หน้างานได้แล้ว']
   };
 
   var TITLES = {
@@ -25,7 +26,9 @@
     swap: 'สลับเครื่องสำรองที่ลูกค้า',
     'return': 'รับเครื่องสำรองคืน',
     cancel: 'ยกเลิกเครื่องสำรอง',
-    lost: 'เครื่องสำรองสูญหาย/เสียหาย'
+    lost: 'เครื่องสำรองสูญหาย/เสียหาย',
+    report: 'ลูกค้าแจ้งเครื่องสำรองเสีย',
+    unswap: 'ยกเลิกสลับ ใช้เครื่องเดิมต่อ'
   };
 
   var NOTES = {
@@ -34,6 +37,8 @@
     change: 'เครื่องเดิมอยู่กับเรา ยกเลิกแล้วกลับเป็นว่างในคลัง เครื่องใหม่รอส่ง',
     cancel: 'เครื่องกลับเป็นว่างในคลัง',
     lost: 'เครื่องจะไม่กลับเข้าคลัง (สถานะ lost) รอเคลม/ตัดจำหน่าย',
+    report: 'บันทึกอาการไว้ในประวัติ สถานะไม่เปลี่ยน ถ้าต้องส่งเครื่องใหม่ไปแทน กด "สลับเครื่อง" ต่อ',
+    unswap: 'เครื่องนี้กลับเป็น "อยู่กับลูกค้า" เครื่องใหม่ที่ยังไม่ได้ส่งจะยกเลิกและกลับเป็นว่างในคลังให้เอง ถ้าส่งเครื่องใหม่ออกไปแล้ว ต้องบันทึกตีกลับหรือรับคืนที่เครื่องนั้นแยก',
     'return': 'เครื่องกลับเป็นว่างในคลัง ถ้าส่งเครื่องซ่อมคืนแล้วและไม่มีสำรองค้าง งานจะเป็นเสร็จสิ้น'
   };
 
@@ -176,6 +181,12 @@
     } else if (act === 'cancel') {
       get.reason = reasons(body, REASONS.cancel, 'เหตุผล');
       get.date = field(body, 'วันที่', input('date', today()));
+    } else if (act === 'report') {
+      get.reason = field(body, 'อาการที่ลูกค้าแจ้ง', input('text', '', 'เช่น เปิดไม่ติด / ภาพไม่ขึ้น'));
+      get.date = field(body, 'วันที่ลูกค้าแจ้ง', input('date', today()));
+    } else if (act === 'unswap') {
+      get.reason = reasons(body, REASONS.unswap, 'เหตุผล');
+      get.date = field(body, 'วันที่', input('date', today()));
     } else if (act === 'lost') {
       get.reason = field(body, 'รายละเอียด', input('text', '', 'เช่น พัสดุหายระหว่างส่ง / ลูกค้าทำตกเสียหาย'));
       get.date = field(body, 'วันที่', input('date', today()));
@@ -210,6 +221,11 @@
           ok.disabled = false;
           err.textContent = (res && res.error) ? res.error : 'บันทึกไม่สำเร็จ';
           err.hidden = false;
+          return;
+        }
+        if (res.note) {
+          var go = function () { global.location.reload(); };
+          if (typeof global.mnModalAlert === 'function') { close(); global.mnModalAlert(res.note, { title: 'บันทึกแล้ว', onClose: go }); } else { global.alert(res.note); go(); }
           return;
         }
         global.location.reload();

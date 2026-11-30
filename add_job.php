@@ -4,7 +4,7 @@
  * หน้าเปิดใบซ่อม (คัดลอกจาก add_job.php รากโปรเจกต์) ใช้ mysqli ผ่าน includes/bootstrap_add_job_page.php
  * และ includes/title-h.php (แถบเมนู) แทน connect.php / title-h.php ราก
  *
- * สไตล์หน้าเว็บแยกไปที่โฟลเดอร์ `css/` (mn-theme, mn-layout, mn-nav, mn-page-addjob)
+ * สไตล์หน้าเว็บแยกไปที่โฟลเดอร์ `css/` (mn-theme, mn-layout, mn-nav, mn-page-addjob + mn-page-addjob-form = แบบ B แถบสรุป + สองคอลัมน์)
  *
  * Flow:
  * require `includes/require_auth.php` ก่อน (production จะตรวจ `$_SESSION['profile']`; development ข้ามการเช็คสิทธิ์)
@@ -24,6 +24,7 @@ require_once __DIR__ . '/includes/bootstrap_add_job_page.php';
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="stylesheet" href="css/mn-theme.css" />
 <link rel="stylesheet" href="css/mn-layout.css" />
 <link rel="stylesheet" href="css/mn-nav.css?v=<?php echo filemtime(__DIR__ . '/css/mn-nav.css'); ?>" />
@@ -31,6 +32,8 @@ require_once __DIR__ . '/includes/bootstrap_add_job_page.php';
 <link rel="stylesheet" type="text/css" href="css/smoothness/jquery-ui-1.7.2.custom.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.min.css" />
 <link rel="stylesheet" href="css/mn-page-addjob.css" />
+<link rel="stylesheet" href="css/mn-page-addjob-form.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-addjob-form.css'); ?>" />
+<link rel="stylesheet" href="css/mn-addjob-assist.css?v=<?php echo filemtime(__DIR__ . '/css/mn-addjob-assist.css'); ?>" />
 <?php
 $mnModalAssetPrefix = '';
 require_once __DIR__ . '/includes/mn_modal_assets.php';
@@ -45,9 +48,11 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
 <script type="text/javascript">
 window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(), JSON_UNESCAPED_UNICODE); ?>;
 </script>
-<script type="text/javascript" src="js/add_job-form.js"></script>
+<script type="text/javascript" src="js/add_job-form.js?v=<?php echo filemtime(__DIR__ . '/js/add_job-form.js'); ?>"></script>
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
+<script type="text/javascript" src="js/add_job-assist.js?v=<?php echo filemtime(__DIR__ . '/js/add_job-assist.js'); ?>" defer></script>
 </head>
-<body class="mn-addjob-page">
+<body class="mn-addjob-page mn-addjob-form-page">
   <div class="header">
     <?php
     $page = 'add_job';
@@ -59,401 +64,156 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
   </div>
   <div class="content mn-workspace">
     <form id="form1" name="form1" method="get" action="">
-    <div class="mn-form-centered">
-      <table id="table1" >
-		<tr>
-          <td colspan="4" align="center" style="font-size:16px; padding:1px; color:white;"></td>
-        </tr>
-		<tr>
-          <td colspan="4"><br /></td>
-        </tr>
-        <tr class="mn-addjob-mode-row">
-          <td colspan="4">
-            <b class="ex2">ประเภทการเปิดงาน :</b> &nbsp;
-            <label><input type="radio" name="add_job_mode_radio" id="add_job_mode_new" value="new" checked="checked" onclick="mnAddJobOnModeChange('new');" /> เปิดงานซ่อมใหม่</label>
-            &nbsp; &nbsp;
-            <label><input type="radio" name="add_job_mode_radio" id="add_job_mode_existing" value="existing" onclick="mnAddJobOnModeChange('existing');" /> เพิ่มอุปกรณ์งานซ่อมเดิม</label>
-            <input type="hidden" name="add_job_mode" id="add_job_mode" value="new" />
-            <input type="hidden" name="existing_ts_id" id="existing_ts_id" value="" />
-          </td>
-        </tr>
-        <tr id="mn-addjob-existing-summary" class="mn-addjob-existing-summary" style="display:none;">
-          <td colspan="4">
-            <div class="mn-addjob-existing-summary-box">
-              <b class="ex2">งานที่เลือก :</b>
-              <span id="mn-addjob-existing-summary-text"></span>
-              &nbsp;
-              <a href="javascript:void(0);" id="mn-addjob-change-existing">[ เปลี่ยนงาน ]</a>
+    <div class="mn-form-centered mn-ajf">
+      <?php
+      // ผู้รับเรื่อง = ผู้ที่ล็อกอิน (bootstrap → maintenance_new_current_receiver_name)
+      $ts_user_recive_value = (count($employeeNames) > 0) ? (string) $employeeNames[0] : '';
+      $mn_ajf_h = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
+      ?>
+      <!-- แถบสรุปด้านบน: โหมด วันที่ ผู้รับเรื่อง สถานะที่กรอกแล้ว ปุ่มบันทึก -->
+      <div class="mn-ajf-bar" id="aj_bar">
+        <div class="mn-ajf-seg" role="radiogroup" aria-label="ประเภทการเปิดงาน">
+          <label><input type="radio" name="add_job_mode_radio" id="add_job_mode_new" value="new" checked="checked" onclick="mnAddJobOnModeChange('new');" /><span>เปิดงานใหม่</span></label>
+          <label><input type="radio" name="add_job_mode_radio" id="add_job_mode_existing" value="existing" onclick="mnAddJobOnModeChange('existing');" /><span>เพิ่มเครื่องเข้างานเดิม</span></label>
+        </div>
+        <input type="hidden" name="add_job_mode" id="add_job_mode" value="new" />
+        <input type="hidden" name="existing_ts_id" id="existing_ts_id" value="" />
+        <input type="hidden" name="attach_token" id="attach_token" value="<?php echo bin2hex(random_bytes(16)); ?>" />
+        <span class="mn-ajf-bar__meta" id="aj_bar_meta">
+          <span class="mn-ajf-bar__no" title="เลขจริงออกตอนกดบันทึก ถ้ามีคนบันทึกก่อน เลขจะเลื่อน">ใบงาน <b><?php echo $mn_ajf_h($nextMtnNumber); ?></b></span>
+          <label class="mn-ajf-bar__date"><span>รับเรื่อง</span><input type="date" name="ts_date" id="ts_date" value="<?php echo date('Y-m-d'); ?>" /></label>
+          <span class="mn-ajf-bar__who"><i class="fa fa-user" aria-hidden="true"></i> ผู้รับเรื่อง <b class="mn-user-receive-display"><?php echo $ts_user_recive_value !== '' ? $mn_ajf_h($ts_user_recive_value) : '—'; ?></b></span>
+          <input type="hidden" name="ts_user_recive" id="ts_user_recive" value="<?php echo $mn_ajf_h($ts_user_recive_value); ?>" />
+        </span>
+        <div id="mn-addjob-existing-summary" class="mn-addjob-existing-summary" style="display:none;">
+          <div class="mn-addjob-existing-summary-box">
+            <b>งานที่เลือก</b> <span id="mn-addjob-existing-summary-text"></span>
+            <a href="javascript:void(0);" id="mn-addjob-change-existing">เปลี่ยนงาน</a>
+          </div>
+        </div>
+        <a href="javascript: save_job();" class="mn-ajf-save"><i class="fa fa-floppy-o" aria-hidden="true"></i> บันทึก</a>
+      </div>
+
+      <div class="mn-ajf-cols">
+        <!-- ซ้าย: ลูกค้า ผู้แจ้ง ส่งสำรอง หมายเหตุ (ซ่อนทั้งคอลัมน์ในโหมดเพิ่มเครื่องเข้างานเดิม) -->
+        <div class="mn-ajf-col mn-ajf-col--left" id="mn-addjob-transac-block">
+          <section class="mn-ajf-card">
+            <h3 class="mn-ajf-card__head"><i class="fa fa-building-o" aria-hidden="true"></i> ลูกค้าและผู้แจ้ง</h3>
+            <div class="mn-ajf-seg" role="radiogroup" aria-label="ประเภทลูกค้า">
+              <label><input name="ts_customer_group" id="ts_customer_group1" type="radio" value="" onclick="javascript: add_hideCustomer('enduser');" /><span>End user</span></label>
+              <label><input name="ts_customer_group" id="ts_customer_group2" type="radio" value="" onclick="javascript: add_hideCustomer('security');" /><span>มีบริษัท รปภ.</span></label>
             </div>
-          </td>
-        </tr>
-        <tbody id="mn-addjob-transac-block">
-        <tr class="spaceUnder">
-          <td colspan="2" width="50%"><b class="ex2">วันที่รับเรื่อง : </b> &nbsp;
-            <input type="date" name="ts_date" id="ts_date" value="<?php echo date("Y-m-d"); ?>" style="width:auto;" />
-          </td>
-          <td colspan="2" width="50%"><b class="ex2">ผู้รับเรื่อง : </b> &nbsp;
-            <?php
-            // เทียบเท่า legacy: $array = employee("", $profile->login_name); — ค่ามาจาก bootstrap (กรองตาม login_name)
-            $array = $employeeNames;
-            $arrLength = count($array);
-            $ts_user_recive_value = ($arrLength > 0) ? (string) $array[0] : '';
-            ?>
-            <input type="hidden" name="ts_user_recive" id="ts_user_recive" value="<?php echo htmlspecialchars($ts_user_recive_value, ENT_QUOTES, 'UTF-8'); ?>" />
-            <span class="mn-user-receive-display ex2"><?php echo $ts_user_recive_value !== '' ? htmlspecialchars($ts_user_recive_value, ENT_QUOTES, 'UTF-8') : '—'; ?></span>
-            <!-- &nbsp; &nbsp; &nbsp; เลขที่งานซ่อม <input type="text" name="ts_mtn_number" id="ts_mtn_number" style="width:auto;" placeholder="YYxxxx" /> -->
-          </td>
-        </tr>
-        <tr>
-          <td colspan="4"><hr /></td>
-        </tr>
-        <tr class="spaceUnder05">
-          <td colspan="4"><b class="ex">*กรุณาเลือกประเภทลูกค้า</b> &nbsp;
-            <input name="ts_customer_group" id="ts_customer_group1" type="radio" value="" onclick="javascript: add_hideCustomer('enduser');" />
-            <b>End user</b> &nbsp; &nbsp; &nbsp;
-            <input name="ts_customer_group" id="ts_customer_group2" type="radio" value="" onclick="javascript: add_hideCustomer('security');" />
-            <b>บริษัท รปภ.</b></td>
-        </tr>
-        <tr class="spaceUnder05">
-          <td colspan="2"><b class="ex"  id="lb_enduser1" style="display:none;">บริษัท End user</b><b class="ex"  id="lb_enduser2"  style="display:none;">ผู้ว่าจ้าง</b></td>
-          <td colspan="2"><b class="ex"  id="lb_security" style="display:none;">บริษัท รปภ.</b></td>
-        </tr>
-        <tr class="spaceUnder">
-          <td colspan="2"><div class="search-box-user">
-              <input type="text" autocomplete="off" placeholder="Search user company" name="ts_enduser_com" id="ts_enduser_com" style="width:400px; display:none;" />
+            <p class="mn-ajf-hint" id="aj_cus_hint">เลือกประเภทลูกค้าก่อน แล้วค้นชื่อบริษัท</p>
+            <div class="mn-ajf-f search-box-user">
+              <label for="ts_enduser_com"><span id="lb_enduser1" style="display:none;">บริษัท End user *</span><span id="lb_enduser2" style="display:none;">ผู้ว่าจ้าง (หน้างาน) *</span></label>
+              <input type="text" autocomplete="off" placeholder="พิมพ์เพื่อค้นชื่อบริษัท" name="ts_enduser_com" id="ts_enduser_com" style="display:none;" />
               <div class="result"></div>
-            </div></td>
-          <td colspan="2"><div class="search-box-sec">
-              <input type="text" autocomplete="off" placeholder="Search security company" name="ts_security_com" id="ts_security_com" style="width:400px; display:none;" />
+            </div>
+            <div class="mn-ajf-f search-box-sec">
+              <label for="ts_security_com"><span id="lb_security" style="display:none;">บริษัท รปภ. *</span></label>
+              <input type="text" autocomplete="off" placeholder="พิมพ์เพื่อค้นบริษัท รปภ." name="ts_security_com" id="ts_security_com" style="display:none;" />
               <div class="result_sec"></div>
-            </div></td>
-        </tr>
-        <tr>
-          <td colspan="4"><p class="ex"><b>ข้อมูลผู้แจ้ง : </b></p></td>
-        </tr>
-        <tr class="spaceUnder">
-          <td colspan="4"><p style="display:inline"><b>Name </b>
-              <input type="text" name="ts_report_name" id="ts_report_name" style="width:auto;" placeholder="*โปรดระบุ"  onchange="javascript: autochangeAdd_name(this.value);" />
-              &nbsp; &nbsp; <b> Tel </b>
-              <input type="text" name="ts_report_tel" id="ts_report_tel" style="width:150px;" onchange="javascript: autochangeAdd_tel(this.value);" />
-              &nbsp; &nbsp; <b>Line </b>
-              <input type="text" name="ts_report_line" id="ts_report_line" style="width:150px;" />
-              &nbsp; &nbsp; <b>Email </b>
-              <input type="text" name="ts_report_email" id="ts_report_email" style="width:170px;" />
-            </p>
-          </td>
-        </tr>
-        <tr style="display: none;">
-          <td colspan="4"><p class="ex"><b>ข้อมูลผู้อนุมัติ : </b></p></td>
-        </tr>
-        <tr class="spaceUnder" style="display: none;">
-          <td colspan="4"><p style="display:inline"><b>Name </b>
-              <input type="text" name="ts_approve_name" id="ts_approve_name" style="width:auto;" />
-              &nbsp; &nbsp; <b> Tel </b>
-              <input type="text" name="ts_approve_tel" id="ts_approve_tel" style="width:auto;" />
-              &nbsp; &nbsp; <b>Line </b>
-              <input type="text" name="ts_approve_line" id="ts_approve_line" style="width:auto;" />
-              &nbsp; &nbsp; <b>Email </b>
-              <input type="text" name="ts_approve_email" id="ts_approve_email" style="width:auto;" />
-            </p>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="4"><p class="ex"><b>ที่อยู่จัดส่งเครื่องสำรอง</b></p></td>
-        </tr>
-        <tr class="spaceUnder">
-          <td colspan="3"><b>ผู้รับ &nbsp;</b>
-            <input type="text" name="ts_address_name" id="ts_address_name" style="width:auto;" />
-            &nbsp; &nbsp; <b> Tel </b>
-            <input type="text" name="ts_address_tel" id="ts_address_tel" style="width:auto;" />
-			<b>&nbsp; &nbsp; ส่งสำรองไปที่ : </b>
-			<b id="at_site" style="display:none;"><input name="ts_radio_address" id="ts_radio_address1" type="radio" value="" onclick="javascript: radio_address('enduser');" /> หน้างาน</b>
-             <b id="at_security" style="display:none;">&nbsp; &nbsp; &nbsp; <input name="ts_radio_address" id="ts_radio_address2" type="radio" value="" onclick="javascript: radio_address('security');" /> บริษัท รปภ.</b>
-			<input type="hidden" id="ts_address_name" value="" />
-          </td>
-        </tr>
-        <tr>
-          <td><b>เลขที่ </b>
-            <input type="text" name="ts_address1" id="ts_address1" style="width:auto;" />
-          </td>
-          <td colspan="3"><div class="search-box-tambon">
-              <input type="text" name="ts_address2" id="ts_address2" placeholder="พิมพ์ตำบล เพื่อค้นหา" />
+            </div>
+            <div id="aj_company" class="mn-aj-box" hidden></div>
+            <div class="mn-ajf-sub"><i class="fa fa-user" aria-hidden="true"></i> ผู้แจ้ง</div>
+            <div class="mn-ajf-f">
+              <label for="ts_report_name">ชื่อ *</label>
+              <input type="text" name="ts_report_name" id="ts_report_name" placeholder="คุณสมชาย" onchange="javascript: autochangeAdd_name(this.value);" />
+            </div>
+            <div class="mn-ajf-grid2">
+              <div class="mn-ajf-f"><label for="ts_report_tel">เบอร์</label><input type="text" name="ts_report_tel" id="ts_report_tel" placeholder="081-234-5678" onchange="javascript: autochangeAdd_tel(this.value);" /></div>
+              <div class="mn-ajf-f"><label for="ts_report_line">Line</label><input type="text" name="ts_report_line" id="ts_report_line" /></div>
+            </div>
+            <div class="mn-ajf-f"><label for="ts_report_email">อีเมล</label><input type="text" name="ts_report_email" id="ts_report_email" /></div>
+            <div id="aj_contacts" class="mn-aj-pick" hidden></div>
+            <!-- ผู้อนุมัติ: ไม่ได้ใช้แล้ว เก็บช่องไว้ให้ insert_job ได้ค่าว่างเหมือนเดิม -->
+            <input type="hidden" name="ts_approve_name" id="ts_approve_name" value="" />
+            <input type="hidden" name="ts_approve_tel" id="ts_approve_tel" value="" />
+            <input type="hidden" name="ts_approve_line" id="ts_approve_line" value="" />
+            <input type="hidden" name="ts_approve_email" id="ts_approve_email" value="" />
+          </section>
+
+          <section class="mn-ajf-card">
+            <h3 class="mn-ajf-card__head"><i class="fa fa-truck" aria-hidden="true"></i> ส่งเครื่องสำรองไปที่</h3>
+            <div class="mn-ajf-seg" role="radiogroup" aria-label="ส่งสำรองไปที่">
+              <label id="at_site" style="display:none;"><input name="ts_radio_address" id="ts_radio_address1" type="radio" value="" onclick="javascript: radio_address('enduser');" /><span>หน้างาน</span></label>
+              <label id="at_security" style="display:none;"><input name="ts_radio_address" id="ts_radio_address2" type="radio" value="" onclick="javascript: radio_address('security');" /><span>บริษัท รปภ.</span></label>
+            </div>
+            <div class="mn-ajf-grid2">
+              <div class="mn-ajf-f"><label for="ts_address_name">ผู้รับ</label><input type="text" name="ts_address_name" id="ts_address_name" /></div>
+              <div class="mn-ajf-f"><label for="ts_address_tel">เบอร์</label><input type="text" name="ts_address_tel" id="ts_address_tel" /></div>
+            </div>
+            <div class="mn-ajf-f"><label for="ts_address1">ที่อยู่ (เลขที่ ถนน)</label><input type="text" name="ts_address1" id="ts_address1" /></div>
+            <div class="mn-ajf-f search-box-tambon">
+              <label for="ts_address2">ตำบล อำเภอ จังหวัด</label>
+              <input type="text" name="ts_address2" id="ts_address2" placeholder="พิมพ์ชื่อตำบลเพื่อค้นหา" autocomplete="off" />
               <div class="result_tambon"></div>
             </div>
-		  </td>
-        </tr>
-        <tr class="spaceUnder">
-          <td colspan="4"><hr />
-          </td>
-        </tr>
-        </tbody>
-        <tr>
-          <td><p class="ex"><b>ข้อมูลเครื่องซ่อม &nbsp; &nbsp; <a href='javascript:addListMaintenance("del");'><i class="fa fa-minus-circle" aria-hidden="true" style="color:#FF0000"> Del </i></a> &nbsp; &nbsp; <a href='javascript:addListMaintenance("add");'><i class="fa fa-plus-circle" aria-hidden="true" style="color:#339900"> Add </i></a></b></p></td>
-          <td align="center"><p class="ex"><b>S/N เครื่องซ่อม</b></p></td>
-          <td colspan="2"><p class="ex2"><b>ข้อมูลเครื่องสำรอง &nbsp; &nbsp;</b> &nbsp; <a target = '_blank' href="add_spare" >[ <i class="fa fa-plus-circle" aria-hidden="true" style="color:#333333"> เพิ่มเครื่องสำรอง </i>]</a></p></td>
-        </tr>
-        <?php
-				$array1 = $productNames;
-				$arrLength1 = count($array1);
-		?>
-        <tr valign="top">
-          <td><b>รายการที่ 1 </b><br>
-            <select class="custom-select" id="pd_mtn1" name="pd_mtn1">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn1" id="sn_mtn1" style="width:70%" placeholder="ระบุภายหลังได้" onkeypress="checkInputFirst_Vowel(event);"  />
-          </td>
-          <td><b>S/N </b><br>
-            <select class="custom-select" name="sn_sp1" id="sn_sp1">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT1" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT1" id="sn_spAT1">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" class="spaceUnder">
-          <td><textarea name="cause_mtn1" id="cause_mtn1" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt2" style="display:none">
-          <td><b>รายการที่ 2 </b><br>
-            <select class="custom-select" id="pd_mtn2" name="pd_mtn2">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn2" id="sn_mtn2" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp2" id="sn_sp2" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT2" style="display: none;">S/N
-            <select class="custom-select" name="sn_spAT2" id="sn_spAT2">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt22" style="display:none" class="spaceUnder">
-          <td><textarea name="cause_mtn2" id="cause_mtn2" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt3" style="display:none">
-          <td><b>รายการที่ 3 </b><br>
-            <select class="custom-select" id="pd_mtn3" name="pd_mtn3">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn3" id="sn_mtn3" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp3" id="sn_sp3" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT3" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT3" id="sn_spAT3">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt23" style="display:none" class="spaceUnder">
-          <td><textarea name="cause_mtn3" id="cause_mtn3" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt4" style="display:none">
-          <td><b>รายการที่ 4 </b><br>
-            <select class="custom-select" id="pd_mtn4" name="pd_mtn4">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn4" id="sn_mtn4" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp4" id="sn_sp4" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT4" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT4" id="sn_spAT4">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt24" style="display:none" class="spaceUnder">
-          <td><textarea name="cause_mtn4" id="cause_mtn4" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt5" style="display:none">
-          <td><b>รายการที่ 5 </b><br>
-            <select class="custom-select" id="pd_mtn5" name="pd_mtn5">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn5" id="sn_mtn5" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp5" id="sn_sp5" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT5" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT5" id="sn_spAT5">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt25" style="display:none">
-          <td><textarea name="cause_mtn5" id="cause_mtn5" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt6" style="display:none">
-          <td><b>รายการที่ 6 </b><br>
-            <select class="custom-select" id="pd_mtn6" name="pd_mtn6">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn6" id="sn_mtn6" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp6" id="sn_sp6" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT6" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT6" id="sn_spAT6">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt26" style="display:none">
-          <td><textarea name="cause_mtn6" id="cause_mtn6" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt7" style="display:none">
-          <td><b>รายการที่ 7 </b><br>
-            <select class="custom-select" id="pd_mtn7" name="pd_mtn7">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn7" id="sn_mtn7" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp7" id="sn_sp7" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT7" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT7" id="sn_spAT7">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt27" style="display:none">
-          <td><textarea name="cause_mtn7" id="cause_mtn7" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr valign="top" id="r_mt8" style="display:none">
-          <td><b>รายการที่ 8 </b><br>
-            <select class="custom-select" id="pd_mtn8" name="pd_mtn8">
-              <option value="">Product</option>
-              <?php for ($a = 0; $a < $arrLength1; $a++) { ?>
-              <option value="<?= $array1[$a]; ?>">
-              <?= $array1[$a]; ?>
-              </option>
-              <?php } ?>
-            </select>
-          </td>
-          <td><b>S/N </b><br>
-            <input type="text" name="sn_mtn8" id="sn_mtn8" style="width:70%" onkeypress="checkInputFirst_Vowel(event);" /></td>
-          <td><b>S/N </b>
-            <select class="custom-select" name="sn_sp8" id="sn_sp8" style=" width:200px">
-              <option value="">S/N</option>
-            </select>
-          </td>
-          <td><b id="p_spAT8" style="display: none;">S/N<br>
-            <select class="custom-select" name="sn_spAT8" id="sn_spAT8">
-              <option value="">S/N</option>
-            </select>
-            </b>
-          </td>
-        </tr>
-        <tr valign="top" id="r_mt28" style="display:none">
-          <td><textarea name="cause_mtn8" id="cause_mtn8" rows="2" style="width:100%" placeholder="*โปรดระบุ อาการที่แจ้ง"></textarea></td>
-          <td></td>
-        </tr>
-        <tr>
-          <td colspan="4"><hr />
-          </td>
-        </tr>
-        <tbody id="mn-addjob-remarks-block">
-        <tr>
-          <td colspan="4"><b>***หมายเหตุ</b></td>
-        </tr>
-        <tr>
-          <td colspan="4"><p>
-              <textarea name="ts_remarks" id="ts_remarks" cols="100%" rows="3" placeholder="สำหรับกรณีมีรายละเอียดเพิ่มเติม.. เช่น ใส่ path VDO"></textarea>
-            </p></td>
-        </tr>
-        </tbody>
-        <tr>
-          <td colspan="4"><hr />
-          </td>
-        </tr>
-        <tr>
-          <td colspan="4" class="mn-save-row"><p><a href='javascript: save_job();'><i class="fa fa-save" aria-hidden="true"> Save</i></a></p></td>
-        </tr>
-      </table>
+            <div id="aj_addr" class="mn-aj-pick" hidden></div>
+          </section>
+
+          <section class="mn-ajf-card" id="mn-addjob-remarks-block">
+            <h3 class="mn-ajf-card__head"><i class="fa fa-sticky-note-o" aria-hidden="true"></i> หมายเหตุ</h3>
+            <textarea name="ts_remarks" id="ts_remarks" rows="3" placeholder="รายละเอียดเพิ่มเติม"></textarea>
+          </section>
+        </div>
+
+        <!-- ขวา: เครื่องซ่อม (สูงสุด 8 เครื่อง) -->
+        <div class="mn-ajf-col mn-ajf-col--right">
+          <section class="mn-ajf-card">
+            <h3 class="mn-ajf-card__head"><i class="fa fa-wrench" aria-hidden="true"></i> เครื่องซ่อม
+              <a class="mn-ajf-card__link" target="_blank" rel="noopener" href="add_spare"><i class="fa fa-plus" aria-hidden="true"></i> เพิ่มเครื่องสำรองเข้าคลัง</a>
+            </h3>
+            <?php require_once __DIR__ . '/includes/job_media_helpers.php'; $mn_jm_lim = mn_jm_limits(); ?>
+            <?php for ($i = 1; $i <= 8; $i++) { ?>
+            <div class="mn-ajf-item" id="r_mt<?php echo $i; ?>"<?php echo $i > 1 ? ' style="display:none"' : ''; ?>>
+              <div class="mn-ajf-item__head">เครื่องที่ <?php echo $i; ?></div>
+              <div class="mn-ajf-grid2">
+                <div class="mn-ajf-f"><label for="sn_mtn<?php echo $i; ?>">S/N</label>
+                  <input type="text" name="sn_mtn<?php echo $i; ?>" id="sn_mtn<?php echo $i; ?>" placeholder="ระบุภายหลังได้" onkeypress="checkInputFirst_Vowel(event);" /></div>
+                <div class="mn-ajf-f"><label for="pd_mtn<?php echo $i; ?>">รุ่น *</label>
+                  <select class="custom-select" id="pd_mtn<?php echo $i; ?>" name="pd_mtn<?php echo $i; ?>">
+                    <option value="">เลือกรุ่น</option>
+                    <?php foreach ($productNames as $pn) { ?><option value="<?php echo $mn_ajf_h($pn); ?>"><?php echo $mn_ajf_h($pn); ?></option><?php } ?>
+                  </select></div>
+              </div>
+              <div id="aj_sn<?php echo $i; ?>" class="mn-aj-sn" hidden></div>
+              <div class="mn-ajf-f"<?php echo $i > 1 ? ' id="r_mt2' . $i . '"' : ''; ?>><label for="cause_mtn<?php echo $i; ?>">อาการที่แจ้ง *</label>
+                <textarea name="cause_mtn<?php echo $i; ?>" id="cause_mtn<?php echo $i; ?>" rows="2" placeholder="อาการที่ลูกค้าแจ้ง"></textarea>
+                <div id="aj_sym<?php echo $i; ?>" class="mn-aj-chips mn-aj-sym" hidden></div>
+                <input type="hidden" name="sym_mtn<?php echo $i; ?>" id="sym_mtn<?php echo $i; ?>" value="" /></div>
+              <div class="mn-ajf-f"><label>รูป/วิดีโออาการ <span class="mn-ajf-card__opt">ไม่บังคับ</span></label>
+                <div class="mn-ajm">
+                  <span class="mn-ajm__tiles" id="ajm_tiles<?php echo $i; ?>"></span>
+                  <label class="mn-ajm__add" title="แนบรูปหรือวิดีโอ (ถ่ายหรือเลือกจากเครื่อง) วิดีโอไม่เกิน <?php echo (int) $mn_jm_lim['video_mb']; ?> MB"><input type="file" accept="image/*,video/*" multiple hidden data-ajm-input="<?php echo $i; ?>" /><i class="fa fa-camera" aria-hidden="true"></i><span>แนบรูป/วิดีโอ</span></label>
+                  <button type="button" class="mn-ajm__qr" data-ajm-qr="<?php echo $i; ?>" title="ถ่ายด้วยมือถือ (สแกน QR ไฟล์เข้าเครื่องนี้ทันที)"><i class="fa fa-qrcode" aria-hidden="true"></i><span>มือถือ</span></button>
+                </div></div>
+              <div class="mn-ajf-grid2 mn-ajf-sparewrap" id="aj_spwrap<?php echo $i; ?>" hidden>
+                <div class="mn-ajf-f"><label for="sn_sp<?php echo $i; ?>">เครื่องสำรอง</label>
+                  <select class="custom-select" name="sn_sp<?php echo $i; ?>" id="sn_sp<?php echo $i; ?>"><option value="">เลือกรุ่นก่อน</option></select>
+                  <div id="aj_sp<?php echo $i; ?>" class="mn-aj-spare" hidden></div></div>
+                <div class="mn-ajf-f" id="p_spAT<?php echo $i; ?>" style="display:none;"><label for="sn_spAT<?php echo $i; ?>">สำรองชุดที่ 2 (Adapter)</label>
+                  <select class="custom-select" name="sn_spAT<?php echo $i; ?>" id="sn_spAT<?php echo $i; ?>"><option value="">S/N</option></select></div>
+              </div>
+            </div>
+            <?php } ?>
+            <div class="mn-ajf-items__bar">
+              <a href='javascript:addListMaintenance("add");' class="mn-ajf-add"><i class="fa fa-plus" aria-hidden="true"></i> เพิ่มเครื่อง</a>
+              <a href='javascript:addListMaintenance("del");' class="mn-ajf-del"><i class="fa fa-minus" aria-hidden="true"></i> ลบเครื่องสุดท้าย</a>
+            </div>
+          </section>
+
+          <span id="aj_media" hidden data-video-mb="<?php echo (int) $mn_jm_lim['video_mb']; ?>" data-chunk="<?php echo (int) $mn_jm_lim['chunk']; ?>"></span>
+        </div>
+
+        <!-- ขวาสุด: ความคืบหน้า (แนวตั้ง ติดจอ) กดรายการแล้วเลื่อนไปช่องที่ขาด -->
+        <aside class="mn-ajf-side" aria-label="ความคืบหน้า">
+          <div class="mn-ajf-side__head"><i class="fa fa-tasks" aria-hidden="true"></i> ความคืบหน้า</div>
+          <div class="mn-ajf-steps" id="aj_status" aria-live="polite"></div>
+          <p class="mn-ajf-side__note" id="aj_status_note"></p>
+        </aside>
+      </div>
     </div>
-      <br />
-      <br />
     </form>
   </div>
   <div id="mn-addjob-pick-transac" class="mn-addjob-pick-overlay" style="display:none;" aria-hidden="true">

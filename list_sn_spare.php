@@ -35,21 +35,14 @@ require_once __DIR__ . '/includes/mysql_odbc_compat.php';
 	<?php if (isset($search)) { ?>
 		<option value="">Select SN</option> 
 		<?php
-		$sql =  "SELECT * FROM spare Where sp_product_name = '" . $search . "' and sp_status = 'blank' ";
-		if($search == "bitSupply 125" || $search == "bitSupply 1224"){
-			$adapter = "%Adapter%";
-			$sql =  "SELECT * FROM spare Where sp_product_name LIKE '". $adapter ."' and sp_status = 'blank' ";
-		}else if($search == "bitScan Pro" || $search == "bitScan Kit" || $search == "bitVehicle" || $search == "bitScan Lite" || $search == "bitScan Online"){
-			$bitScan = "%bitScan%";
-			$sql =  "SELECT * FROM spare Where sp_product_name LIKE '". $bitScan ."' and sp_status = 'blank' ";
-		}
+		// เงื่อนไขรุ่นของเครื่องสำรอง (prepared) — includes/add_job_assist_helpers.php
+		require_once __DIR__ . '/includes/add_job_assist_helpers.php';
+		list($sp_cond, $sp_val) = mn_aj_spare_like($search);
+		$sp_rows = mn_aj_rows($connect, 'SELECT sp_sn FROM spare WHERE ' . $sp_cond . ' AND sp_status = \'blank\' ORDER BY sp_id', 's', array($sp_val));
+		foreach ($sp_rows as $result) {
 
-		//$sql =  "SELECT * FROM spare Where sp_product_name = '" . $search . "' and sp_status = 'blank' ";
-		$exec = maintenance_db_odbc_exec($connect, $sql) or die("Error Query [" . $sql . "]");
-
-		while ($result = maintenance_db_odbc_fetch_array($exec)) {
 		?>
-			<option value="<?= $result['sp_sn'] ?>"><?= $result['sp_sn'] ?></option>
+			<option value="<?= htmlspecialchars($result['sp_sn'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($result['sp_sn'], ENT_QUOTES, 'UTF-8') ?></option>
 		<?php } ?>
 	<?php } else { ?>
 			<option value="">Not Found</option>

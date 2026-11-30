@@ -9,6 +9,13 @@
 
 	var BUNDLE_OVERLAY_ID = 'mn-dj-repair-machine-overlay';
 
+	/** วันนี้ (Y-m-d) — ค่าเริ่มต้นช่องวันที่ทำรายการ */
+	function mnDjTodayYmd() {
+		var d = new Date();
+		var p = function (n) { return (n < 10 ? '0' : '') + n; };
+		return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+	}
+
 	function validateProduct(v) {
 		var s = String(v || '').trim();
 		return s === '' ? 'กรุณาเลือกสินค้า' : null;
@@ -457,7 +464,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-spare-early-datereturn';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'ผู้รับ', 'mn-dj-spare-early-receiveby');
@@ -672,19 +679,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-spare-datesend';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
-		if (inpDate.value === '') {
-			var todaySp = new Date();
-			var mmSp = String(todaySp.getMonth() + 1);
-			var ddSp = String(todaySp.getDate());
-			if (mmSp.length < 2) {
-				mmSp = '0' + mmSp;
-			}
-			if (ddSp.length < 2) {
-				ddSp = '0' + ddSp;
-			}
-			inpDate.value = todaySp.getFullYear() + '-' + mmSp + '-' + ddSp;
-		}
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'ขนส่ง', 'mn-dj-spare-logistics');
@@ -904,7 +899,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-receive-date';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'ผู้รับ', 'mn-dj-receive-user');
@@ -1101,7 +1096,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-qv-date';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'จำนวนเงิน', 'mn-dj-qv-price');
@@ -1147,7 +1142,7 @@
 		inpFirm.type = 'date';
 		inpFirm.id = 'mn-dj-firm-qv-date';
 		inpFirm.className = 'mn-modal-field-edit-input';
-		inpFirm.value = oldFirmInput;
+		inpFirm.value = oldFirmInput || mnDjTodayYmd();
 		bodyEl.appendChild(inpFirm);
 
 		overlay._mnRepairQvCtx = {
@@ -1336,7 +1331,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-ma-success-date';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'ช่างซ่อม', 'mn-dj-ma-user');
@@ -1516,7 +1511,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-qc-edit-date';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'ผู้ QC', 'mn-dj-qc-edit-user');
@@ -1718,7 +1713,7 @@
 		inpDate.type = 'date';
 		inpDate.id = 'mn-dj-return-send-date';
 		inpDate.className = 'mn-modal-field-edit-input';
-		inpDate.value = oldDateInput;
+		inpDate.value = oldDateInput || mnDjTodayYmd(); // ยังไม่มีค่า → วันนี้
 		bodyEl.appendChild(inpDate);
 
 		mnDjAppendFieldLabel(bodyEl, 'ขนส่ง', 'mn-dj-return-logistics');

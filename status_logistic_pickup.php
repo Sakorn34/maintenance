@@ -100,7 +100,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
         <td align="left"><?php echo $detail_html; ?></td>
         <td align="left"><?php echo $pd; ?></td>
         <td align="left" class="mn-status-logistic-pickup-contact"><?php echo maintenance_status_logistic_h($contact_pickup); ?></td>
-        <td align="center"><input type="date" name="trp_date_pickup<?php echo (int) $i; ?>" id="trp_date_pickup<?php echo (int) $i; ?>" value="" /></td>
+        <td align="center"><input type="date" name="trp_date_pickup<?php echo (int) $i; ?>" id="trp_date_pickup<?php echo (int) $i; ?>" value="<?php echo date('Y-m-d'); ?>" /></td>
         <td align="center">
           <select class="custom-select" name="trp_logistics_pickup<?php echo (int) $i; ?>" id="trp_logistics_pickup<?php echo (int) $i; ?>">
             <option value="">ขนส่ง..</option>

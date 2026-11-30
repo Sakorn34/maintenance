@@ -45,6 +45,9 @@ foreach ($join_rows as $jr) {
         $assess_ok[$p] = maintenance_checklist_product_supported($connect, $p);
     }
 }
+// เหตุผลที่ไม่อนุมัติซ่อม (ปุ่มให้เลือก แก้รายการได้ที่หน้าตั้งค่า)
+if (!function_exists('mn_sys_setting')) { require_once __DIR__ . '/includes/system_settings_helpers.php'; }
+$firm_reasons = (array) mn_sys_setting($connect, 'firm_reject_reasons');
 maintenance_db_odbc_close($connect);
 
 $row_count = count($join_rows);
@@ -182,13 +185,17 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
         <td width="8%" align="left"><?php echo maintenance_wait_firmqv_qv_read_cell_html($qv_date, $qv_send, $qv_price, $qv_number, $ts_id); ?></td>
         <td width="5%" align="center"><b><?php echo cal_wait_date($qv_date); ?></b></td>
         <td width="5%" align="center">
-          <select class="custom-select" id="trp_status_firmma<?php echo (int) $i; ?>" name="trp_status_firmma<?php echo (int) $i; ?>">
+          <select class="custom-select" id="trp_status_firmma<?php echo (int) $i; ?>" name="trp_status_firmma<?php echo (int) $i; ?>" onchange="mnWaitFirmQvToggleReasons(<?php echo (int) $i; ?>);">
             <option value="อนุมัติซ่อม" selected="selected">อนุมัติซ่อม</option>
             <option value="ไม่อนุมัติซ่อม">ไม่อนุมัติซ่อม</option>
           </select>
+          <div class="mn-wfq-reasons" id="trp_reasons<?php echo (int) $i; ?>" hidden>
+            <span class="mn-wfq-reasons__lb">เหตุผล (เลือกได้หลายข้อ)</span>
+            <?php foreach ($firm_reasons as $fr) { ?><label class="mn-wfq-reason"><input type="checkbox" value="<?php echo maintenance_status_logistic_h($fr); ?>" /><span><?php echo maintenance_status_logistic_h($fr); ?></span></label><?php } ?>
+          </div>
         </td>
         <td width="5%" align="center"><textarea name="trp_backup<?php echo (int) $i; ?>" id="trp_backup<?php echo (int) $i; ?>" rows="2" style="width:100%" placeholder="หมายเหตุ"></textarea></td>
-        <td width="7%" align="center"><input type="date" name="trp_firm_qv_date<?php echo (int) $i; ?>" id="trp_firm_qv_date<?php echo (int) $i; ?>" value="" /></td>
+        <td width="7%" align="center"><input type="date" name="trp_firm_qv_date<?php echo (int) $i; ?>" id="trp_firm_qv_date<?php echo (int) $i; ?>" value="<?php echo date('Y-m-d'); ?>" /></td>
         <td align="center" title="<?php echo maintenance_status_logistic_h($title_th); ?>">
           <a href="tracking_history?ts_id=<?php echo $ts_id; ?>&amp;trp_id=<?php echo (int) $trp_id; ?>&amp;tsp_id=0&amp;trp_product=<?php echo $tracking_product_q; ?>&amp;th_status_job=<?php echo rawurlencode('ติดตามใบเสนอราคา'); ?>"
              onclick="window.open(this.href,'targetWindow','toolbar=no, location=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=800, height=550'); return false;">

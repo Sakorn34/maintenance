@@ -51,7 +51,41 @@ if (!$trp_insurance_valid && $warranty_suggestion['value'] !== null) {
     $trp_insurance_valid    = true;
 }
 
+// แผงซ้าย (แบบ 2A): ข้อมูลจากตอนเปิดใบ — อ่านอย่างเดียว
+require_once __DIR__ . '/includes/job_reported_symptom_helpers.php';
+require_once __DIR__ . '/includes/job_media_helpers.php';
+require_once __DIR__ . '/includes/spare_flow_helpers.php';
+$u8 = function ($k) use ($row) { return trim((string) maintenance_flow_db_text_to_utf8(isset($row[$k]) ? $row[$k] : '')); };
+$rh_mtn = $u8('ts_mtn_number');
+$rh_ts_id = (int) (isset($row['trp_ts_id']) ? $row['trp_ts_id'] : 0);
+$rh_eu = preg_match('/^[-\s]*$/u', $u8('ts_enduser_com')) ? '' : $u8('ts_enduser_com');
+$rh_sec = preg_match('/^[-\s]*$/u', $u8('ts_security_com')) ? '' : $u8('ts_security_com');
+$rh_customer = $rh_eu !== '' ? $rh_eu : $rh_sec;
+$rh_contact = trim($u8('ts_report_name') . ' ' . $u8('ts_report_tel'));
+$rh_status = $u8('trp_status_job');
+$rh_symptoms = mn_jrs_fetch_names($connect, $trp_id);
+$rh_media = mn_jm_by_trps($connect, array($trp_id));
+$rh_media = isset($rh_media[$trp_id]) ? $rh_media[$trp_id] : array();
+// เครื่องสำรองของเครื่องนี้ที่ยังไม่จบ (ส่งแล้วยังไม่คืน / รอส่ง)
+$rh_spares = array();
+$rh_ev = mn_spare_events_by_trp($connect, $trp_id);
+$rh_sp = mysqli_prepare($connect, 'SELECT tsp_id, tsp_sn, tsp_datesend, tsp_datereturn, tsp_logistics FROM transac_spare WHERE tsp_trp_id = ? ORDER BY tsp_id');
+if ($rh_sp) {
+    mysqli_stmt_bind_param($rh_sp, 'i', $trp_id);
+    mysqli_stmt_execute($rh_sp);
+    $rh_res = mysqli_stmt_get_result($rh_sp);
+    while ($rh_res && ($sp = mysqli_fetch_assoc($rh_res))) {
+        $st = mn_spare_state($sp, isset($rh_ev[(int) $sp['tsp_id']]) ? $rh_ev[(int) $sp['tsp_id']] : array(), $rh_status);
+        if (in_array($st, array('back', 'cancel', 'lost'), true)) { continue; }
+        $sn = trim((string) $sp['tsp_sn']);
+        if ($sn === '' || stripos($sn, 'Waiting') === 0) { $sn = 'รอระบุ S/N'; }
+        $rh_spares[] = array('sn' => $sn, 'state' => mn_spare_state_meta($st)[0], 'sent' => mn_spare_dmy(mn_spare_ymd($sp['tsp_datesend'])));
+    }
+    mysqli_stmt_close($rh_sp);
+}
+
 maintenance_db_odbc_close($connect);
+$h = 'maintenance_status_logistic_h';
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -65,6 +99,8 @@ maintenance_db_odbc_close($connect);
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.min.css" />
 <link rel="stylesheet" href="css/mn-page-addjob.css" />
 <link rel="stylesheet" href="css/mn-page-wait-hardware-flow.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-wait-hardware-flow.css'); ?>" />
+<link rel="stylesheet" href="css/mn-page-receive-hw.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-receive-hw.css'); ?>" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <?php
 $mnModalAssetPrefix = '';
 require_once __DIR__ . '/includes/mn_modal_assets.php';
@@ -85,7 +121,7 @@ window.mnWarrantyMonths = <?php echo json_encode($warranty_suggestion['product_m
 window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warranty'] !== null) ? 'true' : 'false'; ?>;
 </script>
 </head>
-<body class="mn-addjob-page mn-wait-hardware-flow-page mn-update-wait-hardware-page">
+<body class="mn-addjob-page mn-wait-hardware-flow-page mn-update-wait-hardware-page mn-rh-page">
   <div class="header">
     <?php
     $page = 'status_wait_hardware';
@@ -94,99 +130,107 @@ window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warrant
     <div class="progress-container"><div class="progress-bar" id="myBar"></div></div>
   </div>
   <div class="content mn-workspace">
-    <div class="mn-form-centered mn-wait-hardware-flow-inner">
-      <section class="mn-update-wait-hw-card" aria-labelledby="mn-update-wait-hw-title">
-        <header class="mn-update-wait-hw-card__header">
-          <h1 id="mn-update-wait-hw-title" class="mn-update-wait-hw-card__title">บันทึกรับเครื่องซ่อม</h1>
-        </header>
-        <div class="mn-update-wait-hw-card__body">
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_date_receive">วันที่รับเครื่อง</label>
-            <div class="mn-update-wait-hw-control">
-              <input type="date" class="mn-update-wait-hw-date-input" name="w_date_receive" id="w_date_receive" value="<?php echo maintenance_status_logistic_h($w_date_receive_value); ?>" />
-            </div>
+    <div class="mn-rh">
+      <!-- หัวงาน: เลขใบงาน ลูกค้า สถานะ -->
+      <header class="mn-rh-head">
+        <div class="mn-rh-head__no"><span>ใบงาน</span><a href="detail_job?ts_id=<?php echo $rh_ts_id; ?>" target="_blank" rel="noopener"><?php echo $h($rh_mtn !== '' ? $rh_mtn : '-'); ?></a></div>
+        <div class="mn-rh-head__who">
+          <b><?php echo $h($rh_customer !== '' ? $rh_customer : 'ไม่ระบุลูกค้า'); ?></b>
+          <?php if ($rh_eu !== '' && $rh_sec !== '') { ?><span><?php echo $h($rh_sec); ?></span><?php } ?>
+        </div>
+        <div class="mn-rh-head__tags">
+          <?php if ($rh_status !== '') { ?><span class="mn-rh-tag is-blue"><?php echo $h($rh_status); ?></span><?php } ?>
+          <?php if ($rh_spares) { ?><span class="mn-rh-tag is-amber">สำรอง<?php echo count($rh_spares) > 1 ? ' ' . count($rh_spares) . ' เครื่อง' : ''; ?> <?php echo $h($rh_spares[0]['state']); ?></span><?php } ?>
+        </div>
+      </header>
+
+      <div class="mn-rh-cols">
+        <!-- ซ้าย: ข้อมูลจากตอนเปิดใบ (อ่านอย่างเดียว) -->
+        <section class="mn-rh-panel">
+          <h2 class="mn-rh-panel__head"><i class="fa fa-file-text-o" aria-hidden="true"></i> ข้อมูลจากตอนเปิดใบ</h2>
+          <div class="mn-rh-panel__body">
+            <div class="mn-rh-kv"><span class="mn-rh-k">ผู้ติดต่อ</span><span class="mn-rh-v"><?php echo $h($rh_contact !== '' ? $rh_contact : '-'); ?></span></div>
+            <div class="mn-rh-kv"><span class="mn-rh-k">รุ่น</span><span class="mn-rh-v"><?php echo $h($trp_product !== '' ? $trp_product : '-'); ?></span></div>
+            <div class="mn-rh-kv"><span class="mn-rh-k">อาการที่แจ้ง</span><span class="mn-rh-v">
+              <span class="mn-rh-pre" id="rh_inform_view"><?php echo $h($trp_repair_inform !== '' ? $trp_repair_inform : '-'); ?></span>
+              <button type="button" class="mn-rh-link" id="rh_inform_edit"><i class="fa fa-pencil" aria-hidden="true"></i> แก้</button>
+              <textarea class="mn-rh-in" name="w_repair_inform" id="w_repair_inform" rows="3" autocomplete="off" hidden><?php echo $h($trp_repair_inform); ?></textarea>
+            </span></div>
+            <?php if ($rh_symptoms) { ?>
+            <div class="mn-rh-kv"><span class="mn-rh-k">อาการที่เลือก</span><span class="mn-rh-v"><?php foreach ($rh_symptoms as $s) { ?><span class="mn-rh-chip"><?php echo $h($s); ?></span><?php } ?></span></div>
+            <?php } ?>
+            <?php if ($rh_media) { ?>
+            <div class="mn-rh-kv"><span class="mn-rh-k">ไฟล์แนบ</span><span class="mn-rh-v mn-rh-media">
+              <?php foreach ($rh_media as $m) {
+                  $is_img = $m['kind'] === 'image';
+                  ?><a class="mn-rh-thumb<?php echo $is_img ? '' : ' is-vid'; ?>" href="<?php echo $h($m['url']); ?>" target="_blank" rel="noopener" title="<?php echo $h($m['name']); ?>"><?php if ($is_img) { ?><img src="<?php echo $h($m['thumb']); ?>" alt="" loading="lazy" /><?php } else { ?><i class="fa fa-play" aria-hidden="true"></i><?php } ?></a><?php } ?>
+            </span></div>
+            <?php } ?>
+            <div class="mn-rh-kv"><span class="mn-rh-k">เครื่องสำรอง</span><span class="mn-rh-v">
+              <?php if (!$rh_spares) { ?><span class="mn-rh-mu">ไม่มี</span><?php } ?>
+              <?php foreach ($rh_spares as $sp) { ?><div><?php echo $h($sp['sn']); ?> <span class="mn-rh-mu"><?php echo $h($sp['state']); ?><?php echo $sp['sent'] !== '' ? ' | ส่ง ' . $h($sp['sent']) : ''; ?></span></div><?php } ?>
+            </span></div>
           </div>
-          <div class="mn-update-wait-hw-row mn-update-wait-hw-row--block">
-            <span class="mn-update-wait-hw-label">บริษัท / ผู้ติดต่อ</span>
-            <div class="mn-update-wait-hw-control mn-update-wait-hw-contact"><?php echo $detail; ?></div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_repair_inform">อาการที่แจ้ง</label>
-            <div class="mn-update-wait-hw-control">
-              <textarea class="mn-update-wait-hw-textarea" name="w_repair_inform" id="w_repair_inform" autocomplete="off" rows="4"><?php echo maintenance_status_logistic_h($trp_repair_inform); ?></textarea>
-            </div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <span class="mn-update-wait-hw-label">รุ่นสินค้า</span>
-            <div class="mn-update-wait-hw-control mn-update-wait-hw-readonly"><?php echo maintenance_status_logistic_h($trp_product); ?></div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_sn">S/N เครื่องซ่อม</label>
-            <div class="mn-update-wait-hw-control">
-              <input type="text" class="mn-update-wait-hw-sn-input" name="w_sn" id="w_sn" value="<?php echo maintenance_status_logistic_h($trp_sn); ?>" onkeypress="mnUpdateWaitHwCheckSnFirstChar(event);" />
-            </div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_date_buy">วันที่ซื้อ</label>
-            <div class="mn-update-wait-hw-control">
-              <input type="date" class="mn-update-wait-hw-date-input" name="w_date_buy" id="w_date_buy" onchange="mnUpdateWaitHwCalAgeUse();" value="<?php echo maintenance_status_logistic_h($trp_buy_date); ?>" />
+        </section>
+
+        <!-- ขวา: บันทึกรับเครื่อง (ช่องที่ต้องกรอกตอนรับ) -->
+        <section class="mn-rh-panel">
+          <h2 class="mn-rh-panel__head"><i class="fa fa-check-square-o" aria-hidden="true"></i> บันทึกรับเครื่อง</h2>
+          <div class="mn-rh-panel__body">
+            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_sn">S/N</label><span class="mn-rh-v">
+              <input type="text" class="mn-rh-in" name="w_sn" id="w_sn" value="<?php echo $h($trp_sn); ?>" placeholder="ยิงบาร์โค้ดหรือพิมพ์ S/N" autocomplete="off" onkeypress="mnUpdateWaitHwCheckSnFirstChar(event);" />
+            </span></div>
+            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_date_buy">วันที่ซื้อ</label><span class="mn-rh-v">
+              <input type="date" class="mn-rh-in mn-rh-date" name="w_date_buy" id="w_date_buy" onchange="mnUpdateWaitHwCalAgeUse();" value="<?php echo $h($trp_buy_date); ?>" />
               <div class="mn-bds" id="w_buy_suggest" aria-live="polite" data-trp="<?php echo (int) $trp_id; ?>"></div>
-            </div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_repair_age">อายุเครื่อง</label>
-            <div class="mn-update-wait-hw-control mn-update-wait-hw-age-cell">
-              <input type="text" class="mn-update-wait-hw-age-input" name="w_repair_age" id="w_repair_age" disabled="disabled" value="<?php echo maintenance_status_logistic_h($trp_repair_age); ?>" />
-            </div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_insurance">ประกัน</label>
-            <div class="mn-update-wait-hw-control">
-              <select class="mn-update-wait-hw-select" name="w_insurance" id="w_insurance" required="required">
-                <option value=""<?php echo $trp_insurance_valid ? '' : ' selected="selected"'; ?>>— กรุณาเลือก —</option>
+            </span></div>
+            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_repair_age">อายุเครื่อง</label><span class="mn-rh-v">
+              <input type="text" class="mn-rh-in mn-rh-ro" name="w_repair_age" id="w_repair_age" disabled="disabled" value="<?php echo $h($trp_repair_age); ?>" placeholder="คำนวณจากวันที่ซื้อ" />
+            </span></div>
+            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_insurance">ประกัน</label><span class="mn-rh-v">
+              <select class="mn-rh-in" name="w_insurance" id="w_insurance" required="required">
+                <option value=""<?php echo $trp_insurance_valid ? '' : ' selected="selected"'; ?>>เลือกสถานะประกัน</option>
                 <?php foreach ($trp_insurance_options as $insurance_option) { ?>
-                <option value="<?php echo maintenance_status_logistic_h($insurance_option); ?>"<?php echo ($trp_insurance_valid && $trp_insurance_selected === $insurance_option) ? ' selected="selected"' : ''; ?>><?php echo maintenance_status_logistic_h(maintenance_wait_hardware_insurance_option_label($insurance_option)); ?></option>
+                <option value="<?php echo $h($insurance_option); ?>"<?php echo ($trp_insurance_valid && $trp_insurance_selected === $insurance_option) ? ' selected="selected"' : ''; ?>><?php echo $h(maintenance_wait_hardware_insurance_option_label($insurance_option)); ?></option>
                 <?php } ?>
               </select>
-              <?php if ($warranty_suggestion['hint'] !== ''): ?>
-              <div class="mn-update-wait-hw-insurance-hint" id="mn_insurance_hint"><?php echo htmlspecialchars($warranty_suggestion['hint'], ENT_QUOTES, 'UTF-8'); ?></div>
-              <?php else: ?>
-              <div class="mn-update-wait-hw-insurance-hint" id="mn_insurance_hint" style="display:none;"></div>
-              <?php endif; ?>
-              <div class="mn-wr" id="mn_wr_box" aria-live="polite" data-trp="<?php echo (int) $trp_id; ?>" data-product="<?php echo maintenance_status_logistic_h($trp_product); ?>" data-saved="<?php echo $trp_insurance_saved ? '1' : '0'; ?>"></div>
-              <div class="mn-wr-links">
-                <a class="mn-wr-link" id="mn_wr_reg_link" href="warranty_registry?sn=<?php echo rawurlencode($trp_sn); ?>" target="_blank" rel="noopener" title="เปิดแท็บใหม่ (ข้อมูลที่กรอกในหน้านี้ไม่หาย)"><i class="fa fa-certificate" aria-hidden="true"></i> ทะเบียนประกันเครื่องนี้</a>
-                <a class="mn-wr-link" href="warranty_settings" target="_blank" rel="noopener" title="เปิดแท็บใหม่"><i class="fa fa-shield" aria-hidden="true"></i> ระยะเวลาประกันรายรุ่น</a>
+              <div class="mn-rh-hint" id="mn_insurance_hint"<?php echo $warranty_suggestion['hint'] !== '' ? '' : ' style="display:none;"'; ?>><?php echo $h($warranty_suggestion['hint']); ?></div>
+              <div class="mn-wr" id="mn_wr_box" aria-live="polite" data-trp="<?php echo (int) $trp_id; ?>" data-product="<?php echo $h($trp_product); ?>" data-saved="<?php echo $trp_insurance_saved ? '1' : '0'; ?>"></div>
+              <div class="mn-rh-links">
+                <a id="mn_wr_reg_link" href="warranty_registry?sn=<?php echo rawurlencode($trp_sn); ?>" target="_blank" rel="noopener" title="เปิดแท็บใหม่ (ข้อมูลที่กรอกในหน้านี้ไม่หาย)">ทะเบียนประกันเครื่องนี้</a>
+                <a href="warranty_settings" target="_blank" rel="noopener" title="เปิดแท็บใหม่">ระยะเวลาประกันรายรุ่น</a>
               </div>
-            </div>
+            </span></div>
+            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_backup">หมายเหตุ</label><span class="mn-rh-v">
+              <input type="text" class="mn-rh-in" name="w_backup" id="w_backup" value="<?php echo $h($trp_backup); ?>" placeholder="ไม่บังคับ" />
+            </span></div>
           </div>
-          <div class="mn-update-wait-hw-row">
-            <label class="mn-update-wait-hw-label" for="w_backup">หมายเหตุ</label>
-            <div class="mn-update-wait-hw-control">
-              <input class="mn-update-wait-hw-backup-input" name="w_backup" id="w_backup" type="text" value="<?php echo maintenance_status_logistic_h($trp_backup); ?>" />
-            </div>
-          </div>
-          <div class="mn-update-wait-hw-row">
-            <span class="mn-update-wait-hw-label">ผู้รับเครื่องซ่อม</span>
-            <div class="mn-update-wait-hw-control">
-              <input type="hidden" id="trp_user_recive_ma" name="trp_user_recive_ma" value="<?php echo htmlspecialchars($mn_logistic_recorder_value, ENT_QUOTES, 'UTF-8'); ?>" />
-              <span class="mn-user-receive-display ex2"><?php echo $mn_logistic_recorder_value !== '' ? htmlspecialchars($mn_logistic_recorder_value, ENT_QUOTES, 'UTF-8') : '—'; ?></span>
-            </div>
-          </div>
-        </div>
-        <footer class="mn-update-wait-hw-card__footer">
-          <p class="mn-update-wait-hw-footnote">รูปแบบวันที่ในระบบ: เดือน / วันที่ / ปี ค.ศ. (ตัวอย่าง 05/31/2021) — ช่องวันที่ใช้ตัวเลือกของเบราว์เซอร์</p>
-          <div class="mn-update-wait-hw-actions">
-            <a class="mn-update-wait-hw-back" href="status_wait_hardware" title="กลับ">
-              <i class="fa fa-reply fa-2x" aria-hidden="true"></i><span class="mn-update-wait-hw-back__text">กลับ</span>
-            </a>
-            <a class="mn-update-wait-hw-save mn-update-wait-hw-save--primary" href="javascript:void(0);" onclick="mnUpdateWaitHwSaveStatus(<?php echo (int) $trp_id; ?>);" title="บันทึก">
-              <i class="fa fa-save fa-2x" aria-hidden="true"></i><span class="mn-update-wait-hw-save__text">บันทึก</span>
-            </a>
-          </div>
-        </footer>
-      </section>
+          <footer class="mn-rh-foot">
+            <input type="hidden" id="trp_user_recive_ma" name="trp_user_recive_ma" value="<?php echo $h($mn_logistic_recorder_value); ?>" />
+            <span class="mn-rh-who"><i class="fa fa-user" aria-hidden="true"></i> <?php echo $h($mn_logistic_recorder_value !== '' ? $mn_logistic_recorder_value : '-'); ?></span>
+            <label class="mn-rh-who" for="w_date_receive">รับวันที่ <input type="date" class="mn-rh-in mn-rh-date" name="w_date_receive" id="w_date_receive" value="<?php echo $h($w_date_receive_value); ?>" /></label>
+            <span class="mn-rh-actions">
+              <a class="mn-rh-btn is-ghost" href="status_wait_hardware">กลับ</a>
+              <a class="mn-rh-btn" href="javascript:void(0);" onclick="mnUpdateWaitHwSaveStatus(<?php echo (int) $trp_id; ?>);">บันทึกรับเครื่อง</a>
+            </span>
+          </footer>
+        </section>
+      </div>
     </div>
   </div>
+  <script type="text/javascript">
+  // แก้อาการที่แจ้ง: กดแก้แล้วค่อยแสดงช่องพิมพ์ (ปกติอ่านอย่างเดียว ไม่ต้องกรอกซ้ำ)
+  (function () {
+    var b = document.getElementById('rh_inform_edit');
+    if (!b) { return; }
+    b.addEventListener('click', function () {
+      var t = document.getElementById('w_repair_inform');
+      t.hidden = false;
+      document.getElementById('rh_inform_view').hidden = true;
+      b.hidden = true;
+      t.focus();
+    });
+  })();
+  </script>
 </body>
 </html>

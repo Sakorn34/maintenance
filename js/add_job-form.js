@@ -59,6 +59,14 @@
 	 * - undefined
 	 */
 	function mnAddJobSubmitInsertJob(params) {
+		// กันกดบันทึกซ้ำ (ส่งไปแล้วรอหน้าโหลด)
+		if (window.__mnAddJobSubmitting) {
+			return;
+		}
+		window.__mnAddJobSubmitting = true;
+		if (window.mnAddJobAssist && typeof window.mnAddJobAssist.onSubmit === 'function') {
+			window.mnAddJobAssist.onSubmit();
+		}
 		var form = document.createElement('form');
 		form.method = 'POST';
 		form.action = urlInsertJob();
@@ -122,6 +130,8 @@
 		for (i = 1; i <= 8; i++) {
 			params['ts_mtn' + i] = mtnParam(i);
 			params['ts_sp' + i] = spParam(i);
+			// อาการที่เลือกจากปุ่ม (id คั่น ,) — js/add_job-assist.js
+			params['ts_sym' + i] = fieldValue('sym_mtn' + i);
 		}
 		return params;
 	}
@@ -384,6 +394,11 @@
 	window.save_job = function () {
 		var isExistingMode = getAddJobMode() === 'existing';
 
+		// ตรวจรวดเดียว (js/add_job-assist.js): ชี้ทุกช่องที่ขาด + S/N ซ้ำ ก่อนเข้าเงื่อนไขเดิมทีละข้อ
+		if (window.mnAddJobAssist && typeof window.mnAddJobAssist.validate === 'function' && !window.mnAddJobAssist.validate(isExistingMode)) {
+			return;
+		}
+
 		if (isExistingMode) {
 			var existingTsId = document.getElementById('existing_ts_id');
 			if (!existingTsId || String(existingTsId.value).trim() === '') {
@@ -444,7 +459,8 @@
 			var existingParams = {
 				add_job_mode: 'existing',
 				existing_ts_id: fieldValue('existing_ts_id'),
-				ts_user_recive: fieldValue('ts_user_recive')
+				ts_user_recive: fieldValue('ts_user_recive'),
+				attach_token: fieldValue('attach_token')
 			};
 			var ek;
 			for (ek in equipmentParams) {
@@ -485,7 +501,8 @@
 			ts_approve_tel: fieldValue('ts_approve_tel'),
 			ts_approve_line: fieldValue('ts_approve_line'),
 			ts_approve_email: fieldValue('ts_approve_email'),
-			ts_remarks: fieldValue('ts_remarks')
+			ts_remarks: fieldValue('ts_remarks'),
+			attach_token: fieldValue('attach_token')
 		};
 		var pk;
 		for (pk in equipmentParams) {
@@ -653,6 +670,33 @@
 
 	var r_ma = 1;
 
+	/** จำนวนแถวเครื่องซ่อมที่เปิดอยู่ (ใช้โดย js/add_job-assist.js) */
+	window.mnAddJobRowCount = function () {
+		return r_ma;
+	};
+
+	/** เปิดแถวเครื่องซ่อมให้ถึงแถวที่ n โดยไม่ตรวจแถวก่อนหน้า (วางหลาย S/N / กู้ร่าง) */
+	window.mnAddJobShowRows = function (n) {
+		n = Math.max(1, Math.min(8, parseInt(n, 10) || 1));
+		while (r_ma < n) {
+			r_ma += 1;
+			document.getElementById('r_mt' + r_ma).style.display = '';
+			document.getElementById('r_mt2' + r_ma).style.display = '';
+		}
+	};
+
+	/** สลับเป็นโหมด "เพิ่มอุปกรณ์งานซ่อมเดิม" พร้อมเลือกงาน (item: ts_id, ts_mtn_number, ts_enduser_com, ts_security_com) */
+	window.mnAddJobUseExisting = function (item) {
+		document.getElementById('existing_ts_id').value = String(item.ts_id || '');
+		document.getElementById('add_job_mode').value = 'existing';
+		var radio = document.getElementById('add_job_mode_existing');
+		if (radio) {
+			radio.checked = true;
+		}
+		updateExistingSummary(item);
+		applyAddJobModeUi('existing');
+	};
+
 	/**
 	 * Purpose:
 	 * เพิ่ม/ลดแถวรายการซ่อม (สูงสุด 8 แถว)
@@ -736,6 +780,11 @@
 	window.autochangeAdd_tel = function (val) {
 		document.getElementById('ts_address_tel').value = val;
 	};
+
+	/** radio "ส่งสำรองไปที่" เรียกฟังก์ชันนี้มาแต่เดิมแต่ไม่เคยมีตัว (เคย error) — ชื่อปลายทางประกอบตอนบันทึกจาก radio อยู่แล้ว */
+	if (typeof window.radio_address !== 'function') {
+		window.radio_address = function () {};
+	}
 
 	/**
 	 * Purpose:

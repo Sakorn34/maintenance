@@ -1,0 +1,59 @@
+/* ตัวช่วยกรอกหน้าเปิดใบซ่อม (js/add_job-assist.js) — ใช้ตัวแปรธีม mn-* */
+
+.mn-aj-note { font-size: 0.8rem; color: var(--mn-text-muted, #64748b); }
+.mn-aj-note.is-ok { color: #15803d; }
+.mn-aj-note.is-warn { color: #b45309; }
+
+.mn-aj-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--mn-accent, #0369a1); background: var(--mn-accent, #0369a1); color: #fff; font: inherit; font-size: 0.88rem;
+}
+.mn-aj-btn:hover { filter: brightness(1.08); }
+.mn-aj-btn.is-sm { padding: 3px 10px; font-size: 0.8rem; }
+.mn-aj-btn.is-ghost { background: #fff; color: var(--mn-accent, #0369a1); }
+
+/* ร่างที่ยังไม่บันทึก */
+.mn-aj-draft {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px;
+  background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.9rem;
+}
+
+/* กล่องข้อมูลลูกค้า / ข้อความใต้ S/N */
+.mn-aj-box:not([hidden]) { margin: 2px 0 8px; }
+.mn-aj-line { display: block; margin: 4px 0; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; line-height: 1.45; background: #f8fafc; border: 1px solid var(--mn-border, #e2e8f0); }
+.mn-aj-line .fa { margin-right: 4px; }
+.mn-aj-line.is-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.mn-aj-line.is-info { background: var(--mn-accent-soft, #e0f2fe); border-color: #bae6fd; color: #075985; }
+.mn-aj-line.is-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.mn-aj-line.is-bad { background: var(--mn-danger-bg, #fef2f2); border-color: var(--mn-danger-border, #fecaca); color: var(--mn-danger-text, #991b1b); }
+.mn-aj-line a { font-weight: 600; }
+
+.mn-aj-sn:not([hidden]) { margin-top: 4px; max-width: 100%; }
+.mn-aj-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.mn-aj-row > td { padding-top: 0 !important; }
+.mn-aj-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem;
+  background: #f1f5f9; color: #334155; border: 1px solid var(--mn-border, #e2e8f0);
+}
+.mn-aj-badge.is-on { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.mn-aj-badge.is-off { background: #f1f5f9; color: #64748b; }
+
+/* ปุ่มเลือก (ผู้ติดต่อ ที่อยู่ อาการ สำรอง) */
+.mn-aj-pick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.mn-aj-chip {
+  display: inline-block; max-width: 100%; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #bae6fd; background: #fff; color: var(--mn-accent, #0369a1); font: inherit; font-size: 0.8rem; text-align: left;
+}
+.mn-aj-chip:hover { background: var(--mn-accent-soft, #e0f2fe); }
+.mn-aj-chip small { color: var(--mn-text-muted, #64748b); }
+.mn-aj-chip.is-addr { border-radius: 10px; }
+.mn-aj-chip.is-addr small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32rem; }
+.mn-aj-chip.is-sym { border-color: var(--mn-border, #e2e8f0); color: #334155; }
+.mn-aj-chip.is-spare { border-color: #fde68a; color: #92400e; background: #fffbeb; }
+.mn-aj-sym:not([hidden]) { margin: 4px 0 6px; }
+.mn-aj-spare:not([hidden]) { margin-top: 4px; }
+
+/* ช่องที่ขาด / S/N ซ้ำ / เบอร์ผิดรูปแบบ */
+.mn-aj-miss, .mn-aj-dup { outline: 2px solid #ef4444 !important; outline-offset: 1px; background-color: #fff5f5 !important; }
+input[type="radio"].mn-aj-miss { outline-offset: 2px; }
+.mn-aj-warn { outline: 2px solid #f59e0b !important; outline-offset: 1px; }

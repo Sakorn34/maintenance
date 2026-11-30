@@ -275,8 +275,10 @@ button.mn-ub__trigger[aria-expanded="true"] .mn-ub__chev { transform: rotate(180
 .mn-ub__item--danger:hover .fa { color: var(--mn-danger-text); }
 .mn-ub__divider { height: 1px; margin: 6px 4px; background: var(--mn-border); }
 @media (max-width: 900px) {
-  .mn-ub__info, .mn-ub__chev { display: none; }
-  button.mn-ub__trigger { padding: 0.3rem; min-height: 0; border-radius: 50%; }
+  /* จอแคบ: เหลือแค่วงกลมตัวอักษร ในกรอบสี่เหลี่ยมขอบมนเหมือนจอกว้าง
+     (.mn-ub ช่วยให้ชนะ .fa ของ font-awesome ที่โหลดทีหลัง ไม่งั้นลูกศรยังโผล่แล้วกรอบยืดเป็นวงรี) */
+  .mn-ub .mn-ub__info, .mn-ub .mn-ub__chev { display: none; }
+  button.mn-ub__trigger { padding: 0.3rem; min-height: 0; border-radius: 12px; }
 }
 .mn-ub__ver { margin: 6px 4px 2px; padding: 8px 8px 4px; border-top: 1px solid var(--mn-border); font-size: 0.72rem; color: #94a3b8; font-variant-numeric: tabular-nums; }
 .mn-ub__ver .fa { margin-right: 4px; }

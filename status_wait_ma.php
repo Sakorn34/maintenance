@@ -174,7 +174,7 @@ window.MN_WAIT_MA_PICKUP_LINES_URL = <?php echo json_encode($mn_wait_ma_pickup_l
             <?php } ?>
           </div>
         </td>
-        <td align="center"><input type="date" name="trp_success_date<?php echo (int) $i; ?>" id="trp_success_date<?php echo (int) $i; ?>" value="" /></td>
+        <td align="center"><input type="date" name="trp_success_date<?php echo (int) $i; ?>" id="trp_success_date<?php echo (int) $i; ?>" value="<?php echo date('Y-m-d'); ?>" /></td>
         <td align="center">
           <input type="hidden" name="trp_user_ma<?php echo (int) $i; ?>" id="trp_user_ma<?php echo (int) $i; ?>" value="<?php echo htmlspecialchars($mn_logistic_recorder_value, ENT_QUOTES, 'UTF-8'); ?>" />
           <span class="mn-user-receive-display ex2"><?php echo $mn_logistic_recorder_value !== '' ? htmlspecialchars($mn_logistic_recorder_value, ENT_QUOTES, 'UTF-8') : '—'; ?></span>

@@ -1,0 +1,98 @@
+/* หน้าบันทึกรับเครื่องซ่อม (update_wait_hardware) แบบ 2A: หัวงาน + สองแผง (ซ้ายอ่านอย่างเดียว ขวากรอก)
+   ใช้คู่กับ mn-page-addjob.css + mn-page-wait-hardware-flow.css (สไตล์ mn-bds / mn-wr เดิม) */
+
+.mn-rh-page .mn-rh { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; color: #0f172a; }
+
+/* ─ หัวงาน ─ */
+.mn-rh-page .mn-rh-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 18px;
+}
+.mn-rh-page .mn-rh-head__no { display: flex; flex-direction: column; line-height: 1.25; }
+.mn-rh-page .mn-rh-head__no span { font-size: 0.76rem; color: #64748b; }
+.mn-rh-page .mn-rh-head__no a { font-size: 1.2rem; font-weight: 600; color: #0f172a; text-decoration: none; font-variant-numeric: tabular-nums; }
+.mn-rh-page .mn-rh-head__no a:hover { color: var(--mn-accent, #0369a1); }
+.mn-rh-page .mn-rh-head__who { display: flex; flex-direction: column; line-height: 1.35; padding-left: 16px; border-left: 1px solid #e2e8f0; min-width: 0; }
+.mn-rh-page .mn-rh-head__who b { font-size: 1rem; }
+.mn-rh-page .mn-rh-head__who span { font-size: 0.82rem; color: #64748b; }
+.mn-rh-page .mn-rh-head__tags { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.mn-rh-page .mn-rh-tag { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
+.mn-rh-page .mn-rh-tag.is-blue { background: #eff6ff; color: #1d4ed8; }
+.mn-rh-page .mn-rh-tag.is-amber { background: #fffbeb; color: #b45309; }
+
+/* ─ สองแผง ─ */
+.mn-rh-page .mn-rh-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 12px; align-items: start; }
+.mn-rh-page .mn-rh-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.mn-rh-page .mn-rh-panel__head {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 18px; border-bottom: 1px solid #eef2f6;
+  font-size: 0.88rem; font-weight: 600; color: #334155; letter-spacing: 0.2px;
+}
+.mn-rh-page .mn-rh-panel__head .fa { color: #64748b; }
+.mn-rh-page .mn-rh-panel__body { padding: 2px 18px 8px; }
+
+/* แถว หัวข้อ | ค่า — หัวข้อกว้างเท่ากันทุกแถว */
+.mn-rh-page .mn-rh-kv { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; align-items: start; }
+.mn-rh-page .mn-rh-kv:last-child { border-bottom: 0; }
+.mn-rh-page .mn-rh-k { margin: 0; padding-top: 7px; font-size: 0.82rem; color: #64748b; font-weight: 500; }
+.mn-rh-page .mn-rh-panel:first-child .mn-rh-k { padding-top: 1px; }
+.mn-rh-page .mn-rh-v { min-width: 0; font-size: 0.92rem; line-height: 1.5; }
+.mn-rh-page .mn-rh-pre { white-space: pre-wrap; }
+.mn-rh-page .mn-rh-mu { color: #64748b; font-size: 0.82rem; }
+.mn-rh-page .mn-rh-chip { display: inline-block; margin: 0 4px 4px 0; padding: 1px 9px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.82rem; color: #334155; }
+.mn-rh-page .mn-rh-link { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--mn-accent, #0369a1); font: inherit; font-size: 0.8rem; cursor: pointer; padding: 0 4px; }
+.mn-rh-page .mn-rh-link[hidden], .mn-rh-page .mn-rh-pre[hidden], .mn-rh-page textarea[hidden] { display: none; }
+
+/* ไฟล์แนบตอนเปิดใบ */
+.mn-rh-page .mn-rh-media { display: flex; flex-wrap: wrap; gap: 6px; }
+.mn-rh-page .mn-rh-thumb {
+  width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: #e2e8f0; display: inline-flex; align-items: center; justify-content: center;
+  text-decoration: none !important;
+}
+.mn-rh-page .mn-rh-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mn-rh-page .mn-rh-thumb.is-vid { background: #334155; color: #fff; font-size: 16px; }
+
+/* ช่องกรอก */
+.mn-rh-page .mn-rh-in {
+  width: 100%; box-sizing: border-box; height: 36px; padding: 6px 10px; border: 1px solid #d5dee8; border-radius: 8px; background: #fff;
+  font: inherit; font-size: 0.92rem; color: #0f172a;
+}
+.mn-rh-page textarea.mn-rh-in { height: auto; line-height: 1.45; }
+.mn-rh-page .mn-rh-in:focus { outline: none; border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+.mn-rh-page .mn-rh-date { width: auto; min-width: 160px; }
+.mn-rh-page .mn-rh-ro { background: #f8fafc; color: #334155; border-style: dashed; }
+.mn-rh-page .mn-rh-hint { margin-top: 6px; font-size: 0.82rem; color: #475569; }
+.mn-rh-page .mn-rh-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 0.8rem; }
+.mn-rh-page .mn-rh-links a { color: #64748b; text-decoration: none; }
+.mn-rh-page .mn-rh-links a:hover { color: var(--mn-accent, #0369a1); text-decoration: underline; }
+.mn-rh-page .mn-bds, .mn-rh-page .mn-wr { margin-top: 8px; }
+
+/* แถบล่าง: ผู้รับ วันที่รับ ปุ่ม */
+.mn-rh-page .mn-rh-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; border-top: 1px solid #eef2f6; background: #fafcfe;
+}
+.mn-rh-page .mn-rh-who { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 0.86rem; color: #475569; white-space: nowrap; }
+.mn-rh-page .mn-rh-who .mn-rh-date { min-width: 150px; height: 34px; }
+.mn-rh-page .mn-rh-btn {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 18px; border-radius: 8px; background: var(--mn-accent, #0369a1);
+  color: #fff !important; font-weight: 600; font-size: 0.9rem; text-decoration: none !important; white-space: nowrap;
+}
+.mn-rh-page .mn-rh-btn:hover { filter: brightness(1.08); }
+.mn-rh-page .mn-rh-actions { margin-left: auto; display: inline-flex; gap: 8px; }
+.mn-rh-page .mn-rh-btn.is-ghost { background: #fff; color: #334155 !important; border: 1px solid #d5dee8; font-weight: 500; }
+
+@media (max-width: 860px) {
+  .mn-rh-page .mn-rh-cols { grid-template-columns: minmax(0, 1fr); }
+  .mn-rh-page .mn-rh-head__who { padding-left: 0; border-left: 0; }
+  .mn-rh-page .mn-rh-head__tags { margin-left: 0; }
+  .mn-addjob-page.mn-rh-page .content { width: 94% !important; }
+}
+@media (max-width: 480px) {
+  .mn-rh-page .mn-rh-kv { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .mn-rh-page .mn-rh-k { padding-top: 0; }
+}
+
+/* หลักฐานวันที่ซื้อ / ประวัติประกัน ในแผงแคบ: วันที่+ป้ายบรรทัดบน รายละเอียดบรรทัดล่าง */
+.mn-rh-page .mn-bds, .mn-rh-page .mn-wr { max-width: none; }
+.mn-rh-page .mn-bds__item { width: 100%; box-sizing: border-box; grid-template-columns: auto minmax(0, 1fr) auto; }
+.mn-rh-page .mn-bds__badge { justify-self: start; }
+.mn-rh-page .mn-bds__txt { grid-column: 1 / -1; }

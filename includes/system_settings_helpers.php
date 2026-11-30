@@ -16,12 +16,18 @@ if (!function_exists('mn_sys_setting_defs')) {
             'default_warranty_months' => array('group' => 'ประกัน', 'label' => 'ประกันเครื่องใหม่ (รุ่นที่ยังไม่ได้ตั้ง)',
                 'help' => 'ใช้กับรุ่นที่ยังไม่ได้ตั้งในหน้าระยะเวลาประกันรายรุ่น ระบบเลือกค่าในช่องประกันให้ได้เสมอ (ตั้งรายรุ่นไว้แล้วใช้ค่ารายรุ่นก่อน)',
                 'min' => 1, 'max' => 120, 'default' => 12, 'unit' => 'เดือน'),
-            'repair_warranty_days' => array('group' => 'ประกัน', 'label' => 'ประกันงานซ่อม',
-                'help' => 'นับจากวันซ่อมเสร็จของงานที่อนุมัติซ่อม ครอบคลุมทุกอะไหล่ทั้งเครื่อง',
+            'repair_warranty_choices' => array('group' => 'ประกัน', 'label' => 'ประกันงานซ่อม ให้เลือกได้',
+                'help' => 'จำนวนเดือน คั่นด้วยจุลภาค | Admin เลือกตอนบันทึกส่งเครื่องซ่อมคืน (งานอนุมัติซ่อม) ครอบคลุมเฉพาะอะไหล่ที่เปลี่ยน',
+                'min' => 1, 'max' => 60, 'default' => '1,3,6,12,24', 'unit' => 'เดือน', 'type' => 'list'),
+            'repair_warranty_default' => array('group' => 'ประกัน', 'label' => 'ประกันงานซ่อม เลือกไว้ก่อน',
+                'help' => 'ต้องเป็นค่าที่อยู่ในรายการให้เลือก',
+                'min' => 1, 'max' => 60, 'default' => 3, 'unit' => 'เดือน'),
+            'repair_warranty_days' => array('group' => 'ประกัน', 'label' => 'ประกันงานซ่อม ใบงานเดิม',
+                'help' => 'ใช้กับใบงานที่ซ่อมเสร็จก่อนมีการบันทึกประกันงานซ่อม นับจากวันซ่อมเสร็จ ครอบคลุมทั้งเครื่อง',
                 'min' => 7, 'max' => 730, 'default' => 90, 'unit' => 'วัน'),
-            'warranty_packages' => array('group' => 'ประกัน', 'label' => 'แพ็กเกจซื้อประกันเพิ่ม',
-                'help' => 'จำนวนเดือน คั่นด้วยจุลภาค เช่น 6,12,24 | ในใบเสนอราคาใช้ชื่อรายการ "ซื้อประกันเพิ่ม 12 เดือน" เมื่ออนุมัติและซ่อมเสร็จ ระบบสร้างประกันให้เอง',
-                'min' => 1, 'max' => 120, 'default' => '6,12,24', 'unit' => 'เดือน', 'type' => 'list'),
+            'firm_reject_reasons' => array('group' => 'อนุมัติซ่อม', 'label' => 'เหตุผลที่ลูกค้าไม่อนุมัติซ่อม ให้เลือก',
+                'help' => 'คั่นด้วยจุลภาค | ขึ้นเป็นปุ่มในหน้ารออนุมัติเมื่อเลือก "ไม่อนุมัติซ่อม" (เลือกได้หลายข้อ) และแสดงในหน้ารอส่งพัสดุ',
+                'min' => 1, 'max' => 40, 'default' => 'ราคาสูง, ซื้อเครื่องใหม่แทน, ใช้งานได้อยู่, รองบประมาณ, เลิกใช้งาน', 'unit' => '', 'type' => 'textlist'),
             'qr_hours' => array('group' => 'รูปประกอบ', 'label' => 'QR อัปรูปจากมือถือ ใช้ได้นาน',
                 'help' => 'นับจากตอนสร้าง QR ลิงก์ปิดเองเมื่อบันทึกการประเมิน กดปิดลิงก์ หรือเสนอราคาแล้ว',
                 'min' => 1, 'max' => 24, 'default' => 3, 'unit' => 'ชั่วโมง'),
@@ -77,6 +83,10 @@ if (!function_exists('mn_sys_setting')) {
             }
         }
         $d = $defs[$key];
+        if (isset($d['type']) && $d['type'] === 'textlist') {
+            $list = mn_sys_parse_textlist(isset($cache[$key]) && $cache[$key] !== '' ? $cache[$key] : $d['default'], $d['max']);
+            return $list ? $list : mn_sys_parse_textlist($d['default'], $d['max']);
+        }
         if (isset($d['type']) && $d['type'] === 'list') {
             $list = mn_sys_parse_list(isset($cache[$key]) && $cache[$key] !== '' ? $cache[$key] : $d['default'], $d['min'], $d['max']);
             return $list ? $list : mn_sys_parse_list($d['default'], $d['min'], $d['max']);
@@ -99,6 +109,19 @@ if (!function_exists('mn_sys_settings_save')) {
         $who = mb_substr(trim((string) $by), 0, 100, 'UTF-8');
         $now = date('Y-m-d H:i:s');
         foreach ($defs as $key => $d) {
+            if (isset($d['type']) && $d['type'] === 'textlist') {
+                if (!isset($values[$key])) { continue; }
+                $list = mn_sys_parse_textlist($values[$key], $d['max']);
+                $val = implode(', ', $list);
+                if (!$list || strlen($val) > 255) {
+                    mysqli_stmt_close($stmt);
+                    return array(false, $d['label'] . ' ใส่อย่างน้อย 1 ข้อ คั่นด้วยจุลภาค (รวมไม่เกิน 255 ตัวอักษร)');
+                }
+                $k = $key;
+                mysqli_stmt_bind_param($stmt, 'ssss', $k, $val, $who, $now);
+                mysqli_stmt_execute($stmt);
+                continue;
+            }
             if (isset($d['type']) && $d['type'] === 'list') {
                 if (!isset($values[$key])) { continue; }
                 $list = mn_sys_parse_list($values[$key], $d['min'], $d['max']);
@@ -139,6 +162,22 @@ if (!function_exists('mn_sys_parse_list')) {
             if ($v >= $min && $v <= $max) { $out[$v] = $v; }
         }
         ksort($out);
+        return array_values($out);
+    }
+}
+
+/** "ราคาสูง, ใช้งานได้อยู่" → array (ตัดซ้ำ ไม่เกินข้อละ $max ตัวอักษร ไม่เกิน 15 ข้อ) */
+if (!function_exists('mn_sys_parse_textlist')) {
+    function mn_sys_parse_textlist($raw, $max)
+    {
+        $out = array();
+        foreach (preg_split('/[,\n]+/u', (string) $raw) as $p) {
+            $p = trim(preg_replace('/\s+/u', ' ', $p));
+            if ($p === '') { continue; }
+            $p = mb_substr($p, 0, (int) $max, 'UTF-8');
+            $out[mb_strtolower($p, 'UTF-8')] = $p;
+            if (count($out) >= 15) { break; }
+        }
         return array_values($out);
     }
 }

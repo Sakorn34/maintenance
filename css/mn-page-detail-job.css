@@ -827,3 +827,18 @@ body.mn-dj2-hp-open { overflow: hidden; }
 .mn-sp-note { margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; background: #f8fafc; font-size: 12.5px; color: #475569; line-height: 1.55; }
 .mn-sp-err { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fdf0f0; color: #b91c1c; font-size: 13px; }
 .mn-sp-f [hidden], .mn-sp-err[hidden] { display: none !important; }
+
+/* ประกันงานซ่อมในการ์ดส่งคืน */
+.mn-dj2-rw { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 13px; line-height: 1.55; }
+.mn-dj2-rw > .fa { margin-top: 3px; }
+.mn-dj2-rw > span { flex: 1 1 240px; }
+.mn-dj2-rw.is-need { background: #fef2f2; color: #b91c1c; }
+.mn-dj2-rw.is-none { background: #f8fafc; color: #475569; }
+.mn-dj2-rw .mn-rw-badge { margin-top: 0; }
+
+/* ข้อมูลเครื่อง: อาการที่เลือก + วิดีโอที่แนบตอนเปิดใบซ่อม */
+.mn-dj2-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.mn-dj2-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.82rem; background: var(--mn-accent-soft, #e0f2fe); color: #075985; border: 1px solid #bae6fd; }
+.mn-dj2-vid { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 4px 0; padding: 6px 12px; border-radius: 8px; border: 1px solid #dbe5ee; background: #f8fbfe; text-decoration: none; font-size: 0.86rem; }
+.mn-dj2-vid .fa { font-size: 1.2rem; color: var(--mn-accent, #0369a1); }
+.mn-dj2-vid small { color: var(--mn-text-muted, #64748b); }

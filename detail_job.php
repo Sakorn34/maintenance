@@ -23,6 +23,9 @@ require_once __DIR__ . '/includes/detail_job_view_helpers.php';
 require_once __DIR__ . '/includes/job_stamp_helpers.php';
 require_once __DIR__ . '/includes/checklist_photo_helpers.php';
 require_once __DIR__ . '/includes/spare_flow_helpers.php';
+require_once __DIR__ . '/includes/repair_warranty_helpers.php';
+require_once __DIR__ . '/includes/job_reported_symptom_helpers.php';
+require_once __DIR__ . '/includes/job_media_helpers.php';
 require_once __DIR__ . '/includes/bootstrap_logistic_recorder.php';
 
 $ts_id = isset($_GET['ts_id']) ? (int) $_GET['ts_id'] : 0;
@@ -130,6 +133,9 @@ while ($outer = maintenance_db_odbc_fetch_array($exe_main)) {
             'history' => mn_dj_history($connect, $dj_trp_sn_current, $ts_id),
             'qc' => mn_dj_qc_detail($connect, $trp_id_inner),
             'photos' => call_user_func(function () use ($connect, $trp_id_inner) { $p = mn_photo_by_trps($connect, array($trp_id_inner)); return isset($p[$trp_id_inner]) ? $p[$trp_id_inner] : array(); }),
+            // ตอนเปิดใบซ่อม: อาการที่เลือก + รูป/วิดีโอที่แนบ (cl_job_reported / cl_job_media)
+            'reported' => mn_jrs_fetch_names($connect, $trp_id_inner),
+            'media' => call_user_func(function () use ($connect, $trp_id_inner) { $m = mn_jm_by_trps($connect, array($trp_id_inner)); return isset($m[$trp_id_inner]) ? $m[$trp_id_inner] : array(); }),
             'stamp' => mn_job_stamp_fetch($connect, $trp_id_inner),
             'rate_has' => $dj_rate_has_data,
             'pdf' => $dj_assess_pdf,
@@ -213,7 +219,7 @@ while ($outer = maintenance_db_odbc_fetch_array($exe_main)) {
                 );
                 $sp_ev = isset($sp_events_all[$sp_row_tsp_id]) ? $sp_events_all[$sp_row_tsp_id] : array();
                 $sp_state = mn_spare_state($sp_raw, $sp_ev, $dj_trp_status_job);
-                $sp_actions = $dj_repair_row_edit_locked ? array() : mn_spare_actions($sp_state, $sp_raw);
+                $sp_actions = $dj_repair_row_edit_locked ? array() : mn_spare_actions($sp_state, $sp_raw, $sp_ev);
                 if (isset($sp_actions['change']) || isset($sp_actions['swap'])) { $sp_need_opts = true; }
                 $mc['spares'][] = array(
                     'state' => $sp_state,
@@ -241,6 +247,7 @@ while ($outer = maintenance_db_odbc_fetch_array($exe_main)) {
         if (!$sp_any && $dj_edit_spare_base_q !== null) {
             $mc['spare_add_href'] = 'edit_spare?' . $dj_edit_spare_base_q;
         }
+        $mc['rw_cur'] = mn_rw_current($connect, $trp_id_inner); // ประกันงานซ่อมที่บันทึกไว้ (อ่านก่อนปิดการเชื่อมต่อ)
         $machines[] = $mc;
     }
 }
@@ -275,6 +282,7 @@ if ($hdr === null) {
     exit;
 }
 
+$dj_rw_days = (int) mn_sys_setting($connect, 'repair_warranty_days'); // ประกันงานซ่อม ใบงานเดิม (อ่านก่อนปิดการเชื่อมต่อ)
 maintenance_db_odbc_close($connect);
 $connect = null;
 
@@ -392,6 +400,7 @@ $spare_text = $spare_total === 0 ? 'ไม่มี' : ($spare_out > 0 ? 'อย
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.min.css" />
 <link rel="stylesheet" href="css/mn-page-addjob.css" />
 <link rel="stylesheet" href="css/mn-page-detail-job.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-detail-job.css'); ?>" />
+<link rel="stylesheet" href="css/mn-repair-warranty.css?v=<?php echo filemtime(__DIR__ . '/css/mn-repair-warranty.css'); ?>" />
 <link rel="stylesheet" href="css/mn-photo-lightbox.css?v=<?php echo filemtime(__DIR__ . '/css/mn-photo-lightbox.css'); ?>" />
 <?php
 $mnModalAssetPrefix = '';
@@ -607,7 +616,28 @@ jQuery(document).ready(function ($) {
                 . dj_kv('วันที่ซื้อ', dj_val(dj_date_or($f('trp_buy_date'))))
                 . dj_kv('อายุเครื่อง', dj_val(trim($f('trp_repair_age') . ' ' . $ins)))
                 . dj_kv('อาการที่แจ้ง', '<span class="mn-dj2-pre">' . dj_val($mc['inform_view']) . '</span>', 'is-w4')
-                . '</div></div></section>';
+                . '</div>';
+            // ตอนเปิดใบ: อาการที่เลือกจากปุ่ม + รูป/วิดีโอที่แนบ
+            if (!empty($mc['reported'])) {
+                echo '<div class="mn-dj2-sub">อาการที่เลือกตอนเปิดใบ</div><div class="mn-dj2-tags">';
+                foreach ($mc['reported'] as $rs) { echo '<span class="mn-dj2-tag">' . dj_h($rs) . '</span>'; }
+                echo '</div>';
+            }
+            if (!empty($mc['media'])) {
+                $mj_img = array();
+                $mj_vid = array();
+                foreach ($mc['media'] as $mm) {
+                    if ($mm['kind'] === 'image' && $mm['photo_id'] > 0) { $mj_img[] = array('id' => $mm['photo_id'], 'label' => 'รูปจากตอนเปิดใบ', 'drive' => false); }
+                    elseif ($mm['kind'] === 'video') { $mj_vid[] = $mm; }
+                }
+                echo '<div class="mn-dj2-sub">รูป/วิดีโอที่แนบตอนเปิดใบ</div>';
+                if ($mj_img) { echo '<div class="mn-dj2-photos">' . mn_photo_strip_html($mj_img, 12) . '</div>'; }
+                foreach ($mj_vid as $mv) {
+                    echo '<a class="mn-dj2-vid" href="' . dj_h($mv['url']) . '" target="_blank" rel="noopener"><i class="fa fa-play-circle"></i> '
+                        . dj_h($mv['name'] !== '' ? $mv['name'] : 'วิดีโอ') . ' <small>' . number_format($mv['size'] / 1048576, 1) . ' MB</small></a>';
+                }
+            }
+            echo '</div></section>';
 
             // 1.1) เครื่องสำรอง (ต่อจากข้อมูลเครื่อง/รับเครื่อง) — แบบ S1: แต่ละเครื่องมีสถานะ + ไทม์ไลน์ + ปุ่มตามสถานะ
             $btns = '';
@@ -643,7 +673,7 @@ jQuery(document).ready(function ($) {
                 echo '<p class="mn-dj2-pendtxt">ไม่มีเครื่องสำรอง</p>';
             } else {
                 $ACT_IC = array('send' => 'fa-truck', 'pickup' => 'fa-user', 'delivered' => 'fa-check', 'bounce' => 'fa-reply', 'change' => 'fa-exchange', 'swap' => 'fa-exchange',
-                    'return' => 'fa-undo', 'cancel' => 'fa-ban', 'lost' => 'fa-question');
+                    'return' => 'fa-undo', 'cancel' => 'fa-ban', 'lost' => 'fa-question', 'report' => 'fa-exclamation-triangle', 'unswap' => 'fa-history');
                 foreach ($units as $k => $u) {
                     $um = mn_spare_state_meta($u['state']);
                     $sn_wait = $u['sn'] === '' || stripos($u['sn'], 'Waiting') === 0;
@@ -833,15 +863,31 @@ jQuery(document).ready(function ($) {
             }
             $send_has = mn_dj_date($f('trp_send_date')) !== '';
             echo dj_set_open(dj_set_state($mc, array('send'), $send_has), 'fa-truck', 'ส่งคืนลูกค้า', dj_meta(array(array('', $f('trp_send_date'), $f('trp_sendby')))), $btns);
+            // ประกันงานซ่อม (ของแถม เฉพาะอะไหล่ที่เปลี่ยน) — งานอนุมัติซ่อมต้องบันทึกก่อนส่งคืน
+            $rw_need = mn_rw_required(maintenance_flow_db_text_to_utf8((string) maintenance_status_logistic_row($r, 'trp_status_firmma')));
+            $rw_cur = $mc['rw_cur'];
+            $rw_html = '';
+            $rw_can = !$send_has || $mc['can_return'];
+            if ($rw_cur) {
+                $rw_html = '<div class="mn-dj2-rw' . ($rw_cur['rw_months'] < 1 ? ' is-none' : '') . '"><i class="fa fa-shield" aria-hidden="true"></i> <span><b>ประกันงานซ่อม</b> ' . dj_h(mn_rw_summary($rw_cur))
+                    . ' <span class="mn-sp-w">' . dj_h($rw_cur['rw_by'] . ' ' . date('d/m/Y', strtotime($rw_cur['rw_at']))) . '</span></span>'
+                    . ($rw_can ? ' <button type="button" class="mn-rw-badge" data-rw-open="' . (int) $mc['trp_id'] . '"><i class="fa fa-edit" aria-hidden="true"></i> แก้ประกัน</button>' : '') . '</div>';
+            } elseif ($rw_need && !$send_has) {
+                $rw_html = '<div class="mn-dj2-rw is-need"><i class="fa fa-shield" aria-hidden="true"></i> <span><b>ประกันงานซ่อม</b> ยังไม่บันทึก (ต้องบันทึกก่อนส่งคืน)</span>'
+                    . ' <button type="button" class="mn-rw-badge is-need" data-rw-open="' . (int) $mc['trp_id'] . '"><i class="fa fa-shield" aria-hidden="true"></i> บันทึกประกัน</button></div>';
+            } elseif ($rw_need && $send_has) {
+                $rw_html = '<div class="mn-dj2-rw is-none"><i class="fa fa-shield" aria-hidden="true"></i> <span><b>ประกันงานซ่อม</b> ใบงานเดิม '
+                    . (int) $dj_rw_days . ' วัน ทั้งเครื่อง (นับจากวันซ่อมเสร็จ)</span></div>';
+            }
             if (!$send_has) {
-                echo '<p class="mn-dj2-pendtxt">ยังไม่ถึงขั้นนี้</p>';
+                echo '<p class="mn-dj2-pendtxt">ยังไม่ถึงขั้นนี้</p>' . $rw_html;
             } else {
                 $trk_raw = (string) maintenance_status_logistic_row($r, 'trp_tracking');
                 $trk = trim($trk_raw) !== '' ? '<input id="trackingMA_' . (int) $mc['i'] . '" class="mn-dj2-track" value="' . dj_h($trk_raw) . '" onclick="copy_text(this.id, ' . dj_h(json_encode((string) maintenance_status_logistic_row($r, 'trp_logistics'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)) . ');" title="คลิกเพื่อ copy และเปิดหน้า track ขนส่ง" readonly="readonly" />' : dj_val('');
                 echo '<div class="mn-dj2-grid">'
                     . dj_kv('ขนส่ง', dj_val($f('trp_logistics')))
                     . dj_kv('Tracking', $trk)
-                    . '</div>';
+                    . '</div>' . $rw_html;
             }
             echo '</div></section>';
 
@@ -920,5 +966,6 @@ jQuery(document).ready(function ($) {
 <script type="text/javascript" src="js/detail_job-layout.js?v=<?php echo filemtime(__DIR__ . '/js/detail_job-layout.js'); ?>"></script>
 <script type="text/javascript" src="js/mn-photo-lightbox.js?v=<?php echo filemtime(__DIR__ . '/js/mn-photo-lightbox.js'); ?>"></script>
 <script type="text/javascript" src="js/detail_job-spare.js?v=<?php echo filemtime(__DIR__ . '/js/detail_job-spare.js'); ?>"></script>
+<script type="text/javascript" src="js/mn-repair-warranty.js?v=<?php echo filemtime(__DIR__ . '/js/mn-repair-warranty.js'); ?>"></script>
 </body>
 </html>

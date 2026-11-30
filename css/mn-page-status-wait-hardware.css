@@ -47,3 +47,65 @@
   display: inline-block;
   margin-top: 0.15rem;
 }
+
+/* ─ แบบ 1 การ์ดรายการ (รอนานสุดขึ้นก่อน) ─ */
+.mn-status-wait-hardware-page .mn-wh { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.mn-status-wait-hardware-page .mn-wh-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.mn-status-wait-hardware-page .mn-wh-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.mn-status-wait-hardware-page .mn-wh-tab {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; padding: 5px 13px; border-radius: 999px;
+  border: 1px solid transparent; background: transparent; color: #475569; font-size: 0.88rem;
+}
+.mn-status-wait-hardware-page .mn-wh-tab b { color: #0f172a; font-weight: 600; }
+.mn-status-wait-hardware-page .mn-wh-tab.is-on { background: #fff; border-color: #bae6fd; color: var(--mn-accent, #0369a1); font-weight: 600; }
+.mn-status-wait-hardware-page .mn-wh-filters { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.mn-status-wait-hardware-page .mn-wh-sel, .mn-status-wait-hardware-page .mn-wh-search {
+  height: 34px; padding: 4px 10px; border: 1px solid #dbe5ee; border-radius: 8px; background: #fff; font: inherit; font-size: 0.86rem; color: #0f172a; max-width: 200px;
+}
+.mn-status-wait-hardware-page .mn-wh-search { border-radius: 999px; min-width: 190px; }
+.mn-status-wait-hardware-page .mn-wh-empty { text-align: center; color: #64748b; margin: 20px 0; }
+.mn-status-wait-hardware-page .mn-wh-empty .fa { color: #16a34a; }
+
+.mn-status-wait-hardware-page .mn-wh-card {
+  display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;
+}
+.mn-status-wait-hardware-page .mn-wh-card[hidden] { display: none; }
+.mn-status-wait-hardware-page .mn-wh-age {
+  flex: 0 0 74px; text-align: center; border-radius: 10px; padding: 8px 4px; font-weight: 600; font-size: 0.84rem; line-height: 1.25;
+}
+.mn-status-wait-hardware-page .mn-wh-age.is-ok { background: #ecfdf5; color: #047857; }
+.mn-status-wait-hardware-page .mn-wh-age.is-warn { background: #fffbeb; color: #b45309; }
+.mn-status-wait-hardware-page .mn-wh-age.is-bad { background: #fef2f2; color: #b91c1c; }
+.mn-status-wait-hardware-page .mn-wh-age.is-none { background: #f1f5f9; color: #64748b; }
+.mn-status-wait-hardware-page .mn-wh-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mn-status-wait-hardware-page .mn-wh-title a { color: #0f172a; text-decoration: none; margin-right: 8px; }
+.mn-status-wait-hardware-page .mn-wh-title a:hover { color: var(--mn-accent, #0369a1); text-decoration: underline; }
+.mn-status-wait-hardware-page .mn-wh-mu { color: #64748b; font-size: 0.82rem; }
+.mn-status-wait-hardware-page .mn-wh-line { color: #334155; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-status-wait-hardware-page .mn-wh-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 2px; }
+.mn-status-wait-hardware-page .mn-wh-tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; }
+.mn-status-wait-hardware-page .mn-wh-tag.is-ok { background: #ecfdf5; color: #047857; }
+.mn-status-wait-hardware-page .mn-wh-tag.is-warn { background: #fffbeb; color: #b45309; }
+.mn-status-wait-hardware-page .mn-wh-tag.is-bad { background: #fef2f2; color: #b91c1c; }
+.mn-status-wait-hardware-page .mn-wh-tag.is-blue { background: #eff6ff; color: #1d4ed8; }
+.mn-status-wait-hardware-page .mn-wh-tag.is-none { background: #f1f5f9; color: #475569; }
+.mn-status-wait-hardware-page .mn-wh-recv { margin-left: 4px; }
+.mn-status-wait-hardware-page .mn-wh-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.mn-status-wait-hardware-page .mn-wh-ic {
+  width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  color: #64748b !important; font-size: 16px; text-decoration: none !important;
+}
+.mn-status-wait-hardware-page .mn-wh-ic:hover { background: #f1f5f9; color: var(--mn-accent, #0369a1) !important; }
+.mn-status-wait-hardware-page .mn-wh-btn {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px; margin-left: 4px; border-radius: 8px;
+  background: var(--mn-accent, #0369a1); color: #fff !important; font-weight: 600; font-size: 0.88rem; text-decoration: none !important; white-space: nowrap;
+}
+.mn-status-wait-hardware-page .mn-wh-btn:hover { filter: brightness(1.08); }
+
+@media (max-width: 700px) {
+  .mn-status-wait-hardware-page .content { width: 94% !important; }
+  .mn-status-wait-hardware-page .mn-wh-filters { margin-left: 0; width: 100%; }
+  .mn-status-wait-hardware-page .mn-wh-sel, .mn-status-wait-hardware-page .mn-wh-search { flex: 1 1 140px; max-width: none; }
+  .mn-status-wait-hardware-page .mn-wh-card { flex-wrap: wrap; }
+  .mn-status-wait-hardware-page .mn-wh-acts { width: 100%; justify-content: flex-end; }
+}

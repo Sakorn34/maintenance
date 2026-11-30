@@ -149,3 +149,51 @@ if (!function_exists('maintenance_new_fetch_product_names_sorted')) {
         maintenance_new_db_fail('ดึงรายการ Product ไม่ได้ (ลอง product_name และ product_name): ' . $lastError);
     }
 }
+
+if (!function_exists('maintenance_new_current_receiver_name')) {
+    /**
+     * ชื่อผู้รับเรื่อง = ผู้ที่ล็อกอินทำรายการอยู่ (จับคู่ employee ด้วย login_name) — ใช้ทั้งหน้าเปิดใบซ่อมและตอนบันทึก
+     * development (ไม่มี session) = 'Max'
+     *
+     * @param mysqli $mysqli
+     * @return string ว่าง = หาไม่ได้
+     */
+    function maintenance_new_current_receiver_name($mysqli)
+    {
+        if (!maintenance_new_app_env_is_production()) {
+            return 'Max';
+        }
+        $loginName = maintenance_new_profile_login_name();
+        if ($loginName === null || trim($loginName) === '') {
+            return '';
+        }
+        $names = maintenance_new_fetch_employee_names($mysqli, '', $loginName);
+        if (count($names) > 0) {
+            return (string) $names[0];
+        }
+        $fallback = maintenance_new_profile_display_name();
+        return $fallback !== '' ? $fallback : (string) $loginName;
+    }
+}
+
+if (!function_exists('maintenance_new_next_mtn_number')) {
+    /**
+     * เลขใบงานที่จะได้ถ้าบันทึกตอนนี้ (สูตรเดียวกับ insert_job: ปี พ.ศ. 2 หลัก + ลำดับ 4 หลัก ขึ้นปีใหม่เริ่ม 0001)
+     * ใช้แสดงเท่านั้น — เลขจริงออกตอนบันทึก (ถ้ามีคนบันทึกก่อน เลขจะเลื่อน)
+     *
+     * @param mysqli $mysqli
+     * @return string เช่น 69-0645
+     */
+    function maintenance_new_next_mtn_number($mysqli)
+    {
+        $res = mysqli_query($mysqli, 'SELECT ts_mtn_number FROM transac ORDER BY ts_mtn_number DESC LIMIT 1');
+        $last = ($res && ($r = mysqli_fetch_row($res))) ? trim((string) $r[0]) : '';
+        $yynow = substr((string) (intval(date('Y')) + 543), 2, 2);
+        $yy = $last !== '' ? substr($last, 0, 2) : '';
+        $running = $last !== '' && strlen($last) > 3 ? substr($last, 3) : '';
+        if ($yy !== $yynow || $running === '') {
+            return $yynow . '-0001';
+        }
+        return $yy . '-' . substr(strval(10001 + intval($running)), 1);
+    }
+}

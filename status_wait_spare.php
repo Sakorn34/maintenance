@@ -134,7 +134,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
         <td align="left"><a target="_blank" href="detail_job?ts_id=<?php echo $ts_id; ?>"><?php echo $detail_html; ?></a><br /></td>
         <td align="left"><?php echo maintenance_status_logistic_h($tsp_product); ?><br /><?php echo maintenance_status_logistic_h($tsp_sn); ?></td>
         <td align="center"><?php echo cal_wait_date($send_date); ?></td>
-        <td align="center"><input type="date" name="tsp_datereturn<?php echo (int) $i; ?>" id="tsp_datereturn<?php echo (int) $i; ?>" value="" /></td>
+        <td align="center"><input type="date" name="tsp_datereturn<?php echo (int) $i; ?>" id="tsp_datereturn<?php echo (int) $i; ?>" value="<?php echo date('Y-m-d'); ?>" /></td>
         <td align="center">
           <input type="hidden" name="tsp_receiveby<?php echo (int) $i; ?>" id="tsp_receiveby<?php echo (int) $i; ?>" value="<?php echo htmlspecialchars($mn_logistic_recorder_value, ENT_QUOTES, 'UTF-8'); ?>" />
           <span class="mn-user-receive-display ex2"><?php echo $mn_logistic_recorder_value !== '' ? htmlspecialchars($mn_logistic_recorder_value, ENT_QUOTES, 'UTF-8') : '—'; ?></span>

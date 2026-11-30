@@ -97,6 +97,11 @@ if ($trp_id > 0) {
                 $checklist_saved = true;
                 if ($sid > 0) { $saved_symptom_ids[] = (int) $sid; }
             }
+            // ยังไม่เคยตรวจ: ติ๊กอาการที่เลือกไว้ตอนเปิดใบซ่อมให้ล่วงหน้า (ช่างเปลี่ยนได้)
+            if (!$checklist_saved) {
+                require_once __DIR__ . '/includes/job_reported_symptom_helpers.php';
+                $saved_symptom_ids = mn_jrs_fetch_ids($connect, $trp_id);
+            }
         }
     }
 }
@@ -164,6 +169,18 @@ mnModalAlert(<?php echo json_encode($redirect_msg, JSON_UNESCAPED_UNICODE); ?>, 
 
 $insurance = mn_ar_f($ar_row, 'trp_insurance');
 $ins_in    = ($insurance === 'อยู่ในประกัน' || $insurance === 'อยู่ในประกันซ่อม');
+// อยู่ในประกันซ่อม: บอกช่างว่าครอบคลุมอะไหล่อะไร (ประกันงานซ่อมครอบคลุมเฉพาะอะไหล่ที่เปลี่ยน)
+$ins_cover = array();
+if ($insurance === 'อยู่ในประกันซ่อม') {
+    require_once __DIR__ . '/includes/repair_warranty_helpers.php';
+    $rcv = substr(trim(mn_ar_f($ar_row, 'trp_receive_date')), 0, 10);
+    $rcv = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rcv) ? $rcv : date('Y-m-d');
+    foreach (mn_rw_coverage_for_sn($connect, mn_ar_f($ar_row, 'trp_sn'), $trp_id, $rcv) as $cv) {
+        if ($cv['start'] <= $rcv && $rcv <= $cv['end']) {
+            $ins_cover[] = ($cv['whole'] ? 'ทั้งเครื่อง' : 'เฉพาะ ' . implode(', ', $cv['parts'])) . ' (ถึง ' . date('d/m/Y', strtotime($cv['end'])) . ')';
+        }
+    }
+}
 $company   = trim(mn_ar_f($ar_row, 'ts_enduser_com') . "\n" . mn_ar_f($ar_row, 'ts_security_com'));
 $rate_date = maintenance_update_rate_rate_date_for_input(mn_ar_f($ar_row, 'trp_rate_date'));
 if ($rate_date === '') {
@@ -276,7 +293,7 @@ $sn = mn_ar_f($ar_row, 'trp_sn');
               <div><dt>วันที่รับซ่อม</dt><dd><?php echo mn_ar_h(mn_ar_f($ar_row, 'trp_receive_date')); ?></dd></div>
               <div><dt>บริษัท</dt><dd><?php echo nl2br(mn_ar_h($company)); ?></dd></div>
               <div><dt>วันที่ซื้อ</dt><dd><?php echo mn_ar_h(mn_ar_f($ar_row, 'trp_buy_date')); ?> <span class="mn-ar-muted"><?php echo mn_ar_h(mn_ar_f($ar_row, 'trp_repair_age')); ?></span></dd></div>
-              <div><dt>ประกัน</dt><dd><span class="mn-ar-tag <?php echo $ins_in ? 'mn-ar-tag--ok' : 'mn-ar-tag--off'; ?>"><?php echo mn_ar_h($insurance !== '' ? $insurance : '—'); ?></span></dd></div>
+              <div><dt>ประกัน</dt><dd><span class="mn-ar-tag <?php echo $ins_in ? 'mn-ar-tag--ok' : 'mn-ar-tag--off'; ?>"><?php echo mn_ar_h($insurance !== '' ? $insurance : '—'); ?></span><?php if ($ins_cover) { ?> <span class="mn-ar-muted"><?php echo mn_ar_h(implode(' | ', $ins_cover)); ?></span><?php } ?></dd></div>
             </dl>
           </div>
           <div class="mn-ar-note">

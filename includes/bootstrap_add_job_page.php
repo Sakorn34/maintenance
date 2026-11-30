@@ -21,19 +21,9 @@ require_once __DIR__ . '/session_profile.php';
 // main
 // ─────────────────────────────────────────────────────────────────
 $mysqli = maintenance_new_db_connect();
-if (!maintenance_new_app_env_is_production()) {
-    $employeeNames = array('Max');
-} else {
-    $loginName = maintenance_new_profile_login_name();
-    if ($loginName === null || $loginName === '') {
-        $employeeNames = array();
-    } else {
-        $employeeNames = maintenance_new_fetch_employee_names($mysqli, '', $loginName);
-        if (count($employeeNames) < 1) {
-            $fallback = maintenance_new_profile_display_name();
-            $employeeNames = $fallback !== '' ? array($fallback) : array($loginName);
-        }
-    }
-}
+// ผู้รับเรื่อง = ผู้ที่ล็อกอินทำรายการ (insert_job ใช้ฟังก์ชันเดียวกันทับค่าจากฟอร์มอีกชั้น)
+$receiverName = maintenance_new_current_receiver_name($mysqli);
+$employeeNames = $receiverName !== '' ? array($receiverName) : array();
 $productNames = maintenance_new_fetch_product_names_sorted($mysqli);
+$nextMtnNumber = maintenance_new_next_mtn_number($mysqli);
 mysqli_close($mysqli);

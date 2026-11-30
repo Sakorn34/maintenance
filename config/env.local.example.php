@@ -103,6 +103,10 @@ return array(
         'name' => 'biton_setup',
     ),
 
+    // ชื่อ session แยก — ตั้งเฉพาะเครื่อง dev ที่มี setupsystem อยู่โดเมนเดียวกัน (กันชื่อผู้ใช้ทับกัน)
+    // บน server ห้ามตั้ง เพราะล็อกอินผ่าน bitlogin ต้องใช้ session ร่วมกัน
+    // 'session_name' => 'MNSESSID',
+
     // debug การบันทึกจาก add_job → insert_job (เขียนไฟล์ใน storage/logs/) — ปิดเมื่อแก้ปัญหาเสร็จ
     'add_job_insert_debug' => false,
     // 'add_job_insert_debug_log_dir' => 'D:\\logs\\maintenance',

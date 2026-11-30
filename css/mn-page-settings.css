@@ -219,3 +219,4 @@
 .mn-settings-page .mn-pj__ph:hover .mn-pj__del, .mn-settings-page .mn-pj__del:focus-visible, .mn-settings-page .mn-pj__del:disabled { opacity: 1; }
 .mn-settings-page .mn-pj__del:hover { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 @media (hover: none) { .mn-settings-page .mn-pj__del { opacity: 1; } }
+.mn-settings-page .mn-set__control input.mn-set__list.is-text { width: 100%; max-width: 520px; }

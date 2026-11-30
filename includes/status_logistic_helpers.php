@@ -785,7 +785,10 @@ if (!function_exists('maintenance_status_logistic_fetch_repair_return_rows')) {
     function maintenance_status_logistic_fetch_repair_return_rows($connect)
     {
         $status = maintenance_status_logistic_repair_return_status_literal();
-        $sql = 'SELECT tr.trp_id, tr.trp_ts_id, tr.trp_product, tr.trp_sn, tr.trp_other_comment, tr.trp_tracking, tr.trp_qc_date'
+        // + ข้อมูลอนุมัติ/เสนอราคา/อะไหล่ ให้การ์ดสรุป "ซ่อมแล้วอะไร" หรือ "ทำไมไม่อนุมัติ"
+        $sql = 'SELECT tr.trp_id, tr.trp_ts_id, tr.trp_product, tr.trp_sn, tr.trp_other_comment, tr.trp_tracking, tr.trp_qc_date, tr.trp_status_firmma,'
+            . ' tr.trp_firm_qv_date, tr.trp_qv_price, tr.trp_backup, tr.trp_repair_no1, tr.trp_repair_no2, tr.trp_repair_no3, tr.trp_repair_no4, tr.trp_repair_no5,'
+            . ' tr.trp_repair_no6, tr.trp_repair_no7, tr.trp_repair_no8, tr.trp_repair_no9, tr.trp_repair_no10'
             . ' FROM transac_repair tr'
             . ' INNER JOIN transac ts ON ts.ts_id = tr.trp_ts_id AND tr.trp_ts_id > 0'
             . ' WHERE tr.trp_status_job = ? AND tr.trp_id > 0'

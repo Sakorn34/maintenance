@@ -1,84 +1,114 @@
 /**
- * maintenance — หน้ารอส่งพัสดุ (status_logistic)
- * อาศัย `mn-page-addjob.css` เป็นชั้นเลย์เอาต์หลัก (body.mn-addjob-page + .content.mn-workspace + .mn-form-centered + table#table1)
- * ไฟล์นี้เพิ่มเฉพาะสไตล์เฉพาะตาราง logistics และปรับ padding-top ใต้แถบ title-h.php ให้พอดีกว่า default ของ add_job
+ * maintenance — หน้ารอส่งพัสดุ (status_logistic) แบบ A1 การ์ดโล่ง
+ * อาศัย `mn-page-addjob.css` เป็นชั้นเลย์เอาต์หลัก (body.mn-addjob-page + .content.mn-workspace)
  */
 
-/* ─────────────────────────────────────────────────────────────────
- * ชดเชยความสูงแถบ fixed (title-h + progress) — add_job ใช้ 7.5rem / 6.5rem บางจออาจบังหัวตาราง
- * ───────────────────────────────────────────────────────────────── */
-.mn-addjob-page.mn-status-logistic-page .content {
-  padding: 9rem 0 3rem;
-}
-
+.mn-addjob-page.mn-status-logistic-page .content { padding: 9rem 0 3rem; }
 @media (max-width: 768px) {
-  .mn-addjob-page.mn-status-logistic-page .content {
-    padding: 10.5rem 0 2rem;
-  }
+  .mn-addjob-page.mn-status-logistic-page .content { padding: 10.5rem 0 2rem; width: 94% !important; }
 }
+.mn-addjob-page.mn-status-logistic-page .header { z-index: 500; }
 
-.mn-addjob-page.mn-status-logistic-page .header {
-  z-index: 500;
+.mn-status-logistic-page .mn-sl { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* ─ แถบบน: แท็บ ค้นหา Excel ─ */
+.mn-status-logistic-page .mn-sl-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 2px; }
+.mn-status-logistic-page .mn-sl-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.mn-status-logistic-page .mn-sl-tab {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: #475569; font-size: 0.9rem;
 }
-
-/* ─────────────────────────────────────────────────────────────────
- * ตาราง logistics (ทับเฉพาะส่วนที่ต้องต่างจากฟอร์ม add_job)
- * ───────────────────────────────────────────────────────────────── */
-/* ทับ `table#table1` ใน mn-page-addjob.css — ตาราง logistics ใช้ border-collapse แบบเดิม */
-.mn-addjob-page.mn-status-logistic-page .content table#table1.mn-status-logistic-table {
-  border-collapse: collapse;
+.mn-status-logistic-page .mn-sl-tab b { font-weight: 600; color: #0f172a; }
+.mn-status-logistic-page .mn-sl-tab.is-on { background: #fff; border-color: #bae6fd; color: var(--mn-accent, #0369a1); font-weight: 600; }
+.mn-status-logistic-page .mn-sl-search {
+  margin-left: auto; min-width: 200px; flex: 0 1 280px; padding: 7px 12px; border-radius: 999px; border: 1px solid #dbe5ee; background: #fff; font: inherit; font-size: 0.9rem;
 }
+.mn-status-logistic-page .mn-sl-empty { margin: 20px 0; text-align: center; color: #64748b; }
+.mn-status-logistic-page .mn-sl-empty .fa { color: #16a34a; }
 
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-thead th {
-  background-color: #6495ed;
-  color: #fff;
-  padding: 0.5rem 0.25rem;
+/* ─ จุดประเภท ─ */
+.mn-status-logistic-page .mn-sl-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.mn-status-logistic-page .mn-sl-dot.is-spare { background: #f59e0b; }
+.mn-status-logistic-page .mn-sl-dot.is-repair { background: #2563eb; }
+
+/* ─ การ์ด ─ */
+.mn-status-logistic-page .mn-sl-card {
+  background: #fff; border: 1px solid #dbe5ee; border-radius: 12px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 10px;
 }
+.mn-status-logistic-page .mn-sl-card[hidden] { display: none; }
+.mn-status-logistic-page .mn-sl-card__head { display: flex; align-items: flex-start; gap: 8px; }
+.mn-status-logistic-page .mn-sl-card__info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mn-status-logistic-page .mn-sl-card__title { display: block; line-height: 1.45; }
+.mn-status-logistic-page .mn-sl-card__title > * { margin-right: 6px; }
+.mn-status-logistic-page .mn-sl-card__title .mn-sl-dot { margin-right: 8px; vertical-align: 1px; }
+.mn-status-logistic-page .mn-sl-card__title a { color: #0f172a; text-decoration: none; }
+.mn-status-logistic-page .mn-sl-card__title a:hover { color: var(--mn-accent, #0369a1); text-decoration: underline; }
+.mn-status-logistic-page .mn-sl-mu { color: #64748b; font-size: 0.82rem; }
+.mn-status-logistic-page .mn-sl-line { margin-left: 17px; color: #475569; font-size: 0.86rem; }
+.mn-status-logistic-page .mn-sl-sn { color: #0f172a; font-weight: 600; }
+.mn-status-logistic-page .mn-sl-one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #64748b; }
+.mn-status-logistic-page .mn-sl-note { margin: 4px 0 0 17px; padding: 6px 10px; border-radius: 8px; background: #f8fafc; color: #334155; font-size: 0.85rem; white-space: pre-wrap; }
+.mn-status-logistic-page .mn-sl-note[hidden], .mn-status-logistic-page .mn-sl-swap[hidden] { display: none; }
+.mn-status-logistic-page .mn-sl-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0 17px; }
 
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-section td,
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-section2 td {
-  background-color: #bbe292;
-  font-weight: 600;
-  padding: 0.4rem;
+/* ไอคอน (หมายเหตุ ใบปะหน้า ที่อยู่ เปลี่ยนเครื่อง) */
+.mn-status-logistic-page .mn-sl-icons { display: flex; gap: 2px; flex-shrink: 0; }
+.mn-status-logistic-page .mn-sl-ic {
+  appearance: none; -webkit-appearance: none; position: relative; width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: #64748b !important; font-size: 16px; text-decoration: none !important;
 }
+.mn-status-logistic-page .mn-sl-ic:hover { background: #f1f5f9; color: var(--mn-accent, #0369a1) !important; }
+.mn-status-logistic-page .mn-sl-ic.has-dot::after { content: ''; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
 
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-section2 td {
-  background-color: #c9e8a8;
+/* ─ แถวส่ง: ประกัน ขนส่ง Tracking ผู้บันทึก+วันที่ ส่งแล้ว ─ */
+.mn-status-logistic-page .mn-sl-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+.mn-status-logistic-page .mn-sl-in {
+  padding: 6px 9px; border-radius: 8px; border: 1px solid #d5dee8; background: #fff; color: #0f172a; font: inherit; font-size: 0.88rem; height: 34px; box-sizing: border-box;
 }
-
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-row td {
-  padding: 0.35rem 0.25rem;
-  vertical-align: top;
+.mn-status-logistic-page .mn-sl-carrier { width: 130px; }
+.mn-status-logistic-page .mn-sl-track { flex: 1 1 160px; min-width: 140px; }
+.mn-status-logistic-page .mn-sl-rw-why { flex: 1 1 100%; }
+.mn-status-logistic-page .mn-sl-rw-why[hidden] { display: none; }
+.mn-status-logistic-page .mn-sl-who { display: inline-flex; align-items: center; gap: 6px; color: #475569; font-size: 0.85rem; white-space: nowrap; }
+.mn-status-logistic-page .mn-sl-date { border: 1px solid transparent; border-radius: 6px; padding: 3px 4px; font: inherit; font-size: 0.85rem; color: #475569; background: transparent; cursor: pointer; }
+.mn-status-logistic-page .mn-sl-date:hover, .mn-status-logistic-page .mn-sl-date:focus { border-color: #d5dee8; background: #fff; }
+.mn-status-logistic-page .mn-sl-ok {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; height: 34px; padding: 0 18px; border-radius: 8px; border: 0;
+  background: var(--mn-accent, #0369a1); color: #fff; font-weight: 600; font-size: 0.9rem; white-space: nowrap;
 }
-
-/* คลาสอยู่ที่ div ภายใน a — ทับสีลิงก์ accent จาก mn-page-addjob.css */
-.mn-addjob-page.mn-status-logistic-page .content a .mn-status-logistic-excel-link {
-  color: #0000ff;
+.mn-status-logistic-page .mn-sl-ok:hover { filter: brightness(1.08); }
+.mn-status-logistic-page .mn-sl-ok:disabled { opacity: 0.6; cursor: default; }
+.mn-status-logistic-page .mn-sl-btn {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; border: 0;
+  background: var(--mn-accent, #0369a1); color: #fff; font-size: 0.85rem;
 }
+.mn-status-logistic-page .mn-sl-btn.is-ghost { background: #fff; color: #475569; border: 1px solid #d5dee8; }
 
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-excel-link {
-  margin-right: 1rem;
+/* ประกันงานซ่อม: ช่องเดียว */
+.mn-status-logistic-page .mn-sl-rw {
+  appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0;
+  padding: 0 4px 0 10px; border-radius: 8px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; font-size: 0.88rem; box-sizing: border-box;
 }
+.mn-status-logistic-page .mn-sl-rw select { border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.88rem; padding: 4px 2px; cursor: pointer; }
+.mn-status-logistic-page .mn-sl-rw.is-done { padding-right: 10px; }
+.mn-status-logistic-page .mn-sl-rw.is-none { border-color: #e2e8f0; background: #f8fafc; color: #475569; }
+.mn-status-logistic-page .mn-sl-rw.is-need { padding-right: 10px; border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
 
-/* ปุ่ม/ลิงก์แก้ไข — สอดคล้อง `.mn-status-rate-edit` ใน `mn-page-status-rate.css` (สี accent + hover) */
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-edit {
-  color: var(--mn-accent);
-}
-
-.mn-addjob-page.mn-status-logistic-page .mn-status-logistic-edit:hover {
-  opacity: 0.85;
-}
-
-.mn-addjob-page.mn-status-logistic-page a.mn-status-logistic-edit {
-  text-decoration: none;
-}
-
-.mn-addjob-page.mn-status-logistic-page tr.spaceUnder > td,
-.mn-addjob-page.mn-status-logistic-page tr.spaceUnder > th {
-  padding-bottom: 0.5em;
-  padding-top: 0.5em;
-}
-
-/* ป้ายเครื่องสำรองที่ต้องส่งใหม่ (ตีกลับ) / ส่งแทนเครื่องอื่น */
+/* ป้ายเครื่องสำรอง (ตีกลับ / ส่งแทน) */
 .mn-spare-badge { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0; padding: 1px 9px; border-radius: 999px; background: #e6f1fa; color: #0b5d8f; font-size: 12px; font-weight: 600; }
 .mn-spare-badge.is-bounce { background: #fdf0f0; color: #b91c1c; }
+
+@media (max-width: 640px) {
+  .mn-status-logistic-page .mn-sl-search { margin-left: 0; flex: 1 1 100%; }
+  .mn-status-logistic-page .mn-sl-carrier { flex: 1 1 40%; width: auto; }
+  .mn-status-logistic-page .mn-sl-who { flex: 1 1 auto; }
+}
+
+/* อนุมัติซ่อมไหม (แบบ 1: ป้าย + สรุปบรรทัดเดียว) */
+.mn-status-logistic-page .mn-sl-ap { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; vertical-align: 1px; }
+.mn-status-logistic-page .mn-sl-ap.is-yes { background: #dcfce7; color: #166534; }
+.mn-status-logistic-page .mn-sl-ap.is-no { background: #fee2e2; color: #991b1b; }
+.mn-status-logistic-page .mn-sl-firm { margin: 3px 0 0 17px; font-size: 0.85rem; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-status-logistic-page .mn-sl-firm.is-no { color: #991b1b; }
+.mn-status-logistic-page .mn-sl-firm .fa { width: 1rem; text-align: center; opacity: 0.8; }

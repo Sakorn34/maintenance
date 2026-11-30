@@ -159,6 +159,88 @@ if (!function_exists('maintenance_status_logistic_detail_html')) {
     }
 }
 
+if (!function_exists('maintenance_status_logistic_card_delivery')) {
+    /**
+     * Purpose:
+     * แยกผู้รับ / เบอร์ / ที่อยู่ จากที่อยู่จัดส่งของใบงาน — ใช้ในหน้าต่างบันทึกส่งพัสดุ (คัดลอกที่อยู่ทำใบปะหน้า)
+     * ที่อยู่ในระบบมักขึ้นต้น "ผู้รับ ชื่อ เบอร์ บริษัท ที่อยู่..." → ตัดส่วนผู้รับออก เก็บบริษัท+ที่อยู่ครบ (ไม่ตัดกลางคำ)
+     *
+     * Parameters สำคัญ:
+     * - array $ts: คีย์ address, report_name, report_tel (จาก `$mn_sl_ts` ใน status_logistic.php)
+     *
+     * Return value:
+     * - array{recipient_name: string, recipient_tel: string, address: string, full: string}
+     */
+    function maintenance_status_logistic_card_delivery(array $ts)
+    {
+        $raw = trim(preg_replace('/\s+/u', ' ', isset($ts['address']) ? (string) $ts['address'] : ''));
+        $name = isset($ts['report_name']) ? trim((string) $ts['report_name']) : '';
+        $tel = isset($ts['report_tel']) ? trim((string) $ts['report_tel']) : '';
+        if (preg_match('/^ผู้รับ\s*(.*?)\s*(0[0-9][0-9\-\s]{7,11}[0-9])\s+(.*)$/u', $raw, $m)) {
+            if ($name === '') { $name = trim($m[1]); }
+            if ($tel === '') { $tel = trim($m[2]); }
+            $raw = trim($m[3]);
+        }
+        return array(
+            'recipient_name' => $name,
+            'recipient_tel' => $tel,
+            'address' => $raw,
+            'full' => trim($name . ' ' . $tel . "\n" . $raw),
+        );
+    }
+}
+
+if (!function_exists('maintenance_status_logistic_fetch_sent_history')) {
+    /**
+     * Purpose:
+     * ประวัติการส่งพัสดุช่วงวันที่ — เครื่องสำรองที่ส่ง (transac_spare.tsp_datesend) + เครื่องซ่อมที่ส่งคืน (transac_repair.trp_send_date)
+     * วันที่ในฐานเก็บเป็นข้อความ YYYY-MM-DD จึงเทียบช่วงแบบข้อความได้
+     *
+     * Parameters สำคัญ:
+     * - string $from, $to: YYYY-MM-DD (รวมวันปลาย)
+     *
+     * Return value:
+     * - array of array{kind, date, customer, mtn, ts_id, product, sn, logistics, tracking, sendby} เรียงวันที่ล่าสุดก่อน
+     */
+    function maintenance_status_logistic_fetch_sent_history($connect, $from, $to)
+    {
+        $out = array();
+        $q = array(
+            'spare' => 'SELECT s.tsp_datesend d, s.tsp_product p, s.tsp_sn sn, s.tsp_logistics l, s.tsp_tracking t, s.tsp_sendby b,'
+                . ' t.ts_id, t.ts_mtn_number m, t.ts_enduser_com eu, t.ts_security_com sec'
+                . ' FROM transac_spare s LEFT JOIN transac t ON t.ts_id = s.tsp_ts_id'
+                . ' WHERE s.tsp_datesend >= ? AND s.tsp_datesend <= ? ORDER BY s.tsp_datesend DESC, s.tsp_id DESC LIMIT 1000',
+            'repair' => 'SELECT r.trp_send_date d, r.trp_product p, r.trp_sn sn, r.trp_logistics l, r.trp_tracking t, r.trp_sendby b,'
+                . ' t.ts_id, t.ts_mtn_number m, t.ts_enduser_com eu, t.ts_security_com sec'
+                . ' FROM transac_repair r LEFT JOIN transac t ON t.ts_id = r.trp_ts_id'
+                . ' WHERE r.trp_send_date >= ? AND r.trp_send_date <= ? ORDER BY r.trp_send_date DESC, r.trp_id DESC LIMIT 1000',
+        );
+        $u8 = function ($v) { return trim(maintenance_flow_db_text_to_utf8((string) $v)); };
+        foreach ($q as $kind => $sql) {
+            $st = mysqli_prepare($connect, $sql);
+            if (!$st) { continue; }
+            mysqli_stmt_bind_param($st, 'ss', $from, $to);
+            mysqli_stmt_execute($st);
+            $res = mysqli_stmt_get_result($st);
+            while ($res && ($r = mysqli_fetch_assoc($res))) {
+                $eu = $u8($r['eu']);
+                $sec = $u8($r['sec']);
+                if (preg_match('/^[-\s]*$/u', $eu)) { $eu = ''; }
+                if (preg_match('/^[-\s]*$/u', $sec)) { $sec = ''; }
+                $trk = $u8($r['t']);
+                $out[] = array(
+                    'kind' => $kind, 'date' => substr($u8($r['d']), 0, 10), 'ts_id' => (int) $r['ts_id'], 'mtn' => $u8($r['m']),
+                    'customer' => $eu !== '' ? $eu : $sec, 'product' => $u8($r['p']), 'sn' => $u8($r['sn']),
+                    'logistics' => $u8($r['l']), 'tracking' => ($trk === '0' || $trk === '-') ? '' : $trk, 'sendby' => $u8($r['b']),
+                );
+            }
+            mysqli_stmt_close($st);
+        }
+        usort($out, function ($a, $b) { return strcmp($b['date'], $a['date']); });
+        return $out;
+    }
+}
+
 if (!function_exists('maintenance_status_logistic_spare_blank_options')) {
     /**
      * Purpose:

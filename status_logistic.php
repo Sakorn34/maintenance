@@ -1,15 +1,16 @@
 <?php
 /**
  * วัตถุประสงค์และขอบเขต:
- * หน้ารายการ «รอส่งพัสดุ» — เครื่องสำรองที่ต้องส่ง (transac_spare) + เครื่องซ่อมที่ต้องส่งคืน (transac_repair)
- * แบบ A1 การ์ดโล่ง: รายการละการ์ด กรอกขนส่ง/Tracking ได้ทันที (ไม่ต้องกดแก้ไขก่อน) กด "ส่งแล้ว" ครั้งเดียว
- *  - ขนส่งจำเจ้าที่ใช้ล่าสุด (localStorage) | ผู้บันทึก + วันที่ส่ง อยู่ข้างปุ่มส่งแล้ว
- *  - เครื่องซ่อมงานอนุมัติซ่อม: ช่องประกันงานซ่อม ค่าเริ่มจากหน้าตั้งค่า (3 เดือน) เลือกได้ถึง 2 ปี หรือไม่ให้ (ต้องมีเหตุผล)
- *    บันทึกประกันผ่าน repair_warranty (POST) ก่อน แล้วค่อยบันทึกการส่ง
+ * หน้า «รอส่งพัสดุ» — 2 การ์ด: เครื่องซ่อม (ส่งคืนลูกค้า transac_repair) | เครื่องสำรอง (ส่งให้ลูกค้า transac_spare)
+ * แต่ละแถวแสดง บริษัท / รุ่นสินค้า / หมายเลขสินค้า กดแถว = หน้าต่างบันทึกส่ง (js/status_logistic-page.js)
+ *  - ค่ายขนส่ง (จำเจ้าที่ใช้ล่าสุด) + หมายเลขพัสดุ | วันที่ = วันนี้ ผู้บันทึก = คนที่ล็อกอิน (ไม่ต้องกรอก)
+ *  - เครื่องซ่อมงานอนุมัติซ่อม: เลือกประกันงานซ่อมในหน้าต่าง (ค่าเริ่มจากหน้าตั้งค่า) บันทึกผ่าน repair_warranty ก่อนส่ง
+ *  - เครื่องสำรอง: เปลี่ยนเครื่องที่จะส่งได้ในหน้าต่าง (update_change_spare)
+ * ?view=history ประวัติการส่ง ค่าเริ่มต้นเดือนปัจจุบัน เลือกช่วงวันที่ได้ (from / to)
  *
  * Flow:
- * bootstrap DB + legacy helper → เตรียมข้อมูลการ์ด → render
- * บันทึกผ่าน `update_logistic` / `update_logistic_repair` / `update_change_spare` (GET) เหมือนเดิม — js/status_logistic-page.js
+ * bootstrap DB + legacy helper → เตรียมข้อมูล → (history) ดึงประวัติ → ปิด connect → render
+ * บันทึกผ่าน `update_logistic` / `update_logistic_repair` (GET) เหมือนเดิม
  */
 
 date_default_timezone_set('Asia/Bangkok');
@@ -44,26 +45,21 @@ $mn_sl_ts = function ($ts_id) use ($connect, $row) {
     // ข้อมูลเก่าบางใบใส่ "-" แทนช่องว่าง
     $eu_show = preg_match('/^[-\s]*$/u', $eu) ? '' : $eu;
     $sec_show = preg_match('/^[-\s]*$/u', $sec) ? '' : $sec;
-    $send_address = (string) $row($ts, 'ts_address');
-    if ($sec === '') { $send_address = strReplace($eu) . ' ' . $send_address; }
-    $label = array('user_addr' => (string) $row($ts, 'ts_report_name'), 'tel_addr' => (string) $row($ts, 'ts_report_tel'),
-        'send_address' => $send_address, 'site_addr' => $eu);
     return array(
         'ts_id' => (int) $row($ts, 'ts_id', 0),
         'mtn' => trim((string) $row($ts, 'ts_mtn_number')),
         'customer' => $eu_show !== '' ? $eu_show : $sec_show,
         'security' => $eu_show !== '' ? $sec_show : '',
         'contact' => trim($row($ts, 'ts_report_name') . ' ' . $row($ts, 'ts_report_tel')),
+        'report_name' => trim((string) $row($ts, 'ts_report_name')),
+        'report_tel' => trim((string) $row($ts, 'ts_report_tel')),
         'address' => trim((string) $row($ts, 'ts_address')),
         'address_raw' => (string) $row($ts, 'ts_address'),
         'receiver' => (string) $row($ts, 'ts_user_recive'),
-        'print_q' => maintenance_status_logistic_print_label_query($label),
-        'label' => $label,
     );
 };
 
 $cards = array();
-$strLabel = '';
 foreach ($rows_spare_pending as $r) {
     $ts_id = (int) $row($r, 'trp_ts_id', 0);
     if ($ts_id < 1) { $ts_id = (int) $row($r, 'tsp_ts_id', 0); }
@@ -75,7 +71,6 @@ foreach ($rows_spare_pending as $r) {
         'tracking' => (string) $row($r, 'tsp_tracking'), 'note' => trim((string) $row($r, 'trp_row_comment')),
         'badge' => mn_spare_resend_badge($connect, (int) $row($r, 'tsp_id', 0)),
         'spare_opts' => maintenance_status_logistic_spare_blank_options($connect, $product), 'ts' => $ts);
-    $strLabel .= implode('$$', array($ts['label']['user_addr'], $ts['label']['tel_addr'], $ts['label']['send_address'], $ts['label']['site_addr'])) . '***';
 }
 foreach ($rows_repair_return as $r) {
     $ts = $mn_sl_ts((int) $row($r, 'trp_ts_id', 0));
@@ -108,17 +103,75 @@ foreach ($rows_repair_return as $r) {
     $cards[] = array('kind' => 'repair', 'id' => $trp_id, 'product' => (string) $row($r, 'trp_product'), 'sn' => (string) $row($r, 'trp_sn'),
         'tracking' => (string) $row($r, 'trp_tracking'), 'note' => trim((string) $row($r, 'trp_other_comment')),
         'rw_need' => $need, 'rw_cur' => $cur, 'rw_parts' => $parts, 'ts' => $ts, 'firm' => $firm, 'firm_sum' => $firm_sum);
-    $strLabel .= implode('$$', array($ts['label']['user_addr'], $ts['label']['tel_addr'], $ts['label']['send_address'], $ts['label']['site_addr'])) . '***';
 }
 $n_spare = count(array_filter($cards, function ($c) { return $c['kind'] === 'spare'; }));
 $n_repair = count($cards) - $n_spare;
 $recorder = (string) $mn_logistic_recorder_value;
+
+// ประวัติการส่ง (?view=history&from=&to=) — ค่าเริ่มต้นเดือนปัจจุบัน
+$view = isset($_GET['view']) && $_GET['view'] === 'history' ? 'history' : 'queue';
+$valid_d = function ($d) { return is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4)); };
+$hist_from = isset($_GET['from']) && $valid_d($_GET['from']) ? $_GET['from'] : date('Y-m-01');
+$hist_to = isset($_GET['to']) && $valid_d($_GET['to']) ? $_GET['to'] : date('Y-m-t');
+if ($hist_from > $hist_to) { list($hist_from, $hist_to) = array($hist_to, $hist_from); }
+$history = array();
+$track_urls = array();
+if ($view === 'history') {
+    $history = maintenance_status_logistic_fetch_sent_history($connect, $hist_from, $hist_to);
+    require_once __DIR__ . '/includes/logistics_helpers.php';
+    $track_urls = maintenance_logistics_safe_fetch_tracking_url_map($connect);
+}
+maintenance_db_odbc_close($connect);
+
+// ข้อมูลที่หน้าต่างบันทึกใช้ (ต่อรายการ) — ส่งเป็น JSON ไม่ต้องฝังใน attribute
+$sl_items = array();
+foreach ($cards as $c) {
+    $ts = $c['ts'];
+    $dl = maintenance_status_logistic_card_delivery($ts);
+    $it = array(
+        'kind' => $c['kind'], 'id' => (int) $c['id'], 'ts_id' => (int) $ts['ts_id'], 'mtn' => $ts['mtn'],
+        'customer' => $ts['customer'] !== '' ? $ts['customer'] : 'ไม่ระบุลูกค้า', 'security' => $ts['security'],
+        'product' => $c['product'], 'sn' => $c['sn'], 'note' => $c['note'], 'tracking' => trim((string) $c['tracking']),
+        'rname' => $dl['recipient_name'], 'rtel' => $dl['recipient_tel'], 'addr' => $dl['address'], 'addr_raw' => $ts['address_raw'],
+    );
+    if ($c['kind'] === 'spare') {
+        $it['trp'] = (int) $c['trp_id'];
+        $it['tsp_ts'] = (int) $c['tsp_ts_id'];
+        $it['opts'] = array_values(array_map(function ($o) { return (string) $o['sn']; }, $c['spare_opts']));
+        $it['badge'] = trim(strip_tags((string) $c['badge']));
+    } else {
+        $it['firm'] = $c['firm'];
+        $it['firm_sum'] = $c['firm_sum'];
+        // ประกันงานซ่อม: done = บันทึกแล้ว | pick = เลือกในหน้าต่าง | need = ต้องเปิดหน้าต่างประกันเอง (ไม่พบอะไหล่) | '' = ไม่ต้อง
+        $it['rw'] = '';
+        if ($c['rw_cur']) {
+            $m = (int) $c['rw_cur']['rw_months'];
+            $it['rw'] = 'done';
+            $it['rw_label'] = $m > 0 ? 'ประกัน ' . mn_rw_months_label($m) : 'ไม่ให้ประกัน';
+        } elseif ($c['rw_need']) {
+            $it['rw'] = $c['rw_parts'] ? 'pick' : 'need';
+            $it['rw_parts'] = $c['rw_parts'];
+        }
+    }
+    $sl_items[] = $it;
+}
+$rw_opts = array();
+foreach ($rw_choices as $m) { $rw_opts[] = array('m' => (int) $m, 'label' => 'ประกัน ' . mn_rw_months_label($m)); }
+$sl_cfg = array('items' => $sl_items, 'carriers' => array_values($mn_status_logistics_list), 'rw' => $rw_opts, 'rwDefault' => (int) $rw_default,
+    'recorder' => $recorder, 'today' => date('Y-m-d'), 'todayTh' => date('d/m/Y'));
+
+$sections = array(
+    'repair' => array('เครื่องซ่อม', 'ส่งคืนลูกค้า', 'fa-wrench'),
+    'spare' => array('เครื่องสำรอง', 'ส่งให้ลูกค้าใช้ระหว่างซ่อม', 'fa-exchange'),
+);
+$dmy = function ($d) { $t = strtotime((string) $d); return $t ? date('d/m/Y', $t) : (string) $d; };
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<?php require_once __DIR__ . '/includes/mn_favicon.php'; ?>
 <link rel="stylesheet" href="css/mn-theme.css" />
 <link rel="stylesheet" href="css/mn-layout.css" />
 <link rel="stylesheet" href="css/mn-nav.css?v=<?php echo filemtime(__DIR__ . '/css/mn-nav.css'); ?>" />
@@ -131,10 +184,11 @@ $recorder = (string) $mn_logistic_recorder_value;
 $mnModalAssetPrefix = '';
 require_once __DIR__ . '/includes/mn_modal_assets.php';
 ?>
-<title>รอส่งพัสดุ</title>
+<title><?php echo $view === 'history' ? 'ประวัติการส่งพัสดุ' : 'รอส่งพัสดุ'; ?></title>
 <script type="text/javascript" src="js/jquery-3.5.1.min.js"></script>
 <script type="text/javascript" src="js/mn-transac-address.js"></script>
 <script type="text/javascript" src="js/mn-repair-warranty.js?v=<?php echo filemtime(__DIR__ . '/js/mn-repair-warranty.js'); ?>"></script>
+<script type="text/javascript">window.MN_SL = <?php echo json_encode($sl_cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;</script>
 <script type="text/javascript" src="js/status_logistic-page.js?v=<?php echo filemtime(__DIR__ . '/js/status_logistic-page.js'); ?>" defer></script>
 </head>
 <body class="mn-addjob-page mn-status-logistic-page">
@@ -148,91 +202,93 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
     </div>
   </div>
   <div class="content mn-workspace">
-    <div class="mn-sl" id="mn_sl" data-recorder="<?php echo $h($recorder); ?>">
+    <div class="mn-sl" id="mn_sl">
+<?php if ($view === 'queue') { ?>
       <div class="mn-sl-top">
-        <div class="mn-sl-tabs" role="tablist">
-          <button type="button" class="mn-sl-tab is-on" data-sl-tab="all">ทั้งหมด <b><?php echo count($cards); ?></b></button>
-          <button type="button" class="mn-sl-tab" data-sl-tab="spare"><span class="mn-sl-dot is-spare"></span>สำรอง <b><?php echo $n_spare; ?></b></button>
-          <button type="button" class="mn-sl-tab" data-sl-tab="repair"><span class="mn-sl-dot is-repair"></span>ซ่อมคืน <b><?php echo $n_repair; ?></b></button>
-        </div>
-        <input type="search" class="mn-sl-search" id="mn_sl_q" placeholder="ค้นลูกค้า เลขงาน S/N" autocomplete="off" />
-        <a class="mn-sl-ic" href="print_label_best?arrData=<?php echo rawurlencode($strLabel); ?>" target="_blank" title="ส่งออกข้อมูลเพื่อนำเข้าฟอร์มขนส่ง Best (Excel)"><i class="fa fa-file-excel-o" aria-hidden="true"></i></a>
+        <h1 class="mn-sl-h1"><i class="fa fa-truck" aria-hidden="true"></i> รอส่งพัสดุ <span><?php echo count($cards); ?></span></h1>
+        <input type="search" class="mn-sl-search" id="mn_sl_q" placeholder="ค้นบริษัท รุ่น S/N เลขงาน" autocomplete="off" />
+        <a class="mn-sl-histbtn" href="status_logistic?view=history"><i class="fa fa-history" aria-hidden="true"></i> ประวัติการส่ง</a>
       </div>
 
-      <?php if (!$cards) { ?>
-      <p class="mn-sl-empty"><i class="fa fa-check-circle" aria-hidden="true"></i> ไม่มีพัสดุรอส่ง</p>
-      <?php } ?>
-      <p class="mn-sl-empty" id="mn_sl_none" hidden>ไม่พบรายการที่ค้น</p>
-
-      <?php foreach ($cards as $k => $c) {
-          $ts = $c['ts'];
-          $is_spare = $c['kind'] === 'spare';
-          $search = mb_strtolower(implode(' ', array($ts['customer'], $ts['security'], $ts['mtn'], $c['product'], $c['sn'], $ts['contact'])), 'UTF-8');
-          ?>
-      <section class="mn-sl-card" data-kind="<?php echo $c['kind']; ?>" data-id="<?php echo (int) $c['id']; ?>" data-q="<?php echo $h($search); ?>"
-        <?php if ($is_spare) { ?>data-trp="<?php echo (int) $c['trp_id']; ?>" data-ts="<?php echo (int) $c['tsp_ts_id']; ?>" data-product="<?php echo $h($c['product']); ?>" data-sn="<?php echo $h($c['sn']); ?>"<?php } ?>>
-        <div class="mn-sl-card__head">
-          <div class="mn-sl-card__info">
-            <div class="mn-sl-card__title">
-              <span class="mn-sl-dot <?php echo $is_spare ? 'is-spare' : 'is-repair'; ?>"></span>
-              <a href="detail_job?ts_id=<?php echo (int) $ts['ts_id']; ?>" target="_blank" rel="noopener"><b><?php echo $h($ts['customer'] !== '' ? $ts['customer'] : 'ไม่ระบุลูกค้า'); ?></b></a>
-              <span class="mn-sl-mu"><?php echo $is_spare ? 'สำรอง' : 'ซ่อมคืน'; ?><?php echo $ts['mtn'] !== '' ? ' | ' . $h($ts['mtn']) : ''; ?></span>
-              <?php echo $is_spare ? $c['badge'] : ''; ?>
-              <?php if (!$is_spare && $c['firm'] !== '') { ?><span class="mn-sl-ap <?php echo $c['firm'] === 'อนุมัติซ่อม' ? 'is-yes' : 'is-no'; ?>"><?php echo $h($c['firm']); ?></span><?php } ?>
-            </div>
-            <div class="mn-sl-line"><?php echo $h($c['product']); ?> <b class="mn-sl-sn"><?php echo $h($c['sn'] !== '' ? $c['sn'] : '-'); ?></b><?php if ($ts['security'] !== '') { ?> <span class="mn-sl-mu">| <?php echo $h($ts['security']); ?></span><?php } ?></div>
-            <div class="mn-sl-line mn-sl-one" title="<?php echo $h($ts['address']); ?>"><?php echo $h($ts['address'] !== '' ? $ts['address'] : $ts['contact']); ?></div>
-            <?php if (!$is_spare && $c['firm_sum'] !== '') { ?>
-            <div class="mn-sl-firm <?php echo $c['firm'] === 'อนุมัติซ่อม' ? 'is-yes' : 'is-no'; ?>" title="<?php echo $h($c['firm_sum']); ?>"><i class="fa <?php echo $c['firm'] === 'อนุมัติซ่อม' ? 'fa-wrench' : 'fa-comment-o'; ?>" aria-hidden="true"></i> <?php echo $h($c['firm_sum']); ?></div>
+      <div class="mn-sl-cols">
+        <?php foreach ($sections as $kind => $sec) {
+            $list = array();
+            foreach ($sl_items as $i => $it) { if ($it['kind'] === $kind) { $list[$i] = $it; } }
+            ?>
+        <section class="mn-sl-box is-<?php echo $kind; ?>" data-box="<?php echo $kind; ?>">
+          <header class="mn-sl-box__head">
+            <span class="mn-sl-box__ic"><i class="fa <?php echo $sec[2]; ?>" aria-hidden="true"></i></span>
+            <span class="mn-sl-box__t"><b><?php echo $h($sec[0]); ?></b><small><?php echo $h($sec[1]); ?></small></span>
+            <span class="mn-sl-box__n" data-count><?php echo count($list); ?></span>
+          </header>
+          <div class="mn-sl-row is-head" aria-hidden="true"><span>บริษัท</span><span>รุ่นสินค้า</span><span>หมายเลขสินค้า</span></div>
+          <ul class="mn-sl-list">
+            <?php foreach ($list as $i => $it) {
+                $q = mb_strtolower(implode(' ', array($it['customer'], $it['security'], $it['mtn'], $it['product'], $it['sn'], $it['rname'])), 'UTF-8');
+                ?>
+            <li>
+              <button type="button" class="mn-sl-row" data-sl-open="<?php echo (int) $i; ?>" data-q="<?php echo $h($q); ?>">
+                <span class="mn-sl-co"><b><?php echo $h($it['customer']); ?></b><small><?php echo $h($it['mtn']); ?><?php
+                    if ($kind === 'repair' && $it['firm'] !== '') { echo ' <em class="' . ($it['firm'] === 'อนุมัติซ่อม' ? 'is-yes' : 'is-no') . '">' . $h($it['firm'] === 'อนุมัติซ่อม' ? 'อนุมัติซ่อม' : 'ไม่อนุมัติ') . '</em>'; }
+                    if ($kind === 'spare' && $it['badge'] !== '') { echo ' <em class="is-warn">' . $h($it['badge']) . '</em>'; }
+                    if ($it['note'] !== '') { echo ' <i class="fa fa-comment-o" title="มีหมายเหตุ"></i>'; } ?></small></span>
+                <span class="mn-sl-pd"><?php echo $h($it['product']); ?></span>
+                <span class="mn-sl-sn"><?php echo $h($it['sn'] !== '' ? $it['sn'] : '-'); ?></span>
+                <i class="fa fa-angle-right mn-sl-go" aria-hidden="true"></i>
+              </button>
+            </li>
             <?php } ?>
-            <?php if ($c['note'] !== '') { ?><div class="mn-sl-note" hidden><i class="fa fa-comment-o" aria-hidden="true"></i> <?php echo $h($c['note']); ?></div><?php } ?>
-            <?php if ($is_spare) { ?>
-            <div class="mn-sl-swap" hidden>
-              <select class="mn-sl-in" data-sl-swap>
-                <option value="<?php echo $h($c['sn']); ?>"><?php echo $h($c['sn']); ?> (เดิม)</option>
-                <?php foreach ($c['spare_opts'] as $opt) { ?><option value="<?php echo $h($opt['sn']); ?>"><?php echo $h($opt['sn']); ?></option><?php } ?>
-              </select>
-              <button type="button" class="mn-sl-btn is-sm" data-sl-act="swap-save">เปลี่ยน</button>
-              <button type="button" class="mn-sl-btn is-sm is-ghost" data-sl-act="swap-cancel">ยกเลิก</button>
-            </div>
-            <?php } ?>
-          </div>
-          <div class="mn-sl-icons">
-            <?php if ($c['note'] !== '') { ?><button type="button" class="mn-sl-ic has-dot" data-sl-act="note" title="หมายเหตุ: <?php echo $h($c['note']); ?>"><i class="fa fa-comment-o" aria-hidden="true"></i></button><?php } ?>
-            <a class="mn-sl-ic" href="print_label_logistic?<?php echo $c['ts']['print_q']; ?>" target="_blank" title="พิมพ์ใบปะหน้า"><i class="fa fa-print" aria-hidden="true"></i></a>
-            <button type="button" class="mn-sl-ic" data-sl-act="addr" data-ts-id="<?php echo (int) $ts['ts_id']; ?>" data-addr="<?php echo $h($ts['address_raw']); ?>" title="แก้ที่อยู่ส่ง"><i class="fa fa-map-marker" aria-hidden="true"></i></button>
-            <?php if ($is_spare) { ?><button type="button" class="mn-sl-ic" data-sl-act="swap" title="เปลี่ยนเครื่องสำรองที่จะส่ง"><i class="fa fa-exchange" aria-hidden="true"></i></button><?php } ?>
-          </div>
+          </ul>
+          <p class="mn-sl-empty"<?php echo $list ? ' hidden' : ''; ?> data-empty><i class="fa fa-check-circle" aria-hidden="true"></i> <?php echo $list ? 'ไม่พบรายการที่ค้น' : 'ไม่มี' . $h($sec[0]) . 'รอส่ง'; ?></p>
+        </section>
+        <?php } ?>
+      </div>
+<?php } else { ?>
+      <div class="mn-sl-top">
+        <a class="mn-sl-back" href="status_logistic"><i class="fa fa-angle-left" aria-hidden="true"></i> รอส่งพัสดุ</a>
+        <h1 class="mn-sl-h1"><i class="fa fa-history" aria-hidden="true"></i> ประวัติการส่งพัสดุ <span><?php echo count($history); ?></span></h1>
+      </div>
+      <form class="mn-sl-range" method="get" action="status_logistic">
+        <input type="hidden" name="view" value="history" />
+        <label>ตั้งแต่ <input type="date" name="from" value="<?php echo $h($hist_from); ?>" /></label>
+        <label>ถึง <input type="date" name="to" value="<?php echo $h($hist_to); ?>" /></label>
+        <button type="submit" class="mn-sl-btn">ดู</button>
+        <span class="mn-sl-quick">
+          <?php
+          $quick = array(
+              'เดือนนี้' => array(date('Y-m-01'), date('Y-m-t')),
+              'เดือนก่อน' => array(date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('last day of last month'))),
+              '7 วันล่าสุด' => array(date('Y-m-d', strtotime('-6 days')), date('Y-m-d')),
+              '3 เดือน' => array(date('Y-m-01', strtotime('first day of -2 months')), date('Y-m-t')),
+          );
+          foreach ($quick as $ql => $qr) { ?>
+          <a class="<?php echo $qr[0] === $hist_from && $qr[1] === $hist_to ? 'is-on' : ''; ?>" href="status_logistic?view=history&amp;from=<?php echo $qr[0]; ?>&amp;to=<?php echo $qr[1]; ?>"><?php echo $h($ql); ?></a>
+          <?php } ?>
+        </span>
+        <input type="search" class="mn-sl-search" id="mn_sl_hq" placeholder="ค้นในรายการนี้" autocomplete="off" />
+      </form>
+      <section class="mn-sl-box mn-sl-hist">
+        <?php if (!$history) { ?>
+        <p class="mn-sl-empty"><i class="fa fa-inbox" aria-hidden="true"></i> ไม่มีการส่งพัสดุช่วง <?php echo $h($dmy($hist_from)); ?> ถึง <?php echo $h($dmy($hist_to)); ?></p>
+        <?php } else { ?>
+        <div class="mn-sl-hrow is-head"><span>วันที่ส่ง</span><span>ประเภท</span><span>บริษัท</span><span>รุ่นสินค้า / หมายเลขสินค้า</span><span>ขนส่ง / เลขพัสดุ</span><span>ผู้บันทึก</span></div>
+        <?php foreach ($history as $r) {
+            $q = mb_strtolower(implode(' ', array($r['customer'], $r['mtn'], $r['product'], $r['sn'], $r['logistics'], $r['tracking'], $r['sendby'])), 'UTF-8');
+            $url = isset($track_urls[$r['logistics']]) ? (string) $track_urls[$r['logistics']] : '';
+            ?>
+        <div class="mn-sl-hrow" data-q="<?php echo $h($q); ?>">
+          <span><?php echo $h($dmy($r['date'])); ?></span>
+          <span><em class="mn-sl-kind is-<?php echo $r['kind']; ?>"><?php echo $r['kind'] === 'spare' ? 'สำรอง' : 'ซ่อมคืน'; ?></em></span>
+          <span class="mn-sl-co"><a href="detail_job?ts_id=<?php echo (int) $r['ts_id']; ?>" target="_blank" rel="noopener"><b><?php echo $h($r['customer'] !== '' ? $r['customer'] : '-'); ?></b></a><small><?php echo $h($r['mtn']); ?></small></span>
+          <span class="mn-sl-co"><span><?php echo $h($r['product']); ?></span><small class="mn-sl-mono"><?php echo $h($r['sn']); ?></small></span>
+          <span class="mn-sl-co"><span><?php echo $h($r['logistics'] !== '' ? $r['logistics'] : '-'); ?></span><?php if ($r['tracking'] !== '') { ?><button type="button" class="mn-sl-trk" data-trk="<?php echo $h($r['tracking']); ?>" data-url="<?php echo $h($url); ?>" title="คัดลอกเลขพัสดุ<?php echo $url !== '' ? ' และเปิดหน้าตรวจสถานะ' : ''; ?>"><?php echo $h($r['tracking']); ?> <i class="fa fa-<?php echo $url !== '' ? 'external-link' : 'clipboard'; ?>" aria-hidden="true"></i></button><?php } ?></span>
+          <span><?php echo $h($r['sendby']); ?></span>
         </div>
-
-        <div class="mn-sl-send">
-          <?php if (!$is_spare && ($c['rw_need'] || $c['rw_cur'])) {
-              $cur = $c['rw_cur'];
-              if ($cur) { ?>
-          <button type="button" class="mn-sl-rw is-done<?php echo $cur['rw_months'] < 1 ? ' is-none' : ''; ?>" data-rw-open="<?php echo (int) $c['id']; ?>" title="<?php echo $h(mn_rw_summary($cur)); ?> | กดเพื่อแก้"><i class="fa fa-shield" aria-hidden="true"></i> <?php echo $h($cur['rw_months'] > 0 ? 'ประกัน ' . mn_rw_months_label($cur['rw_months']) : 'ไม่ให้ประกัน'); ?></button>
-          <?php } elseif ($c['rw_parts']) { ?>
-          <label class="mn-sl-rw" title="ประกันงานซ่อม เฉพาะ: <?php echo $h(implode(', ', $c['rw_parts'])); ?>">
-            <i class="fa fa-shield" aria-hidden="true"></i>
-            <select data-sl-rw data-parts="<?php echo $h(json_encode($c['rw_parts'], JSON_UNESCAPED_UNICODE)); ?>">
-              <?php foreach ($rw_choices as $m) { ?><option value="<?php echo (int) $m; ?>"<?php echo (int) $m === (int) $rw_default ? ' selected' : ''; ?>>ประกัน <?php echo $h(mn_rw_months_label($m)); ?></option><?php } ?>
-              <option value="0">ไม่ให้ประกัน</option>
-            </select>
-          </label>
-          <input type="text" class="mn-sl-in mn-sl-rw-why" data-sl-rw-why placeholder="เหตุผลที่ไม่ให้ประกัน" hidden />
-          <?php } else { ?>
-          <button type="button" class="mn-sl-rw is-need" data-rw-open="<?php echo (int) $c['id']; ?>" title="ไม่พบรายการอะไหล่ที่เปลี่ยน กดเพื่อบันทึกประกันเอง"><i class="fa fa-shield" aria-hidden="true"></i> บันทึกประกัน</button>
-          <?php } } ?>
-          <select class="mn-sl-in mn-sl-carrier" data-sl-carrier aria-label="ขนส่ง">
-            <option value="">ขนส่ง</option>
-            <?php foreach ($mn_status_logistics_list as $lg) { ?><option value="<?php echo $h($lg); ?>"><?php echo $h($lg); ?></option><?php } ?>
-          </select>
-          <input type="text" class="mn-sl-in mn-sl-track" data-sl-track placeholder="เลข Tracking" value="<?php echo $h($c['tracking']); ?>" autocomplete="off" />
-          <span class="mn-sl-who"><i class="fa fa-user" aria-hidden="true"></i> <?php echo $h($recorder !== '' ? $recorder : '-'); ?>
-            <input type="date" class="mn-sl-date" data-sl-date value="<?php echo date('Y-m-d'); ?>" aria-label="วันที่ส่ง" /></span>
-          <button type="button" class="mn-sl-ok" data-sl-act="send">ส่งแล้ว</button>
-        </div>
+        <?php } ?>
+        <p class="mn-sl-empty" id="mn_sl_hnone" hidden>ไม่พบรายการที่ค้น</p>
+        <?php } ?>
       </section>
-      <?php } ?>
+<?php } ?>
     </div>
   </div>
 </body>

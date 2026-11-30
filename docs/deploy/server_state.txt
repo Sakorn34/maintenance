@@ -1,9 +1,9 @@
 # สิ่งที่อยู่บน server production /maintenance ตอนนี้ (เขียนโดย tools/release_prod.php mark — ห้ามแก้มือ)
-# version=2026-11-30-p5
-# updated=2026-11-30 11:55:36
+# version=2026-11-30-p6
+# updated=2026-11-30 12:40:35
 # path | md5 (ไม่สน CRLF/LF)
 .htaccess | 51737c6683536e6bc766fd7cd5beda87
-VERSION.txt | 6476152eac1ca2d612dcb63230beb4a9
+VERSION.txt | 292179e9f308bba37427d0a1eb0d28fd
 _img/BIT-logo-252x50.png | 29e6b84204164fbd865a06a8ea36a135
 _img/bitcombine-logo.png | a9f3e97c1cdf893c1d4f64947c916459
 _img/success.gif | 670ff6b72323d06867670cdbf9bbeabd
@@ -98,7 +98,7 @@ css/mn-page-settings.css | cd7423866bf52af4d3625a2bd45e411b
 css/mn-page-staff-profiles.css | 9812ae6469b18ba6acaf1109bdfcc444
 css/mn-page-status-borrow.css | 810d0b9f56873f4912934f9506a92783
 css/mn-page-status-logistic-pickup.css | c1bc08cfad161af1a135db2188fe08ef
-css/mn-page-status-logistic.css | a46ff310588fcb0658360f493e7b3680
+css/mn-page-status-logistic.css | f8d4ff98994ba24d16df58819f412393
 css/mn-page-status-offer-price.css | 1e7eb9da441deb3fa2de09c9d139a007
 css/mn-page-status-onsite.css | bf85f4152d4b96fd4fa9851f7fb9f6da
 css/mn-page-status-rate.css | 9445801b4a96f85b49161d8d70e6d8f9
@@ -207,7 +207,7 @@ includes/settings_lock_helpers.php | efd9c4b9e14c64e8111a55fd8a3ffa35
 includes/spare_flow_helpers.php | 90c0011239a4daa59924d9b363461924
 includes/staff_profile_helpers.php | 7a04e1ce8a710b430e5a4cd2641865d2
 includes/status_borrow_helpers.php | 49511c9836da45a43d12a92d9e32bfc0
-includes/status_logistic_helpers.php | 7fbcfd575fb6fe4dbe501d3d14a7c91b
+includes/status_logistic_helpers.php | 76e126eb66b20cf161c17b7c18a32d68
 includes/status_logistic_pickup_helpers.php | 426ea23ccf523bba779a4e9841d963f4
 includes/status_offer_price_helpers.php | 87c1604e58502d9f9c9067c021ee920a
 includes/status_onsite_helpers.php | 956559d273b090dbe0ed49822465d716
@@ -270,7 +270,7 @@ js/repair_dashboard-page.js | e63bb3188ec645cba50dd07f72eee330
 js/settings-page.js | 7e967d19605c43bc5241de039d7a3c31
 js/staff_profiles-page.js | f7ba45f86e569768e9f7d98c0247c6a1
 js/status_borrow-page.js | 21c890a5c6ee682f09553c5f1f8968df
-js/status_logistic-page.js | 43a996d6a46df03c6b4fab1ea7f25337
+js/status_logistic-page.js | 203e27e5b660dda2e6593c888a0905d6
 js/status_logistic_pickup-page.js | 0b6eff7fc42ac2f453d060e1e47f76c1
 js/status_offer_price-page.js | 53132920cf8d5dca7fec6ce7ff6aa9a0
 js/status_onsite-page.js | c13902edf7af5646b4e4c656205d51fb
@@ -312,7 +312,7 @@ settings.php | 7156f73ab5af9962a73708e89523ef49
 spare_action.php | 3f62c7f70d330f4e8ac8466295ce1b57
 staff_profiles.php | d3cfda7b0ed4e3290db833f21d1ba1ae
 status_borrow.php | ddbac94a1f59982a7b293a64dd187309
-status_logistic.php | 4e483f5f4958a5d48eaa0f6ca238249a
+status_logistic.php | 9cb75babea25c71713ae75d0c051e9a4
 status_logistic_pickup.php | 99989e7a49ea6041e11a2c32d6e100a4
 status_offer_price.php | b2fdbe331c7426a6948881c6b46f96ae
 status_onsite.php | c0a92b755ad8cf1f4ff1607ceb506ddf

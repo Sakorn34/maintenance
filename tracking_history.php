@@ -27,12 +27,20 @@ if ($row_ts === null) {
     exit('ไม่พบข้อมูลใบงาน');
 }
 
-$detail = maintenance_wait_hardware_contact_html($row_ts);
-if ($th_status_job_raw === 'ติดตามเครื่องสำรอง') {
-    $detail .= '<b>' . maintenance_status_logistic_h('เครื่องสำรอง -- ' . $trp_product_label) . '</b>';
-} else {
-    $detail .= '<b>' . maintenance_status_logistic_h('เครื่องซ่อม -- ' . $trp_product_label) . '</b>';
+$th_product = $trp_product_label;
+$th_sn = '';
+if ($trp_id > 0) {
+    $row_trp = maintenance_flow_fetch_repair_with_transac($connect, $trp_id);
+    if ($row_trp !== null) {
+        $th_product = trim(maintenance_flow_db_text_to_utf8(isset($row_trp['trp_product']) ? $row_trp['trp_product'] : ''));
+        $th_sn = trim(maintenance_flow_db_text_to_utf8(isset($row_trp['trp_sn']) ? $row_trp['trp_sn'] : ''));
+        if ($th_sn === '-') {
+            $th_sn = '';
+        }
+    }
 }
+$detail = maintenance_wait_hardware_popup_contact_grid_html($row_ts, $th_product, $th_sn);
+$mn_wh_sheet_embed = maintenance_flow_get_int($_GET, 'embed', 0) === 1;
 
 maintenance_db_odbc_close($connect);
 
@@ -57,13 +65,13 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
 <title>ประวัติการติดตาม</title>
 <script type="text/javascript" src="js/jquery-1.3.2.min.js"></script>
 <script type="text/javascript" src="js/jquery-ui-1.7.2.custom.min.js"></script>
-<script type="text/javascript" src="js/jquery.maskedinput-1.2.1.js"></script>
 <script type="text/javascript" src="js/jquery-3.5.1.min.js"></script>
+<script type="text/javascript" src="js/jquery.maskedinput-1.2.1.js"></script>
 <script type="text/javascript" src="js/jquery-add_object.min.js"></script>
 <script type="text/javascript" src="js/mn-maintenance-flow-modals.js"></script>
 <script type="text/javascript" src="js/tracking_history-page.js"></script>
 </head>
-<body class="mn-addjob-page mn-wait-hardware-flow-page mn-tracking-history-page">
+<body class="mn-addjob-page mn-wait-hardware-flow-page mn-tracking-history-page<?php echo $mn_wh_sheet_embed ? ' mn-wh-sheet-embed' : ''; ?>">
   <div class="content mn-workspace">
     <div class="mn-form-centered mn-wait-hardware-flow-inner">
       <section class="mn-flow-popup-card mn-tracking-history-card" aria-labelledby="mn-tracking-history-title">
@@ -95,9 +103,9 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
               <h3 class="mn-tracking-history-entry__title">ครั้งที่ <?php echo (int) $idx++; ?></h3>
               <dl class="mn-tracking-history-entry__dl">
                 <dt class="mn-tracking-history-entry__term">วันที่ติดตาม</dt>
-                <dd class="mn-tracking-history-entry__def"><?php echo maintenance_status_logistic_h(isset($result_th['th_date_tracking']) ? (string) $result_th['th_date_tracking'] : ''); ?></dd>
+                <dd class="mn-tracking-history-entry__def"><?php echo maintenance_status_logistic_h(maintenance_flow_format_date_th(isset($result_th['th_date_tracking']) ? $result_th['th_date_tracking'] : '')); ?></dd>
                 <dt class="mn-tracking-history-entry__term">Next due</dt>
-                <dd class="mn-tracking-history-entry__def"><?php echo maintenance_status_logistic_h(isset($result_th['th_date_nextdue']) ? (string) $result_th['th_date_nextdue'] : ''); ?></dd>
+                <dd class="mn-tracking-history-entry__def"><?php echo maintenance_status_logistic_h(maintenance_flow_format_date_th(isset($result_th['th_date_nextdue']) ? $result_th['th_date_nextdue'] : '')); ?></dd>
                 <dt class="mn-tracking-history-entry__term">สถานะ</dt>
                 <dd class="mn-tracking-history-entry__def"><?php echo maintenance_status_logistic_h(isset($result_th['th_status_job']) ? (string) $result_th['th_status_job'] : ''); ?></dd>
                 <dt class="mn-tracking-history-entry__term">หมายเหตุ</dt>
@@ -119,13 +127,13 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
             <div class="mn-flow-popup-split">
               <label class="mn-flow-popup-label" for="th_date_tracking">วันที่ติดตาม (Track date)</label>
               <div class="mn-flow-popup-control">
-                <input type="date" class="mn-flow-popup-input mn-flow-popup-input--date" name="th_date_tracking" id="th_date_tracking" value="<?php echo maintenance_status_logistic_h(date('Y-m-d')); ?>" />
+                <input type="text" class="mn-flow-popup-input mn-flow-popup-input--date" name="th_date_tracking" id="th_date_tracking" value="<?php echo maintenance_status_logistic_h(maintenance_flow_format_date_th(date('Y-m-d'))); ?>" placeholder="วว/ดด/ปปปป" inputmode="numeric" autocomplete="off" maxlength="10" />
               </div>
             </div>
             <div class="mn-flow-popup-split">
               <label class="mn-flow-popup-label" for="th_date_nextdue">ครั้งถัดไป (Next due)</label>
               <div class="mn-flow-popup-control">
-                <input type="date" class="mn-flow-popup-input mn-flow-popup-input--date" name="th_date_nextdue" id="th_date_nextdue" value="" />
+                <input type="text" class="mn-flow-popup-input mn-flow-popup-input--date" name="th_date_nextdue" id="th_date_nextdue" value="<?php echo maintenance_status_logistic_h(maintenance_flow_format_date_th(date('Y-m-d', strtotime('+7 days')))); ?>" placeholder="วว/ดด/ปปปป" inputmode="numeric" autocomplete="off" maxlength="10" />
               </div>
             </div>
           </div>

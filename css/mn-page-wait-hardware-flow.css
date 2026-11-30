@@ -13,6 +13,50 @@
   padding: 1rem 1rem 2.5rem;
 }
 
+.mn-addjob-page.mn-wh-sheet-embed .header {
+  display: none !important;
+}
+.mn-addjob-page.mn-wh-sheet-embed .content {
+  padding: 0.35rem 0.5rem 0.75rem !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+.mn-addjob-page.mn-rh-page.mn-wh-sheet-embed .mn-rh {
+  max-width: none;
+  margin: 0;
+  gap: 8px;
+}
+.mn-addjob-page.mn-rh-page.mn-wh-sheet-embed .mn-rh-cols {
+  gap: 8px;
+}
+.mn-addjob-page.mn-wh-sheet-embed .mn-wait-hardware-flow-inner {
+  max-width: none;
+  margin: 0;
+}
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-card {
+  max-width: none;
+  margin: 0;
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+}
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-card__header {
+  padding: 0.7rem 1rem;
+}
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-block-row {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-card__body--layout-d .mn-flow-popup-block-row--job {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-input,
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-select,
+.mn-addjob-page.mn-wh-sheet-embed .mn-flow-popup-textarea {
+  max-width: 100%;
+}
+
 /* ─ popup flow: pickup + tracking — card ร่วม `.mn-flow-popup-card` ─ */
 .mn-pickup-wait-hardware-page .mn-flow-popup-card,
 .mn-tracking-history-page .mn-flow-popup-card {
@@ -33,6 +77,10 @@
   padding: 0.85rem 1.25rem;
 }
 
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__header {
+  background: linear-gradient(90deg, #e0f2fe, var(--mn-surface, #fff));
+}
+
 .mn-pickup-wait-hardware-page .mn-flow-popup-card__title,
 .mn-tracking-history-page .mn-flow-popup-card__title {
   margin: 0;
@@ -49,8 +97,9 @@
 
 .mn-pickup-wait-hardware-page .mn-flow-popup-block-row,
 .mn-tracking-history-page .mn-flow-popup-block-row {
-  padding: 0.75rem 1.25rem;
+  padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--mn-border);
+  background: #fbfdff;
 }
 
 .mn-pickup-wait-hardware-page .mn-flow-popup-contact-full,
@@ -58,6 +107,126 @@
   font-size: 0.95rem;
   line-height: 1.55;
   color: var(--mn-text);
+  width: 100%;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary,
+.mn-tracking-history-page .mn-flow-contact-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__head,
+.mn-tracking-history-page .mn-flow-contact-summary__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--mn-border, #e2e8f0);
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__eu .mn-company-enduser,
+.mn-tracking-history-page .mn-flow-contact-summary__eu .mn-company-enduser {
+  font-weight: 600;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  color: var(--mn-text, #0f172a);
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__sec .mn-company-security,
+.mn-tracking-history-page .mn-flow-contact-summary__sec .mn-company-security {
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__cols,
+.mn-tracking-history-page .mn-flow-contact-summary__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  align-items: start;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__col,
+.mn-tracking-history-page .mn-flow-contact-summary__col {
+  min-width: 0;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__col.is-product,
+.mn-tracking-history-page .mn-flow-contact-summary__col.is-product {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__lbl,
+.mn-tracking-history-page .mn-flow-contact-summary__lbl {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--mn-text-muted, #64748b);
+  margin-bottom: 0.35rem;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__val,
+.mn-tracking-history-page .mn-flow-contact-summary__val {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--mn-text, #0f172a);
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__name,
+.mn-tracking-history-page .mn-flow-contact-summary__name {
+  font-weight: 600;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__tel,
+.mn-tracking-history-page .mn-flow-contact-summary__tel {
+  font-size: 0.88rem;
+  color: var(--mn-text-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-prod-box,
+.mn-tracking-history-page .mn-flow-prod-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 10px;
+  border: 1px solid #dbe5ee;
+  border-radius: 8px;
+  background: #f8fafc;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-prod-box__model,
+.mn-tracking-history-page .mn-flow-prod-box__model,
+.mn-pickup-wait-hardware-page .mn-flow-prod-box__sn,
+.mn-tracking-history-page .mn-flow-prod-box__sn {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+.mn-pickup-wait-hardware-page .mn-flow-contact-summary__muted,
+.mn-tracking-history-page .mn-flow-contact-summary__muted {
+  color: var(--mn-text-muted, #64748b);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 560px) {
+  .mn-pickup-wait-hardware-page .mn-flow-contact-summary__cols,
+  .mn-tracking-history-page .mn-flow-contact-summary__cols {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
 }
 
 .mn-tracking-history-page .mn-tracking-history-hiddens {
@@ -167,12 +336,95 @@
   font-size: 1rem;
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-log,
 .mn-tracking-history-page .mn-tracking-history-log {
   padding: 0.75rem 1.25rem 1rem;
   border-bottom: 1px solid var(--mn-border);
   background: var(--mn-surface-2);
 }
 
+/* ─ แบบ D: แถบสีซ้าย 3 ช่วง (pickup_wait_hardware) ─ */
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-flow-section {
+  margin: 0;
+  padding: 0 0 0.35rem;
+  border-left: 4px solid #0ea5e9;
+  background: var(--mn-surface, #fff);
+  border-bottom: 1px solid var(--mn-border);
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-flow-section.is-history {
+  border-left-color: #f59e0b;
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-flow-section.is-form {
+  border-left-color: #0369a1;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.mn-pickup-wait-hardware-page .mn-flow-section.is-form.mn-flow-section {
+  display: block;
+}
+.mn-pickup-wait-hardware-page .mn-flow-section__tag {
+  display: inline-block;
+  margin: 0.7rem 1.25rem 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.mn-pickup-wait-hardware-page .mn-flow-section.is-history .mn-flow-section__tag {
+  color: #b45309;
+  background: #fffbeb;
+}
+.mn-pickup-wait-hardware-page .mn-flow-section.is-job .mn-flow-section__tag {
+  color: #0284c7;
+  background: #e0f2fe;
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-flow-popup-block-row--job {
+  border-bottom: none;
+  background: #f0f9ff;
+  margin: 0 0 0.5rem;
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-tracking-history-log {
+  margin: 0 1.25rem 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--mn-border);
+  border-radius: 8px;
+  border-bottom: 1px solid var(--mn-border);
+  background: var(--mn-surface);
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-tracking-history-log__empty {
+  margin: 0.25rem 1.25rem 0.75rem;
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-pickup-history-note {
+  margin: 0.5rem 0 0;
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-tracking-history-entry--compact {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.mn-pickup-wait-hardware-page .mn-flow-popup-card__body--layout-d .mn-flow-section.is-form .mn-flow-popup-row:first-of-type {
+  margin-top: 0.15rem;
+}
+
+.mn-pickup-wait-hardware-page .mn-pickup-history-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  color: var(--mn-text-muted, #64748b);
+}
+
+.mn-pickup-wait-hardware-page .mn-pickup-form-subhead {
+  margin: 0;
+  padding: 0.75rem 1.25rem 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--mn-text);
+}
+
+.mn-pickup-wait-hardware-page .mn-tracking-history-log__heading,
 .mn-tracking-history-page .mn-tracking-history-log__heading {
   margin: 0 0 0.75rem;
   font-size: 1rem;
@@ -180,12 +432,14 @@
   color: var(--mn-text);
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-log__empty,
 .mn-tracking-history-page .mn-tracking-history-log__empty {
   margin: 0;
   color: var(--mn-text-muted);
   font-size: 0.9rem;
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry,
 .mn-tracking-history-page .mn-tracking-history-entry {
   margin-bottom: 1rem;
   padding: 0.65rem 0.75rem;
@@ -194,10 +448,12 @@
   background: var(--mn-surface);
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry:last-child,
 .mn-tracking-history-page .mn-tracking-history-entry:last-child {
   margin-bottom: 0;
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry__title,
 .mn-tracking-history-page .mn-tracking-history-entry__title {
   margin: 0 0 0.5rem;
   font-size: 0.95rem;
@@ -205,14 +461,17 @@
   color: var(--mn-danger-text);
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry__dl,
 .mn-tracking-history-page .mn-tracking-history-entry__dl {
   margin: 0;
   display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: 0.25rem 0.75rem;
+  grid-template-columns: minmax(8.75rem, 10.5rem) minmax(0, 1fr);
+  gap: 0.35rem 1rem;
   font-size: 0.9rem;
+  align-items: baseline;
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry__term,
 .mn-tracking-history-page .mn-tracking-history-entry__term {
   margin: 0;
   font-weight: 600;
@@ -221,6 +480,7 @@
   border-bottom: 1px dashed transparent;
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry__def,
 .mn-tracking-history-page .mn-tracking-history-entry__def {
   margin: 0;
   color: var(--mn-text);
@@ -228,6 +488,7 @@
   border-bottom: 1px dashed var(--mn-border);
 }
 
+.mn-pickup-wait-hardware-page .mn-tracking-history-entry__dl .mn-tracking-history-entry__def:last-of-type,
 .mn-tracking-history-page .mn-tracking-history-entry__dl .mn-tracking-history-entry__def:last-of-type {
   border-bottom: none;
 }

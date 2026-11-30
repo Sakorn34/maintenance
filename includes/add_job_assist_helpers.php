@@ -41,7 +41,8 @@ if (!function_exists('mn_aj_spare_like')) {
     {
         $product = trim((string) $product);
         if ($product === 'bitSupply 125' || $product === 'bitSupply 1224') { return array('sp_product_name LIKE ?', '%Adapter%'); }
-        if (in_array($product, array('bitScan Pro', 'bitScan Kit', 'bitVehicle', 'bitScan Lite', 'bitScan Online'), true)) {
+        // รุ่นในตระกูล bitScan (รวม AL / Online) และ bitVehicle ใช้สำรอง bitScan ในคลัง — สอดคล้อง status_logistic
+        if (stripos($product, 'bitScan') !== false || $product === 'bitVehicle') {
             return array('sp_product_name LIKE ?', '%bitScan%');
         }
         return array('sp_product_name = ?', $product);
@@ -185,7 +186,7 @@ if (!function_exists('mn_aj_company_info')) {
     {
         $enduser = trim((string) $enduser);
         $security = trim((string) $security);
-        $out = array('contacts' => array(), 'addresses' => array(), 'jobs' => array(), 'spares' => array());
+        $out = array('contacts' => array(), 'addresses' => array(), 'jobs' => array(), 'spares' => array(), 'last_job' => null);
         if ($enduser === '' && $security === '') { return $out; }
         $where = $enduser !== '' ? 'TRIM(t.ts_enduser_com) = ?' : 'TRIM(t.ts_security_com) = ?';
         $key = $enduser !== '' ? $enduser : $security;
@@ -195,6 +196,22 @@ if (!function_exists('mn_aj_company_info')) {
 
         $rows = mn_aj_rows($connect, 'SELECT t.ts_id, t.ts_mtn_number, t.ts_date, t.ts_enduser_com, t.ts_security_com, t.ts_report_name, t.ts_report_tel,'
             . ' t.ts_report_line, t.ts_report_email, t.ts_address FROM transac t WHERE ' . $where . ' ORDER BY t.ts_id DESC LIMIT 40', $types, $params);
+        if ($rows) {
+            $r0 = $rows[0];
+            $ln = trim((string) $r0['ts_report_name']);
+            if ($ln !== '') {
+                $addr0 = mn_aj_parse_address($r0['ts_address'], $r0['ts_enduser_com'], $r0['ts_security_com']);
+                $out['last_job'] = array(
+                    'mtn' => trim((string) $r0['ts_mtn_number']),
+                    'date' => mn_aj_dmy($r0['ts_date']),
+                    'name' => $ln,
+                    'tel' => trim((string) $r0['ts_report_tel']),
+                    'line' => trim((string) $r0['ts_report_line']),
+                    'email' => trim((string) $r0['ts_report_email']),
+                    'address' => is_array($addr0) ? $addr0 : null,
+                );
+            }
+        }
         $seenC = array();
         $seenA = array();
         foreach ($rows as $r) {

@@ -42,6 +42,13 @@
         }).join('') + '</ul>';
     }
 
+    function buyYmd() {
+      if (global.mnUpdateWaitHwParseDmy) {
+        return global.mnUpdateWaitHwParseDmy(buy.value || '') || '';
+      }
+      return buy.value || '';
+    }
+
     function load() {
       var s = sn.value.trim();
       // ลิงก์ "ทะเบียนประกันเครื่องนี้" ตาม S/N ที่กรอกอยู่
@@ -50,7 +57,7 @@
       if (!s) { box.innerHTML = ''; return; }
       var my = ++seq;
       var q = 'sn=' + encodeURIComponent(s) + '&product=' + encodeURIComponent(box.getAttribute('data-product') || '')
-        + '&buy_date=' + encodeURIComponent(buy.value || '') + '&trp_id=' + encodeURIComponent(box.getAttribute('data-trp') || '')
+        + '&buy_date=' + encodeURIComponent(buyYmd()) + '&trp_id=' + encodeURIComponent(box.getAttribute('data-trp') || '')
         + '&ref=' + encodeURIComponent(rec && rec.value ? rec.value : '');
       fetch('warranty_status?' + q, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })

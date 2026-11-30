@@ -51,6 +51,12 @@ if ($trp_date_pickup === '') {
 <title>บันทึกแล้ว</title>
 <script type="text/javascript">
 function mnPickupSaveClose() {
+  try {
+    if (window.parent && window.parent !== window && typeof window.parent.mnWhSheetOnChildSaved === 'function') {
+      window.parent.mnWhSheetOnChildSaved();
+      return;
+    }
+  } catch (e) { /* ไม่ส่งถึง parent */ }
   window.close();
 }
 </script>

@@ -13,8 +13,8 @@ require_once __DIR__ . '/includes/maintenance_flow_sql_helpers.php';
 $th_ts_id = maintenance_flow_get_int($_GET, 'th_ts_id', 0);
 $th_trp_id = maintenance_flow_get_int($_GET, 'th_trp_id', 0);
 $th_tsp_id = maintenance_flow_get_int($_GET, 'th_tsp_id', 0);
-$th_date_tracking = isset($_GET['th_date_tracking']) ? (string) $_GET['th_date_tracking'] : '';
-$th_date_nextdue = isset($_GET['th_date_nextdue']) ? (string) $_GET['th_date_nextdue'] : '';
+$th_date_tracking = maintenance_flow_parse_date_to_ymd(isset($_GET['th_date_tracking']) ? (string) $_GET['th_date_tracking'] : '');
+$th_date_nextdue = maintenance_flow_parse_date_to_ymd(isset($_GET['th_date_nextdue']) ? (string) $_GET['th_date_nextdue'] : '');
 $th_status_job = isset($_GET['th_status_job']) ? (string) $_GET['th_status_job'] : '';
 $th_detail = isset($_GET['th_detail']) ? (string) $_GET['th_detail'] : '';
 $th_user = isset($_GET['th_user']) ? (string) $_GET['th_user'] : '';
@@ -23,6 +23,11 @@ if ($th_ts_id < 1 || $th_trp_id < 1) {
     maintenance_db_odbc_close($connect);
     echo '<script>window.close();</script>';
     exit;
+}
+
+if ($th_date_tracking === '' || $th_date_nextdue === '') {
+    maintenance_db_odbc_close($connect);
+    exit('รูปแบบวันที่ไม่ถูกต้อง — ใช้ วว/ดด/ปปปป');
 }
 
 $sql = 'INSERT INTO tracking_history (th_ts_id, th_trp_id, th_tsp_id, th_date_tracking, th_date_nextdue, th_status_job, th_detail, th_user) VALUES (?,?,?,?,?,?,?,?)';
@@ -54,6 +59,12 @@ maintenance_db_odbc_close($connect);
 <title>บันทึกแล้ว</title>
 <script type="text/javascript">
 function mnTrackingSaveClose() {
+  try {
+    if (window.parent && window.parent !== window && typeof window.parent.mnWhSheetOnChildSaved === 'function') {
+      window.parent.mnWhSheetOnChildSaved();
+      return;
+    }
+  } catch (e) { /* ไม่ส่งถึง parent */ }
   window.close();
 }
 </script>

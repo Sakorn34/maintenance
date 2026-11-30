@@ -13,8 +13,11 @@
   }
 
   function dmy(ymd) {
+    if (global.mnUpdateWaitHwFormatDmy) {
+      return global.mnUpdateWaitHwFormatDmy(ymd) || ymd;
+    }
     var p = String(ymd || '').split('-');
-    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ymd;
+    return p.length === 3 ? parseInt(p[2], 10) + '/' + parseInt(p[1], 10) + '/' + p[0] : ymd;
   }
 
   function init() {
@@ -25,9 +28,17 @@
     var lastSn = null;
     var seq = 0;
 
+    function inputYmd() {
+      if (global.mnUpdateWaitHwParseDmy) {
+        return global.mnUpdateWaitHwParseDmy(input.value) || '';
+      }
+      return input.value;
+    }
+
     function mark() {
+      var cur = inputYmd();
       box.querySelectorAll('[data-date]').forEach(function (b) {
-        var on = b.getAttribute('data-date') === input.value;
+        var on = b.getAttribute('data-date') === cur;
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
@@ -98,7 +109,7 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-date]');
       if (!b) { return; }
-      input.value = b.getAttribute('data-date');
+      input.value = dmy(b.getAttribute('data-date'));
       mark();
       // แจ้งเหมือนผู้ใช้เลือกวันที่เอง: คำนวณอายุเครื่อง (onchange เดิม) + สถานะประกัน (js/warranty-timeline.js)
       input.dispatchEvent(new Event('change', { bubbles: true }));

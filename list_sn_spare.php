@@ -33,7 +33,7 @@ require_once __DIR__ . '/includes/mysql_odbc_compat.php';
 	?>
 
 	<?php if (isset($search)) { ?>
-		<option value="">Select SN</option> 
+		<option value="">เลือก S/N</option>
 		<?php
 		// เงื่อนไขรุ่นของเครื่องสำรอง (prepared) — includes/add_job_assist_helpers.php
 		require_once __DIR__ . '/includes/add_job_assist_helpers.php';
@@ -47,7 +47,7 @@ require_once __DIR__ . '/includes/mysql_odbc_compat.php';
 	<?php } else { ?>
 			<option value="">Not Found</option>
 	<?php } ?>
-			<option value="Waiting for spare">Waiting for spare</option>
+			<option value="Waiting for spare">รอเครื่องสำรอง</option>
 </body>
 
 </html>

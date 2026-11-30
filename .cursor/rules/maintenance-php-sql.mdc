@@ -81,7 +81,7 @@ alwaysApply: true
 | `login` | *(ไม่มีแถบ `title-h`)* | `mn-login-page` | `mn-page-login.css` *(ไม่โหลด `mn-page-addjob.css` / `mn-nav.css` — หน้าเดี่ยวไม่มีเมนู)* |
 | `logout` | *(ไม่มี `title-h` — redirect)* | *(ไม่มี class ที่สอง)* | *(ไม่มี)* |
 | `repair_dashboard` | `repair_dashboard` | `mn-repair-dashboard-page` | `mn-page-repair-dashboard.css` |
-| `status_logistic` | `status_logistic` | `mn-status-logistic-page` | `mn-page-status-logistic.css` + `mn-repair-warranty.css` *(แบบ A1 การ์ดโล่ง กรอกขนส่ง/Tracking ได้ทันที ประกันงานซ่อมเลือกในการ์ด บันทึกผ่าน `repair_warranty` ก่อน `update_logistic_repair` — `js/status_logistic-page.js`; หน้าต่างประกันงานซ่อม `js/mn-repair-warranty.js` ↔ `repair_warranty` JSON, `includes/repair_warranty_helpers.php` ตาราง `cl_repair_warranty`; งานอนุมัติซ่อมต้องบันทึกก่อน `update_logistic_repair`)* |
+| `status_logistic` | `status_logistic` | `mn-status-logistic-page` | `mn-page-status-logistic.css` + `mn-repair-warranty.css` *(2 การ์ด เครื่องซ่อม/เครื่องสำรอง แถว = บริษัท รุ่น S/N กดแถวเปิดหน้าต่างบันทึกส่ง: ค่ายขนส่ง + เลขพัสดุ วันที่วันนี้ ผู้บันทึก = คนที่ล็อกอิน ประกันงานซ่อมเลือกในหน้าต่าง (repair_warranty) | `?view=history` ประวัติการส่ง ค่าเริ่มเดือนนี้ เลือกช่วงได้ — `js/status_logistic-page.js` ข้อมูลจาก `window.MN_SL`, บันทึกผ่าน `update_logistic` / `update_logistic_repair`)* |
 | `wait_sendtracking` | `wait_sendtracking` | `mn-wait-sendtracking-page` | `mn-page-wait-sendtracking.css` |
 | `status_wait_hardware` | `status_wait_hardware` | `mn-status-wait-hardware-page` | `mn-page-status-wait-hardware.css` |
 | `status_rate` | `status_rate` | `mn-status-rate-page` | `mn-page-status-rate.css` |

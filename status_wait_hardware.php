@@ -38,6 +38,9 @@ foreach ($join_rows as $jr) {
 }
 $spare_by_trp = maintenance_wait_hardware_prefetch_spare_by_trp_ids($connect, $trp_ids);
 $track_by_trp = maintenance_wait_hardware_prefetch_tracking_latest_by_trp_ids($connect, $trp_ids);
+$track_count_by_trp = maintenance_wait_hardware_prefetch_tracking_count_by_trp_ids($connect, $trp_ids);
+require_once __DIR__ . '/includes/job_media_helpers.php';
+$media_by_trp = mn_jm_by_trps($connect, $trp_ids);
 maintenance_db_odbc_close($connect);
 
 $row_count = count($join_rows);
@@ -112,32 +115,67 @@ foreach ($join_rows as $r) {
     $pick_contact = $wh_u8($r, 'trp_contact_pickup');
     $pick_date = $wh_ymd(isset($r['trp_date_pickup']) ? $r['trp_date_pickup'] : '');
     $pick_log = $wh_u8($r, 'trp_logistics_pickup');
-    if ($pick_contact === '' && $pick_date === '') { $pick = array('ยังไม่นัดเข้ารับ', 'is-none'); $pick_key = 'nopick'; }
-    elseif ($pick_date !== '') { $pick = array('นัดรับ' . ($pick_log !== '' ? ' ' . $pick_log : '') . ' ' . date('d/m', strtotime($pick_date)), 'is-blue'); $pick_key = 'pick'; }
-    else { $pick = array('แจ้งเข้ารับแล้ว รอวันนัด', 'is-blue'); $pick_key = 'pick'; }
-    // ติดตามลูกค้า
+    if ($pick_contact === '' && $pick_date === '') {
+        $pick = array('ยังไม่นัดเข้ารับ', 'is-none');
+        $pick_key = 'nopick';
+    } elseif ($pick_date !== '') {
+        $pick_day = maintenance_flow_format_date_th($pick_date);
+        $pick = array('นัดรับ' . ($pick_log !== '' ? ' ' . $pick_log : '') . ' วันที่ ' . $pick_day, 'is-blue');
+        $pick_key = 'pick';
+    } else {
+        $pick_day = maintenance_wait_hardware_pickup_due_from_contact($pick_contact);
+        if ($pick_day !== '') {
+            $pick = array('แจ้งเข้ารับ วันที่ ' . $pick_day, 'is-blue');
+        } else {
+            $pick = array('แจ้งเข้ารับแล้ว รอวันนัด', 'is-blue');
+        }
+        $pick_key = 'pick';
+    }
+    // ติดตามลูกค้า — กล่อง rail + แท็บ「ต้องติดตาม」
     $th = isset($track_by_trp[$trp_id]) ? $track_by_trp[$trp_id] : array();
     $due = $wh_ymd(isset($th['th_date_nextdue']) ? $th['th_date_nextdue'] : '');
+    $tracked = $wh_ymd(isset($th['th_date_tracking']) ? $th['th_date_tracking'] : '');
+    $track_count = isset($track_count_by_trp[$trp_id]) ? (int) $track_count_by_trp[$trp_id] : 0;
+    $rail_track = maintenance_wait_hardware_rail_track_parts($track_count, $age, $due, $wh_today);
     $follow = null;
-    if ($due !== '' && $due < $wh_today) { $follow = array('ติดตามเกินกำหนด ' . date('d/m', strtotime($due)), 'is-bad'); }
-    elseif ($due !== '') { $follow = array('นัดติดตาม ' . date('d/m', strtotime($due)), 'is-none'); }
+    if ($tracked !== '') {
+        $track_days = max(0, (int) floor((strtotime($wh_today) - strtotime($tracked)) / 86400));
+        $follow_txt = $track_days === 0 ? 'ติดตามแล้ว วันนี้' : 'ติดตามแล้ว ' . $track_days . ' วัน';
+        $follow = array($follow_txt, $rail_track['tone']);
+    }
     $is_follow = $due !== '' && $due <= $wh_today;
+    $urgent = maintenance_wait_hardware_urgent_flags($days, $is_follow);
     $product = $wh_u8($r, 'trp_product');
     $sn = $wh_u8($r, 'trp_sn');
     $mtn = $wh_u8($r, 'ts_mtn_number');
+    $machine_age = maintenance_wait_hardware_machine_age_text($r, $wh_u8, $wh_ymd);
     $wh_cards[] = array('trp_id' => $trp_id, 'ts_id' => $ts_id, 'mtn' => $mtn, 'customer' => $eu !== '' ? $eu : $sec, 'security' => $eu !== '' ? $sec : '',
         'contact' => trim($wh_u8($r, 'ts_report_name') . ' ' . $wh_u8($r, 'ts_report_tel')), 'product' => $product, 'sn' => $sn,
-        'inform' => $wh_u8($r, 'trp_repair_inform'), 'receiver' => $wh_u8($r, 'ts_user_recive'), 'days' => $days, 'age' => $age, 'tone' => $tone,
-        'spare' => $sp ? trim(maintenance_flow_db_text_to_utf8(isset($sp['tsp_sn']) ? $sp['tsp_sn'] : '')) : null, 'tsp_id' => isset($sp['tsp_id']) ? (int) $sp['tsp_id'] : 0,
+        'machine_age' => $machine_age,
+        'inform' => $wh_u8($r, 'trp_repair_inform'), 'report_name' => $wh_u8($r, 'ts_report_name'), 'receiver' => $wh_u8($r, 'ts_user_recive'), 'days' => $days, 'age' => $age, 'tone' => $tone,
+        'spare' => $sp ? trim(maintenance_flow_db_text_to_utf8(isset($sp['tsp_sn']) ? $sp['tsp_sn'] : '')) : '',
+        'spare_product' => $sp ? trim(maintenance_flow_db_text_to_utf8(isset($sp['tsp_product']) ? $sp['tsp_product'] : '')) : '',
+        'has_spare' => $sp ? true : false,
+        'tsp_id' => isset($sp['tsp_id']) ? (int) $sp['tsp_id'] : 0,
         'pick' => $pick, 'pick_key' => $pick_key, 'follow' => $follow, 'is_follow' => $is_follow,
+        'is_wait_long' => $urgent['is_wait_long'], 'is_urgent' => $urgent['is_urgent'],
+        'rail_track' => $rail_track, 'track_count' => $track_count,
         'th_title' => maintenance_wait_hardware_tracking_title_attr($th),
         'q' => mb_strtolower(implode(' ', array($eu, $sec, $mtn, $product, $sn, $wh_u8($r, 'ts_report_name'))), 'UTF-8'));
     $wh_count['all']++;
     $wh_count[$pick_key]++;
-    if ($is_follow) { $wh_count['follow']++; }
+    if ($urgent['is_urgent']) { $wh_count['follow']++; }
 }
 // รอนานสุดขึ้นก่อน
 usort($wh_cards, function ($a, $b) { return $b['days'] - $a['days']; });
+$wh_urgent_dock = array();
+foreach ($wh_cards as $wc) {
+    if (empty($wc['is_urgent'])) {
+        continue;
+    }
+    $wh_urgent_dock[] = $wc;
+}
+$wh_urgent_dock_n = count($wh_urgent_dock);
 ?>
   <div class="content mn-workspace">
     <div class="mn-wh" id="mn_wh">
@@ -167,40 +205,171 @@ usort($wh_cards, function ($a, $b) { return $b['days'] - $a['days']; });
       <?php foreach ($wh_cards as $c) {
           $track_url = 'tracking_history?ts_id=' . $c['ts_id'] . '&trp_id=' . $c['trp_id'] . '&tsp_id=' . $c['tsp_id']
               . '&trp_product=' . rawurlencode($c['product'] . ' ' . $c['sn']) . '&th_status_job=' . rawurlencode('ติดตามเครื่องซ่อม');
+          $wh_recv = $c['receiver'] !== '' && $c['receiver'] !== '-' ? $c['receiver'] : '';
+          $wh_report = trim($c['report_name']);
+          $wh_media = isset($media_by_trp[$c['trp_id']]) ? $media_by_trp[$c['trp_id']] : array();
           ?>
-      <section class="mn-wh-card" data-pick="<?php echo $c['pick_key']; ?>" data-follow="<?php echo $c['is_follow'] ? '1' : '0'; ?>" data-q="<?php echo $wh_h($c['q']); ?>">
-        <div class="mn-wh-age <?php echo $c['tone']; ?>" title="รอตั้งแต่วันรับเรื่อง"><?php echo $wh_h($c['age']); ?></div>
+      <section class="mn-wh-card" id="wh-card-<?php echo (int) $c['trp_id']; ?>" data-pick="<?php echo $c['pick_key']; ?>" data-follow="<?php echo $c['is_follow'] ? '1' : '0'; ?>" data-urgent="<?php echo $c['is_urgent'] ? '1' : '0'; ?>" data-q="<?php echo $wh_h($c['q']); ?>" data-wh-href="update_wait_hardware?trp_id=<?php echo (int) $c['trp_id']; ?>" tabindex="0" role="link" title="กดเพื่อรับเครื่อง">
+        <div class="mn-wh-rail">
+          <div class="mn-wh-rail-track <?php echo $c['rail_track']['tone']; ?>" title="การติดตามและระยะรอเครื่อง">
+            <span class="mn-wh-rail-track__l1"><?php echo $wh_h($c['rail_track']['line1']); ?></span>
+            <span class="mn-wh-rail-track__l2">
+              <span class="mn-wh-rail-track__l2-label"><?php echo $wh_h($c['rail_track']['line2_label']); ?></span>
+              <?php if ($c['rail_track']['line2_age'] !== '') { ?>
+              <span class="mn-wh-rail-track__l2-age"><?php echo $wh_h($c['rail_track']['line2_age']); ?></span>
+              <?php } ?>
+            </span>
+          </div>
+        </div>
         <div class="mn-wh-info">
           <div class="mn-wh-title">
-            <a href="detail_job?ts_id=<?php echo $c['ts_id']; ?>" target="_blank" rel="noopener"><b><?php echo $wh_h($c['customer'] !== '' ? $c['customer'] : 'ไม่ระบุลูกค้า'); ?></b></a>
-            <span class="mn-wh-mu"><?php echo $wh_h($c['mtn']); ?> | <?php echo $wh_h($c['product']); ?><?php echo $c['sn'] !== '' && $c['sn'] !== '-' ? ' ' . $wh_h($c['sn']) : ''; ?></span>
-          </div>
-          <div class="mn-wh-line" title="<?php echo $wh_h($c['inform']); ?>"><?php echo $wh_h($c['inform'] !== '' ? $c['inform'] : '-'); ?></div>
-          <div class="mn-wh-tags">
-            <?php if ($c['spare'] !== null) { ?><span class="mn-wh-tag is-warn">มีสำรอง<?php echo $c['spare'] !== '' ? ' ' . $wh_h($c['spare']) : ''; ?></span><?php } else { ?><span class="mn-wh-tag is-ok">ไม่มีสำรอง</span><?php } ?>
-            <span class="mn-wh-tag <?php echo $c['pick'][1]; ?>"><?php echo $wh_h($c['pick'][0]); ?></span>
-            <?php if ($c['follow']) { ?><span class="mn-wh-tag <?php echo $c['follow'][1]; ?>" title="<?php echo $wh_h($c['th_title']); ?>"><?php echo $wh_h($c['follow'][0]); ?></span><?php } ?>
-            <span class="mn-wh-mu mn-wh-recv">รับเรื่อง <?php echo $wh_h($c['receiver'] !== '' ? $c['receiver'] : '-'); ?></span>
+            <?php echo maintenance_wait_hardware_card_media_slot_html($wh_media); ?>
+            <div class="mn-wh-title-main">
+              <a class="mn-wh-cust" href="detail_job?ts_id=<?php echo $c['ts_id']; ?>" target="_blank" rel="noopener"><b><?php echo $wh_h($c['customer'] !== '' ? $c['customer'] : 'ไม่ระบุลูกค้า'); ?></b></a>
+              <?php if ($c['product'] !== '' && $c['product'] !== '-') { ?>
+              <div class="mn-wh-spec mn-wh-spec--prod"><span class="mn-wh-spec__lbl">รุ่นสินค้า :</span> <span class="mn-wh-spec__val"><?php echo $wh_h($c['product']); ?></span></div>
+              <?php } ?>
+              <?php if ($c['sn'] !== '' && $c['sn'] !== '-') { ?>
+              <div class="mn-wh-spec mn-wh-spec--sn"><span class="mn-wh-spec__lbl">หมายเลขเครื่อง :</span> <span class="mn-wh-spec__val mn-wh-sn"><?php echo $wh_h($c['sn']); ?></span></div>
+              <?php } ?>
+              <div class="mn-wh-line" title="<?php echo $wh_h($c['inform']); ?>"><span class="mn-wh-line__lbl">อาการที่แจ้ง :</span> <span class="mn-wh-line__txt"><?php echo $wh_h($c['inform'] !== '' ? $c['inform'] : '-'); ?></span></div>
+              <div class="mn-wh-line mn-wh-line--report" title="<?php echo $wh_h($wh_report); ?>"><span class="mn-wh-line__lbl">ผู้แจ้งส่งซ่อม :</span> <span class="mn-wh-line__txt"><?php echo $wh_h($wh_report !== '' ? $wh_report : '-'); ?></span></div>
+            </div>
+            <span class="mn-wh-head-right">
+              <?php if ($wh_recv !== '') { ?>
+              <span class="mn-wh-recv-badge" title="ผู้รับเรื่อง"><span class="mn-wh-recv-badge__lbl">ผู้รับเรื่อง :</span> <span class="mn-wh-recv-badge__name"><?php echo $wh_h($wh_recv); ?></span></span>
+              <?php } ?>
+              <?php if ($c['has_spare']) {
+                  $wh_spare_tip = 'เครื่องสำรอง';
+                  if ($c['spare_product'] !== '') {
+                      $wh_spare_tip .= ' · ' . $c['spare_product'];
+                  }
+                  $wh_spare_sn = $c['spare'] !== '' ? $c['spare'] : '—';
+                  ?>
+              <span class="mn-wh-spare-row" title="<?php echo $wh_h($wh_spare_tip); ?>"><span class="mn-wh-spare-row__lbl">เครื่องสำรอง :</span> <span class="mn-wh-chip is-spare"><span class="mn-wh-chip__spare"><?php echo $wh_h($wh_spare_sn); ?></span></span></span>
+              <?php } ?>
+              <?php if ($c['pick_key'] !== 'nopick') { ?>
+              <span class="mn-wh-pick-tag"><span class="mn-wh-tag <?php echo $c['pick'][1]; ?>"><?php echo $wh_h($c['pick'][0]); ?></span></span>
+              <?php } ?>
+              <?php if ($c['machine_age'] !== '') { ?>
+              <span class="mn-wh-mach-age" title="อายุเครื่อง">อายุเครื่อง <?php echo $wh_h($c['machine_age']); ?></span>
+              <?php } ?>
+            </span>
           </div>
         </div>
         <div class="mn-wh-acts">
-          <a class="mn-wh-ic" href="pickup_wait_hardware?trp_id=<?php echo $c['trp_id']; ?>" data-wh-pop title="นัดเข้ารับพัสดุ"><i class="fa fa-truck" aria-hidden="true"></i></a>
-          <a class="mn-wh-ic" href="<?php echo $wh_h($track_url); ?>" data-wh-pop title="บันทึกติดตามลูกค้า"><i class="fa fa-phone" aria-hidden="true"></i></a>
-          <a class="mn-wh-btn" href="update_wait_hardware?trp_id=<?php echo $c['trp_id']; ?>">รับเครื่อง</a>
+          <a class="mn-wh-ic mn-wh-ic--solid mn-wh-act-pickup" href="pickup_wait_hardware?trp_id=<?php echo $c['trp_id']; ?>" data-wh-pop title="นัดเข้ารับพัสดุ"><i class="fa fa-truck" aria-hidden="true"></i></a>
+          <a class="mn-wh-ic mn-wh-ic--solid mn-wh-act-track" href="<?php echo $wh_h($track_url); ?>" data-wh-pop title="<?php echo $c['follow'] ? $wh_h($c['th_title']) : 'บันทึกติดตามลูกค้า'; ?>"><i class="fa fa-phone" aria-hidden="true"></i></a>
         </div>
       </section>
       <?php } ?>
     </div>
   </div>
+  <?php if ($wh_urgent_dock_n > 0) { ?>
+  <aside class="mn-wh-dock" id="mn_wh_urgent_dock" role="complementary" aria-labelledby="mn_wh_dock_title">
+    <div class="mn-wh-dock__bar" id="mn_wh_dock_title" aria-controls="mn_wh_dock_body">
+      <span class="mn-wh-dock__mascot" aria-hidden="true">
+        <svg class="mn-wh-dock__mascot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 62" width="56" height="62" role="presentation" focusable="false">
+          <ellipse class="mn-wh-dock__mascot-shadow" cx="28" cy="57" rx="15" ry="3" fill="rgba(0,0,0,0.16)"/>
+          <g class="mn-wh-dock__mascot-body">
+            <g class="mn-wh-dock__mascot-leg mn-wh-dock__mascot-leg--l">
+              <path fill="#1e3a5f" d="M20 45l-5 13h7l3-11z"/>
+            </g>
+            <g class="mn-wh-dock__mascot-leg mn-wh-dock__mascot-leg--r">
+              <path fill="#1e3a5f" d="M36 45l5 13h-7l-3-11z"/>
+            </g>
+            <path fill="#2563eb" d="M16 31h24v15c0 4-2.5 7-12 7s-12-3-12-7V31z"/>
+            <path fill="#1d4ed8" d="M16 31h24v5H16z"/>
+            <rect fill="#fff" opacity="0.35" x="22" y="35" width="12" height="2" rx="1"/>
+            <circle fill="#ffedd5" cx="28" cy="22" r="11"/>
+            <path fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" d="M14 20c2-6 10-9 14-9s12 3 14 9"/>
+            <ellipse fill="#334155" cx="18" cy="24" rx="3.2" ry="4"/>
+            <ellipse fill="#334155" cx="38" cy="24" rx="3.2" ry="4"/>
+            <path fill="#475569" d="M35 25c3 2 4 5 2 7l-2-1c1-1 0-2-1-3"/>
+            <circle class="mn-wh-dock__mascot-eye" fill="#1e293b" cx="24" cy="21" r="1.5"/>
+            <circle class="mn-wh-dock__mascot-eye" fill="#1e293b" cx="32" cy="21" r="1.5"/>
+            <path class="mn-wh-dock__mascot-mouth" fill="#c2410c" d="M25 26.5h6v1.4c0 1.2-1.2 2.2-3 2.2s-3-1-3-2.2z"/>
+            <g class="mn-wh-dock__mascot-arm">
+              <path fill="#ffedd5" d="M34 33l10-7 2 3-9 6z"/>
+              <rect class="mn-wh-dock__mascot-phone" fill="#0f172a" x="43" y="18" width="7" height="12" rx="1.8"/>
+              <rect fill="#38bdf8" x="44.2" y="19.5" width="4.6" height="7" rx="0.8"/>
+            </g>
+            <g class="mn-wh-dock__mascot-bubble">
+              <ellipse fill="#fff" cx="12" cy="14" rx="9" ry="7"/>
+              <ellipse fill="none" stroke="#94a3b8" stroke-width="1" cx="12" cy="14" rx="9" ry="7"/>
+              <circle fill="#64748b" cx="9" cy="14" r="1.2"/>
+              <circle fill="#64748b" cx="12" cy="14" r="1.2"/>
+              <circle fill="#64748b" cx="15" cy="14" r="1.2"/>
+            </g>
+          </g>
+        </svg>
+      </span>
+      <i class="fa fa-bell" aria-hidden="true"></i>
+      <span class="mn-wh-dock__title">เร่งติดตาม — รอรับเครื่อง</span>
+      <span class="mn-wh-dock__count"><?php echo (int) $wh_urgent_dock_n; ?></span>
+      <button type="button" class="mn-wh-dock__toggle" id="mn_wh_dock_chevron" aria-expanded="true" aria-controls="mn_wh_dock_body" aria-label="ยุบหรือขยายรายการ"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+    </div>
+    <div class="mn-wh-dock__body" id="mn_wh_dock_body">
+      <p class="mn-wh-dock__hint">กดชื่อรายการเพื่อเลื่อนไปที่การ์ดในรายการด้านบน</p>
+      <ul class="mn-wh-dock__list">
+        <?php foreach ($wh_urgent_dock as $uc) {
+            $uc_cust = $uc['customer'] !== '' ? $uc['customer'] : 'ไม่ระบุลูกค้า';
+            $uc_rep = trim($uc['report_name']);
+            $uc_prod = trim($uc['product']);
+            ?>
+        <li class="mn-wh-dock__card">
+          <button type="button" class="mn-wh-dock__item" data-wh-dock-goto="<?php echo (int) $uc['trp_id']; ?>">
+            <span class="mn-wh-dock__row mn-wh-dock__row--co">
+              <i class="fa fa-building" aria-hidden="true"></i>
+              <span class="mn-wh-dock__txt"><?php echo $wh_h($uc_cust); ?></span>
+            </span>
+            <?php if ($uc_rep !== '' && $uc_rep !== '-') { ?>
+            <span class="mn-wh-dock__row mn-wh-dock__row--rep">
+              <i class="fa fa-user" aria-hidden="true"></i>
+              <span class="mn-wh-dock__txt mn-wh-dock__txt--rep"><?php echo $wh_h($uc_rep); ?></span>
+            </span>
+            <?php } ?>
+            <?php if ($uc_prod !== '' && $uc_prod !== '-') { ?>
+            <span class="mn-wh-dock__row mn-wh-dock__row--prod">
+              <i class="fa fa-cube" aria-hidden="true"></i>
+              <span class="mn-wh-dock__txt mn-wh-dock__txt--prod"><?php echo $wh_h($uc_prod); ?></span>
+            </span>
+            <?php } ?>
+            <div class="mn-wh-dock__meta">
+              <?php if (!empty($uc['is_wait_long'])) { ?>
+              <span class="mn-wh-dock__tag mn-wh-dock__tag--wait">รอส่งเครื่อง <?php echo (int) $uc['days']; ?> วัน</span>
+              <?php } ?>
+              <?php if (!empty($uc['is_follow'])) { ?>
+              <span class="mn-wh-dock__tag mn-wh-dock__tag--due<?php echo $uc['rail_track']['tone'] === 'is-warn' ? ' is-today' : ''; ?>">ถึงกำหนดติดตาม</span>
+              <?php } ?>
+            </div>
+          </button>
+        </li>
+        <?php } ?>
+      </ul>
+    </div>
+    <footer class="mn-wh-dock__foot">
+      <span class="mn-wh-dock__updated"><?php echo $wh_h(date('j/n/Y H:i')); ?></span>
+      <button type="button" class="mn-wh-dock__foot-btn" id="mn_wh_dock_tab_follow">แท็บต้องติดตาม</button>
+    </footer>
+  </aside>
+  <?php } ?>
+  <div id="mn_wh_sheet_overlay" class="mn-wh-sheet-overlay" hidden aria-hidden="true">
+    <div class="mn-wh-sheet-frost" role="dialog" aria-modal="true" aria-labelledby="mn_wh_sheet_title">
+      <button type="button" class="mn-wh-sheet-frost__close" id="mn_wh_sheet_close" aria-label="ปิด"><i class="fa fa-times" aria-hidden="true"></i></button>
+      <p id="mn_wh_sheet_title" class="mn-wh-sheet-frost__sr">ฟอร์ม</p>
+      <iframe id="mn_wh_sheet_iframe" class="mn-wh-sheet-frost__frame" title="ฟอร์มบันทึก" src="about:blank"></iframe>
+    </div>
+  </div>
   <script type="text/javascript">
-  // แท็บ + ค้นหา (กรองในหน้า) | ไอคอนนัดรับ/ติดตาม เปิดหน้าต่างเล็กแบบเดิม
+  // แท็บ + ค้นหา (กรองในหน้า) | ไอคอนนัดรับ/ติดตาม เปิด sheet P1 แทน window.open
   (function () {
     var tab = 'all';
     function filter() {
       var q = String(document.getElementById('mn_wh_q').value || '').trim().toLowerCase();
       var n = 0;
       Array.prototype.forEach.call(document.querySelectorAll('.mn-wh-card'), function (c) {
-        var ok = tab === 'all' || (tab === 'follow' ? c.getAttribute('data-follow') === '1' : c.getAttribute('data-pick') === tab);
+        var ok = tab === 'all' || (tab === 'follow' ? c.getAttribute('data-urgent') === '1' : c.getAttribute('data-pick') === tab);
         ok = ok && (!q || c.getAttribute('data-q').indexOf(q) >= 0);
         c.hidden = !ok;
         if (ok) { n++; }
@@ -218,7 +387,35 @@ usort($wh_cards, function ($a, $b) { return $b['days'] - $a['days']; });
       var p = ev.target.closest('[data-wh-pop]');
       if (p) {
         ev.preventDefault();
-        window.open(p.href, 'targetWindow', 'toolbar=no, location=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=800, height=550');
+        ev.stopPropagation();
+        if (typeof window.mnWhSheetOpen === 'function') {
+          window.mnWhSheetOpen(p.href, p.getAttribute('title') || '');
+        } else {
+          window.open(p.href, 'targetWindow', 'toolbar=no, location=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=800, height=550');
+        }
+        return;
+      }
+      var card = ev.target.closest('.mn-wh-card[data-wh-href]');
+      if (card && !ev.target.closest('a, button, input, select, textarea')) {
+        ev.preventDefault();
+        var href = card.getAttribute('data-wh-href');
+        if (typeof window.mnWhSheetOpen === 'function') {
+          window.mnWhSheetOpen(href, card.getAttribute('title') || 'บันทึกรับเครื่อง');
+        } else {
+          window.location = href;
+        }
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') { return; }
+      var card = ev.target.closest('.mn-wh-card[data-wh-href]');
+      if (!card || card !== document.activeElement) { return; }
+      ev.preventDefault();
+      var href = card.getAttribute('data-wh-href');
+      if (typeof window.mnWhSheetOpen === 'function') {
+        window.mnWhSheetOpen(href, card.getAttribute('title') || 'บันทึกรับเครื่อง');
+      } else {
+        window.location = href;
       }
     });
     document.getElementById('mn_wh_q').addEventListener('input', filter);

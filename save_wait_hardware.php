@@ -29,10 +29,15 @@ $w_insurance = isset($_GET['w_insurance']) ? trim((string) $_GET['w_insurance'])
 $w_repair_inform = isset($_GET['w_repair_inform']) ? (string) $_GET['w_repair_inform'] : '';
 $trp_user_recive_ma = isset($_GET['trp_user_recive_ma']) ? (string) $_GET['trp_user_recive_ma'] : '';
 $next_status = 'รอประเมิน';
+$mn_wh_sheet_embed = maintenance_flow_get_int($_GET, 'embed', 0) === 1;
 
 if (!maintenance_wait_hardware_is_valid_insurance($w_insurance)) {
     maintenance_db_odbc_close($connect);
-    header('Location: update_wait_hardware?trp_id=' . $trp_id . '&err=insurance', true, 302);
+    $err_qs = 'trp_id=' . $trp_id . '&err=insurance';
+    if ($mn_wh_sheet_embed) {
+        $err_qs .= '&embed=1';
+    }
+    header('Location: update_wait_hardware?' . $err_qs, true, 302);
     exit;
 }
 
@@ -59,6 +64,34 @@ mysqli_stmt_bind_param(
 mysqli_stmt_execute($stmt);
 mysqli_stmt_close($stmt);
 maintenance_db_odbc_close($connect);
+
+if ($mn_wh_sheet_embed) {
+    header('Content-Type: text/html; charset=UTF-8');
+    ?>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<title>บันทึกแล้ว</title>
+<script type="text/javascript">
+function mnWaitHwSaveClose() {
+  try {
+    if (window.parent && window.parent !== window && typeof window.parent.mnWhSheetOnChildSaved === 'function') {
+      window.parent.mnWhSheetOnChildSaved();
+      return;
+    }
+  } catch (e) { /* ไม่ส่งถึง parent */ }
+  window.location = 'status_wait_hardware';
+}
+</script>
+</head>
+<body onload="mnWaitHwSaveClose();">
+<p>บันทึกแล้ว</p>
+</body>
+</html>
+    <?php
+    exit;
+}
 
 header('Location: status_wait_hardware');
 exit;

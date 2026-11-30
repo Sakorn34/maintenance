@@ -492,8 +492,12 @@
 			ts_enduser_com: fieldValue('ts_enduser_com'),
 			ts_security_com: fieldValue('ts_security_com'),
 			ts_report_name: fieldValue('ts_report_name'),
-			ts_report_tel: fieldValue('ts_report_tel'),
-			ts_report_line: fieldValue('ts_report_line'),
+			ts_report_tel: (window.mnAddJobAssist && typeof window.mnAddJobAssist.fmtMobile10 === 'function')
+				? window.mnAddJobAssist.fmtMobile10(fieldValue('ts_report_tel'))
+				: fieldValue('ts_report_tel'),
+			ts_report_line: (window.mnAddJobAssist && typeof window.mnAddJobAssist.packReportLine === 'function')
+				? window.mnAddJobAssist.packReportLine(fieldValue('ts_report_line'), fieldValue('ts_report_line_url'))
+				: fieldValue('ts_report_line'),
 			ts_report_email: fieldValue('ts_report_email'),
 			ts_address: 'ผู้รับ ' + fieldValue('ts_address_name') + ' ' + fieldValue('ts_address_tel') + ' ' +
 				nameSend + ' ' + fieldValue('ts_address1') + fieldValue('ts_address2'),
@@ -542,7 +546,9 @@
 			}
 		});
 		$(document).on('click', '.result p', function () {
-			$(this).parents('.search-box-user').find('input[type="text"]').val($(this).text());
+			var $inp = $(this).parents('.search-box-user').find('input[type="text"]');
+			$inp.val($(this).text());
+			$inp.trigger('change');
 			$(this).parent('.result').empty();
 		});
 	});
@@ -560,7 +566,9 @@
 			}
 		});
 		$(document).on('click', '.result_sec p', function () {
-			$(this).parents('.search-box-sec').find('input[type="text"]').val($(this).text());
+			var $inp = $(this).parents('.search-box-sec').find('input[type="text"]');
+			$inp.val($(this).text());
+			$inp.trigger('change');
 			$(this).parent('.result_sec').empty();
 		});
 	});

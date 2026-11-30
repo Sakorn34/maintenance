@@ -67,21 +67,461 @@
 .mn-status-wait-hardware-page .mn-wh-empty .fa { color: #16a34a; }
 
 .mn-status-wait-hardware-page .mn-wh-card {
-  display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transform: translateY(0) scale(1);
+  z-index: 0;
+}
+.mn-status-wait-hardware-page .mn-wh-card:hover {
+  border-color: #7dd3fc;
+  box-shadow: 0 10px 26px rgba(3, 105, 161, 0.16);
+  transform: translateY(-3px) scale(1.012);
+  z-index: 2;
+}
+.mn-status-wait-hardware-page .mn-wh-card:focus { outline: none; }
+.mn-status-wait-hardware-page .mn-wh-card:focus-visible {
+  border-color: var(--mn-accent, #0369a1);
+  box-shadow: 0 8px 22px rgba(3, 105, 161, 0.14), 0 0 0 3px rgba(14, 165, 233, 0.25);
+  transform: translateY(-2px) scale(1.008);
+  z-index: 2;
 }
 .mn-status-wait-hardware-page .mn-wh-card[hidden] { display: none; }
+/* ── G3: rail ซ้าย (อายุงาน + ติดตาม) ── */
+.mn-status-wait-hardware-page .mn-wh-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  flex: 0 0 118px;
+  width: 118px;
+  max-width: 118px;
+  padding: 0 10px 0 0;
+  margin-right: 4px;
+  border-right: 1px solid #e2e8f0;
+  align-self: stretch;
+  box-sizing: border-box;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 100%;
+  width: 100%;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  text-align: center;
+  padding: 12px 8px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track__l1 {
+  display: block;
+  width: 100%;
+  line-height: 1.4;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track__l2 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(100, 116, 139, 0.35);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: inherit;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track.is-bad .mn-wh-rail-track__l2,
+.mn-status-wait-hardware-page .mn-wh-rail-track.is-warn .mn-wh-rail-track__l2 {
+  border-top-color: rgba(185, 28, 28, 0.22);
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track__l2-label {
+  display: block;
+  width: 100%;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track__l2-age {
+  display: block;
+  width: 100%;
+  font-size: 0.74rem;
+  line-height: 1.42;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track.is-warn {
+  border-color: #fde68a;
+  color: #b45309;
+  background: #fffbeb;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track.is-bad {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fff5f5;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track.is-ok {
+  border-color: #bbf7d0;
+  color: #047857;
+  background: #ecfdf5;
+}
+.mn-status-wait-hardware-page .mn-wh-rail-track.is-none {
+  opacity: 0.4;
+  font-weight: 500;
+}
 .mn-status-wait-hardware-page .mn-wh-age {
-  flex: 0 0 74px; text-align: center; border-radius: 10px; padding: 8px 4px; font-weight: 600; font-size: 0.84rem; line-height: 1.25;
+  flex: 0 0 auto;
+  min-width: 74px;
+  max-width: 96px;
+  text-align: center;
+  border-radius: 10px;
+  padding: 8px 8px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  line-height: 1.25;
 }
 .mn-status-wait-hardware-page .mn-wh-age.is-ok { background: #ecfdf5; color: #047857; }
 .mn-status-wait-hardware-page .mn-wh-age.is-warn { background: #fffbeb; color: #b45309; }
 .mn-status-wait-hardware-page .mn-wh-age.is-bad { background: #fef2f2; color: #b91c1c; }
 .mn-status-wait-hardware-page .mn-wh-age.is-none { background: #f1f5f9; color: #64748b; }
-.mn-status-wait-hardware-page .mn-wh-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.mn-status-wait-hardware-page .mn-wh-title a { color: #0f172a; text-decoration: none; margin-right: 8px; }
-.mn-status-wait-hardware-page .mn-wh-title a:hover { color: var(--mn-accent, #0369a1); text-decoration: underline; }
+.mn-status-wait-hardware-page .mn-wh-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mn-status-wait-hardware-page .mn-wh-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 12px;
+  width: 100%;
+}
+.mn-status-wait-hardware-page .mn-wh-title-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.mn-status-wait-hardware-page .mn-wh-title .mn-wh-cust { color: #0f172a; text-decoration: none; min-width: 0; max-width: 100%; }
+.mn-status-wait-hardware-page .mn-wh-title-main .mn-wh-line,
+.mn-status-wait-hardware-page .mn-wh-title-main .mn-wh-spec {
+  width: 100%;
+  max-width: 100%;
+}
+.mn-status-wait-hardware-page .mn-wh-spec {
+  color: #334155;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-status-wait-hardware-page .mn-wh-spec__lbl {
+  color: #64748b;
+  font-weight: 600;
+}
+.mn-status-wait-hardware-page .mn-wh-spec__val {
+  font-weight: 500;
+}
+.mn-status-wait-hardware-page .mn-wh-spec--sn .mn-wh-sn {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.mn-status-wait-hardware-page .mn-wh-title-main .mn-wh-spec .mn-wh-spec__lbl,
+.mn-status-wait-hardware-page .mn-wh-title-main .mn-wh-spec .mn-wh-spec__val {
+  display: inline;
+  width: auto;
+  max-width: none;
+}
+.mn-status-wait-hardware-page .mn-wh-title-main .mn-wh-spec .mn-wh-sn {
+  display: inline;
+  width: auto;
+  white-space: nowrap;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot {
+  flex: 0 0 96px;
+  width: 96px;
+  height: 76px;
+  align-self: flex-start;
+  margin: 0 10px 0 0;
+  box-sizing: border-box;
+  position: relative;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot.is-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #94a3b8;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__ph {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__lbl {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.2;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot.is-filled {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #dbe5ee;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  text-decoration: none !important;
+  color: inherit;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: #f1f5f9;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__vid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 76px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #fff;
+  font-size: 1.35rem;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__more {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mn-status-wait-hardware-page .mn-wh-media-slot__link:hover .mn-wh-media-slot__img {
+  filter: brightness(1.05);
+}
+.mn-status-wait-hardware-page .mn-wh-title .mn-wh-cust:hover { color: var(--mn-accent, #0369a1); text-decoration: underline; }
+.mn-status-wait-hardware-page .mn-wh-head-right {
+  flex: 0 1 auto;
+  margin-left: auto;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.mn-status-wait-hardware-page .mn-wh-head-products {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.mn-status-wait-hardware-page .mn-wh-prod-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 0;
+  max-width: min(52vw, 420px);
+}
+.mn-status-wait-hardware-page .mn-wh-recv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.mn-status-wait-hardware-page .mn-wh-recv-badge__lbl {
+  color: #0369a1;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.mn-status-wait-hardware-page .mn-wh-recv-badge__name {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-status-wait-hardware-page .mn-wh-spare-row {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: 100%;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #fde047;
+  background: #fef9c3;
+  color: #a16207;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.mn-status-wait-hardware-page .mn-wh-spare-row__lbl {
+  font-weight: 600;
+  color: #a16207;
+  line-height: 1.25;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+.mn-status-wait-hardware-page .mn-wh-spare-row .mn-wh-chip.is-spare {
+  flex-shrink: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-weight: 700;
+}
+.mn-status-wait-hardware-page .mn-wh-spare-row .mn-wh-chip__spare {
+  max-width: 12rem;
+}
+.mn-status-wait-hardware-page .mn-wh-pick-tag {
+  display: flex;
+  justify-content: flex-end;
+  align-self: flex-end;
+  max-width: 100%;
+}
+.mn-status-wait-hardware-page .mn-wh-head-right .mn-wh-tag {
+  max-width: min(18rem, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+.mn-status-wait-hardware-page .mn-wh-prod-box {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid #dbe5ee;
+  border-radius: 8px;
+  background: #f8fafc;
+  box-sizing: border-box;
+  text-align: right;
+}
+.mn-status-wait-hardware-page .mn-wh-prod-box--sn {
+  border-color: #fecaca;
+  background: #fffbfb;
+}
+.mn-status-wait-hardware-page .mn-wh-prod,
+.mn-status-wait-hardware-page .mn-wh-sn {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
+  font-size: 0.82rem;
+  font-weight: inherit;
+  color: #64748b;
+}
+.mn-status-wait-hardware-page .mn-wh-prod-box--sn .mn-wh-sn {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.mn-status-wait-hardware-page .mn-wh-mach-age {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b45309;
+  line-height: 1.25;
+  white-space: nowrap;
+}
 .mn-status-wait-hardware-page .mn-wh-mu { color: #64748b; font-size: 0.82rem; }
 .mn-status-wait-hardware-page .mn-wh-line { color: #334155; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-status-wait-hardware-page .mn-wh-line__lbl {
+  color: #64748b;
+  font-weight: 600;
+}
+.mn-status-wait-hardware-page .mn-wh-line__txt {
+  font-weight: 500;
+}
+.mn-status-wait-hardware-page .mn-wh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.mn-status-wait-hardware-page .mn-wh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.mn-status-wait-hardware-page .mn-wh-chip.is-staff {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.mn-status-wait-hardware-page .mn-wh-chip.is-spare {
+  border: 1px solid #fde047;
+  background: #fef9c3;
+  color: #a16207;
+  font-weight: 700;
+}
+.mn-status-wait-hardware-page .mn-wh-chip__spare {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.mn-status-wait-hardware-page .mn-wh-chip__name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mn-status-wait-hardware-page .mn-wh-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 2px; }
 .mn-status-wait-hardware-page .mn-wh-tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; }
 .mn-status-wait-hardware-page .mn-wh-tag.is-ok { background: #ecfdf5; color: #047857; }
@@ -89,23 +529,893 @@
 .mn-status-wait-hardware-page .mn-wh-tag.is-bad { background: #fef2f2; color: #b91c1c; }
 .mn-status-wait-hardware-page .mn-wh-tag.is-blue { background: #eff6ff; color: #1d4ed8; }
 .mn-status-wait-hardware-page .mn-wh-tag.is-none { background: #f1f5f9; color: #475569; }
-.mn-status-wait-hardware-page .mn-wh-recv { margin-left: 4px; }
-.mn-status-wait-hardware-page .mn-wh-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.mn-status-wait-hardware-page .mn-wh-spare-ic { flex-shrink: 0; }
+.mn-status-wait-hardware-page .mn-wh-acts {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 1px solid #e2e8f0;
+  align-self: stretch;
+  margin-top: 0;
+}
+.mn-status-wait-hardware-page .mn-wh-ic--solid {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff !important;
+  border: 1px solid #cbd5e1;
+  color: #64748b !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  font-size: 17px;
+}
+.mn-status-wait-hardware-page .mn-wh-ic--solid:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8;
+  color: var(--mn-accent, #0369a1) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.mn-status-wait-hardware-page .mn-wh-card-foot {
+  display: none;
+}
+.mn-status-wait-hardware-page .mn-wh-track-lbl.is-ok { color: #047857; }
+.mn-status-wait-hardware-page .mn-wh-track-lbl.is-warn { color: #b45309; }
+.mn-status-wait-hardware-page .mn-wh-track-lbl.is-bad { color: #b91c1c; }
+.mn-status-wait-hardware-page .mn-wh-track-lbl.is-blue { color: #1d4ed8; }
+.mn-status-wait-hardware-page .mn-wh-track-lbl.is-none { color: #475569; }
 .mn-status-wait-hardware-page .mn-wh-ic {
   width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-  color: #64748b !important; font-size: 16px; text-decoration: none !important;
+  color: #64748b !important; font-size: 16px; text-decoration: none !important; flex-shrink: 0;
 }
 .mn-status-wait-hardware-page .mn-wh-ic:hover { background: #f1f5f9; color: var(--mn-accent, #0369a1) !important; }
-.mn-status-wait-hardware-page .mn-wh-btn {
-  display: inline-flex; align-items: center; height: 36px; padding: 0 16px; margin-left: 4px; border-radius: 8px;
-  background: var(--mn-accent, #0369a1); color: #fff !important; font-weight: 600; font-size: 0.88rem; text-decoration: none !important; white-space: nowrap;
+.mn-status-wait-hardware-page .mn-wh-acts .mn-wh-ic { cursor: pointer; }
+
+/* ── P1 sheet: popup แจ้งรับ / ติดตามจากไอคอนการ์ด ── */
+.mn-status-wait-hardware-page .mn-wh-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
 }
-.mn-status-wait-hardware-page .mn-wh-btn:hover { filter: brightness(1.08); }
+.mn-status-wait-hardware-page .mn-wh-sheet-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-overlay[hidden] {
+  display: none !important;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-overlay:not([hidden]).is-open {
+  display: flex !important;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-frost {
+  position: relative;
+  /* กว้างเท่าหน้าต่าง popup เดิม (~800px) และการ์ด flow (52rem) */
+  width: min(96vw, 52rem);
+  height: min(90vh, 820px);
+  max-height: min(90vh, 820px);
+  min-height: min(70vh, 520px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+  overflow: hidden;
+  transform: translateY(8px) scale(0.98);
+  transition: transform 0.22s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-overlay.is-open .mn-wh-sheet-frost {
+  transform: translateY(0) scale(1);
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-frost__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #64748b;
+  cursor: pointer;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-frost__close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-frost__frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-frost__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+body.mn-wh-sheet-open {
+  overflow: hidden;
+}
 
 @media (max-width: 700px) {
+  .mn-status-wait-hardware-page .mn-wh-sheet-overlay {
+    padding: 0.35rem;
+    align-items: stretch;
+  }
+  .mn-status-wait-hardware-page .mn-wh-sheet-frost {
+    width: 100%;
+    height: min(94vh, 100%);
+    max-height: 94vh;
+    min-height: 0;
+    border-radius: 12px;
+  }
   .mn-status-wait-hardware-page .content { width: 94% !important; }
   .mn-status-wait-hardware-page .mn-wh-filters { margin-left: 0; width: 100%; }
   .mn-status-wait-hardware-page .mn-wh-sel, .mn-status-wait-hardware-page .mn-wh-search { flex: 1 1 140px; max-width: none; }
   .mn-status-wait-hardware-page .mn-wh-card { flex-wrap: wrap; }
-  .mn-status-wait-hardware-page .mn-wh-acts { width: 100%; justify-content: flex-end; }
+  .mn-status-wait-hardware-page .mn-wh-head-right { margin-left: 0; width: 100%; align-items: flex-start; text-align: left; justify-content: flex-start; }
+  .mn-status-wait-hardware-page .mn-wh-head-products { align-items: flex-start; }
+  .mn-status-wait-hardware-page .mn-wh-prod-box { max-width: 100%; align-items: flex-start; }
+  .mn-status-wait-hardware-page .mn-wh-prod,
+  .mn-status-wait-hardware-page .mn-wh-sn { white-space: normal; }
+  .mn-status-wait-hardware-page .mn-wh-card { flex-wrap: wrap; }
+  .mn-status-wait-hardware-page .mn-wh-rail {
+    flex-direction: row;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 0 10px;
+    margin: 0 0 4px;
+    align-items: stretch;
+  }
+  .mn-status-wait-hardware-page .mn-wh-rail-track {
+    flex: 1 1 auto;
+    min-height: 72px;
+    max-width: none;
+  }
+  .mn-status-wait-hardware-page .mn-wh-acts {
+    flex-direction: row;
+    border-left: 0;
+    padding-left: 0;
+    width: 100%;
+    justify-content: flex-end;
+    align-self: flex-end;
+  }
+  .mn-status-wait-hardware-page .mn-wh-media-slot {
+    flex: 0 0 88px;
+    width: 88px;
+    height: 68px;
+    margin: 0 8px 0 0;
+    order: 0;
+  }
+  .mn-status-wait-hardware-page .mn-wh-title {
+    width: 100%;
+  }
+  .mn-status-wait-hardware-page .mn-wh-head-right {
+    order: 2;
+    margin-left: auto;
+    flex: 1 1 100%;
+  }
+  .mn-status-wait-hardware-page .mn-wh-title-main {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* ─ การ์ดลอยเร่งติดตาม (แบบส้ม) ─ */
+@keyframes mn-wh-dock-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.9) rotate(-1deg);
+  }
+  70% {
+    transform: translateY(-6px) scale(1.02) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+@keyframes mn-wh-dock-bell {
+  0%, 72%, 100% { transform: rotate(0); }
+  8% { transform: rotate(16deg); }
+  16% { transform: rotate(-14deg); }
+  24% { transform: rotate(9deg); }
+  32% { transform: rotate(0); }
+}
+@keyframes mn-wh-dock-card-in {
+  0% {
+    opacity: 0;
+    transform: translateX(12px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+@keyframes mn-wh-dock-icon-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-3px) scale(1.12); }
+  70% { transform: translateY(1px) scale(1.02); }
+}
+@keyframes mn-wh-dock-float {
+  0%, 100% { box-shadow: 0 10px 32px rgba(234, 88, 12, 0.22), 0 4px 12px rgba(15, 23, 42, 0.12); }
+  50% { box-shadow: 0 14px 38px rgba(234, 88, 12, 0.28), 0 6px 16px rgba(15, 23, 42, 0.1); }
+}
+.mn-status-wait-hardware-page .mn-wh-card.is-dock-flash {
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.38);
+  border-color: #fb923c;
+}
+.mn-status-wait-hardware-page .mn-wh-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  width: min(392px, calc(100vw - 20px));
+  max-height: min(78vh, 480px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 2px solid rgba(251, 146, 60, 0.55);
+  box-shadow: 0 10px 32px rgba(234, 88, 12, 0.22), 0 4px 12px rgba(15, 23, 42, 0.12);
+  overflow: visible;
+  font-size: 0.84rem;
+  animation: mn-wh-dock-pop 0.65s cubic-bezier(0.34, 1.45, 0.64, 1) both, mn-wh-dock-float 4s ease-in-out 0.8s infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed {
+  animation: mn-wh-dock-pop 0.65s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__body,
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__foot {
+  display: none;
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed {
+  max-height: none;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+  color: #fff;
+  cursor: default;
+  user-select: none;
+  flex-shrink: 0;
+  overflow: visible;
+  min-height: 48px;
+  border-radius: 14px 14px 0 0;
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__bar {
+  border-radius: 14px;
+  cursor: default;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot {
+  position: absolute;
+  left: 4px;
+  top: -24px;
+  width: 46px;
+  height: 52px;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.2));
+  animation: mn-wh-dock-cc-move 16s linear infinite;
+  transform-origin: center bottom;
+  will-change: left, transform;
+  transition: opacity 0.35s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot.is-away {
+  opacity: 0;
+  animation-play-state: paused;
+}
+.mn-status-wait-hardware-page .mn-wh-dock--mascot-away .mn-wh-dock__mascot {
+  visibility: hidden;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly {
+  position: fixed;
+  z-index: 100;
+  width: 56px;
+  height: 62px;
+  margin: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 12px rgba(15, 23, 42, 0.28));
+  transform-origin: 50% 92%;
+  --mn-point-arm: -52deg;
+  transition:
+    left 0.9s cubic-bezier(0.33, 1, 0.32, 1),
+    top 0.9s cubic-bezier(0.33, 1, 0.32, 1),
+    transform 0.55s cubic-bezier(0.34, 1.2, 0.64, 1),
+    opacity 0.65s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-body,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-leg--l,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-leg--r,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-shadow,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-arm,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-bubble,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-mouth {
+  animation: none !important;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-body,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-leg--l,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-leg--r,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-arm,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-shadow,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-mouth,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-eye {
+  transition:
+    transform 0.5s cubic-bezier(0.33, 1, 0.32, 1),
+    opacity 0.35s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly .mn-wh-dock__mascot-shadow {
+  transform-origin: 28px 57px;
+  transform-box: fill-box;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-jump {
+  transform: scale(1.22) translateY(-22px);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-fly {
+  transform: scale(1) translateY(-4px);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-point {
+  transform: scale(1.04) translateY(0);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-point .mn-wh-dock__mascot-bubble {
+  opacity: 0;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-point .mn-wh-dock__mascot-arm {
+  transform: rotate(var(--mn-point-arm, -52deg)) translateX(3px);
+  animation: mn-wh-dock-point-phone 1.1s ease-in-out infinite;
+}
+@keyframes mn-wh-dock-point-phone {
+  0%,
+  100% {
+    transform: rotate(var(--mn-point-arm, -52deg)) translateX(2px);
+  }
+  50% {
+    transform: rotate(var(--mn-point-arm, -52deg)) translateX(7px);
+  }
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie {
+  animation: mn-wh-dock-fly-slump-root 0.88s cubic-bezier(0.42, 0, 0.22, 1) forwards;
+  opacity: 1;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-bubble {
+  opacity: 0;
+  transform: scale(0.55);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-body {
+  animation: mn-wh-dock-fly-slump-body 0.88s cubic-bezier(0.42, 0, 0.22, 1) forwards;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-leg--l {
+  animation: mn-wh-dock-fly-slump-leg-l 0.88s cubic-bezier(0.42, 0, 0.22, 1) forwards;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-leg--r {
+  animation: mn-wh-dock-fly-slump-leg-r 0.88s cubic-bezier(0.42, 0, 0.22, 1) forwards;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-arm {
+  animation: mn-wh-dock-fly-slump-arm 0.88s cubic-bezier(0.42, 0, 0.22, 1) forwards;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-shadow {
+  animation: mn-wh-dock-fly-slump-shadow 0.88s cubic-bezier(0.42, 0, 0.22, 1) forwards;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-mouth {
+  transform: scaleY(0.55);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-lie .mn-wh-dock__mascot-eye {
+  transform: scaleY(0.2);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes mn-wh-dock-fly-slump-root {
+  0% {
+    transform: scale(1.04) translateY(0);
+  }
+  45% {
+    transform: scale(1.01) translateY(8px);
+  }
+  100% {
+    transform: scale(0.98) translateY(18px);
+  }
+}
+@keyframes mn-wh-dock-fly-slump-body {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  55% {
+    transform: rotate(5deg) translateY(4px) scaleY(0.97);
+  }
+  100% {
+    transform: rotate(11deg) translateY(10px) scaleY(0.9);
+  }
+}
+@keyframes mn-wh-dock-fly-slump-leg-l {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  40% {
+    transform: rotate(14deg) translateY(2px);
+  }
+  100% {
+    transform: rotate(24deg) translateY(5px);
+  }
+}
+@keyframes mn-wh-dock-fly-slump-leg-r {
+  0% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-6deg) translateY(1px);
+  }
+  100% {
+    transform: rotate(-16deg) translateX(2px) translateY(4px);
+  }
+}
+@keyframes mn-wh-dock-fly-slump-arm {
+  0% {
+    transform: rotate(var(--mn-point-arm, -52deg)) translateX(3px);
+  }
+  100% {
+    transform: rotate(44deg) translateY(7px) translateX(-2px);
+  }
+}
+@keyframes mn-wh-dock-fly-slump-shadow {
+  0% {
+    opacity: 0.16;
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0.3;
+    transform: scaleX(1.55) scaleY(0.55);
+  }
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-vanish {
+  animation: none !important;
+  opacity: 0;
+  transform: translateY(28px) scale(0.94);
+  transition:
+    opacity 0.65s ease,
+    transform 0.65s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-vanish .mn-wh-dock__mascot-body,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-vanish .mn-wh-dock__mascot-leg--l,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-vanish .mn-wh-dock__mascot-leg--r,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-vanish .mn-wh-dock__mascot-arm,
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-fly.is-phase-vanish .mn-wh-dock__mascot-shadow {
+  animation: none !important;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-body {
+  transform-origin: 28px 46px;
+  animation: mn-wh-dock-cc-body 16s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-leg--l {
+  transform-origin: 23px 45px;
+  animation: mn-wh-dock-cc-leg-l 16s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-leg--r {
+  transform-origin: 33px 45px;
+  animation: mn-wh-dock-cc-leg-r 16s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-shadow {
+  animation: mn-wh-dock-cc-shadow 16s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-arm {
+  transform-origin: 36px 34px;
+  animation: mn-wh-dock-cc-arm 16s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-bubble {
+  opacity: 0;
+  transform-origin: 12px 16px;
+  animation: mn-wh-dock-cc-bubble 16s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__mascot-mouth {
+  transform-origin: 28px 28px;
+  animation: mn-wh-dock-cc-mouth 16s ease-in-out infinite;
+}
+/* วิ่งคุยโทร → หยุดรับสาย → วางสาย → วิ่งกลับ (วนไม่พัก) */
+@keyframes mn-wh-dock-cc-move {
+  0% { left: 6px; transform: scaleX(1); }
+  22% { left: calc(100% - 54px); transform: scaleX(1); }
+  23%, 35.5% { left: calc(100% - 54px); transform: scaleX(1); }
+  36%, 36.8% { left: calc(100% - 54px); transform: scaleX(1); }
+  37% { left: calc(100% - 54px); transform: scaleX(-1); }
+  58% { left: 6px; transform: scaleX(-1); }
+  59%, 71.5% { left: 6px; transform: scaleX(-1); }
+  72%, 72.8% { left: 6px; transform: scaleX(-1); }
+  73% { left: 6px; transform: scaleX(1); }
+  94% { left: calc(100% - 54px); transform: scaleX(1); }
+  100% { left: calc(100% - 54px); transform: scaleX(1); }
+}
+@keyframes mn-wh-dock-cc-body {
+  0%, 21.9% { transform: translateY(0) rotate(-1deg); }
+  5%, 10%, 15%, 20% { transform: translateY(-2px) rotate(1deg); }
+  23%, 35.5% { transform: translateY(0) rotate(0); }
+  26%, 32% { transform: translateY(-1px) rotate(-2deg); }
+  36%, 36.8% { transform: translateY(2px) rotate(4deg); }
+  37%, 57.9% { transform: translateY(-1px) rotate(1deg); }
+  42%, 48%, 54% { transform: translateY(-3px) rotate(-1deg); }
+  59%, 71.5% { transform: translateY(0) rotate(0); }
+  62%, 68% { transform: translateY(-1px) rotate(2deg); }
+  72%, 72.8% { transform: translateY(2px) rotate(-4deg); }
+  73%, 93.9% { transform: translateY(-1px) rotate(-1deg); }
+  78%, 84%, 90% { transform: translateY(-2px) rotate(1deg); }
+  94%, 100% { transform: translateY(0) rotate(0); }
+}
+@keyframes mn-wh-dock-cc-leg-l {
+  0%, 21.9% { transform: rotate(18deg); }
+  4% { transform: rotate(-18deg); }
+  8% { transform: rotate(18deg); }
+  12% { transform: rotate(-18deg); }
+  16% { transform: rotate(18deg); }
+  20% { transform: rotate(-16deg); }
+  23%, 36.9% { transform: rotate(5deg); }
+  37%, 57.9% { transform: rotate(-18deg); }
+  42% { transform: rotate(16deg); }
+  47% { transform: rotate(-18deg); }
+  52% { transform: rotate(16deg); }
+  57% { transform: rotate(-16deg); }
+  59%, 72.9% { transform: rotate(-5deg); }
+  73%, 93.9% { transform: rotate(18deg); }
+  78% { transform: rotate(-18deg); }
+  83% { transform: rotate(18deg); }
+  88% { transform: rotate(-18deg); }
+  93% { transform: rotate(14deg); }
+  94%, 100% { transform: rotate(5deg); }
+}
+@keyframes mn-wh-dock-cc-leg-r {
+  0%, 21.9% { transform: rotate(-18deg); }
+  4% { transform: rotate(18deg); }
+  8% { transform: rotate(-18deg); }
+  12% { transform: rotate(18deg); }
+  16% { transform: rotate(-18deg); }
+  20% { transform: rotate(16deg); }
+  23%, 36.9% { transform: rotate(-5deg); }
+  37%, 57.9% { transform: rotate(18deg); }
+  42% { transform: rotate(-16deg); }
+  47% { transform: rotate(18deg); }
+  52% { transform: rotate(-16deg); }
+  57% { transform: rotate(16deg); }
+  59%, 72.9% { transform: rotate(5deg); }
+  73%, 93.9% { transform: rotate(-18deg); }
+  78% { transform: rotate(18deg); }
+  83% { transform: rotate(-18deg); }
+  88% { transform: rotate(18deg); }
+  93% { transform: rotate(-14deg); }
+  94%, 100% { transform: rotate(-5deg); }
+}
+@keyframes mn-wh-dock-cc-shadow {
+  0%, 21.9% { transform: scaleX(0.92); opacity: 0.15; }
+  23%, 35.5% { transform: scaleX(1.08); opacity: 0.22; }
+  36%, 36.8% { transform: scaleX(1.18); opacity: 0.09; }
+  37%, 57.9% { transform: scaleX(0.9); opacity: 0.14; }
+  59%, 71.5% { transform: scaleX(1.08); opacity: 0.22; }
+  72%, 72.8% { transform: scaleX(1.18); opacity: 0.09; }
+  73%, 93.9% { transform: scaleX(0.92); opacity: 0.15; }
+  94%, 100% { transform: scaleX(1.05); opacity: 0.18; }
+}
+@keyframes mn-wh-dock-cc-arm {
+  0%, 21.9% { transform: rotate(-12deg); }
+  23%, 35.5% { transform: rotate(-3deg); }
+  36%, 36.8% { transform: rotate(48deg); }
+  37%, 57.9% { transform: rotate(12deg); }
+  59%, 71.5% { transform: rotate(3deg); }
+  72%, 72.8% { transform: rotate(-48deg); }
+  73%, 100% { transform: rotate(-12deg); }
+}
+@keyframes mn-wh-dock-cc-bubble {
+  0%, 21.9% { opacity: 0.3; transform: scale(0.5); }
+  23%, 35.5% { opacity: 1; transform: scale(1); }
+  27%, 32% { opacity: 1; transform: scale(1.08); }
+  36%, 36.8% { opacity: 0; transform: scale(0.4); }
+  37%, 57.9% { opacity: 0.25; transform: scale(0.48); }
+  59%, 71.5% { opacity: 1; transform: scale(1); }
+  63%, 68% { opacity: 1; transform: scale(1.08); }
+  72%, 72.8% { opacity: 0; transform: scale(0.4); }
+  73%, 100% { opacity: 0.3; transform: scale(0.5); }
+}
+@keyframes mn-wh-dock-cc-mouth {
+  0%, 21.9% { transform: scaleY(0.88); }
+  23%, 35.5% { transform: scaleY(1.22); }
+  36%, 36.8% { transform: scaleY(0.65); }
+  37%, 57.9% { transform: scaleY(0.88); }
+  59%, 71.5% { transform: scaleY(1.22); }
+  72%, 72.8% { transform: scaleY(0.65); }
+  73%, 100% { transform: scaleY(0.88); }
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__mascot {
+  animation: mn-wh-dock-cc-collapsed 4s ease-in-out infinite;
+  left: auto;
+  right: 48px;
+  transform: scaleX(1);
+}
+@keyframes mn-wh-dock-cc-collapsed {
+  0%, 42% { transform: translateY(0) scaleX(1); }
+  48%, 68% { transform: translateY(-2px) scaleX(1); }
+  72% { transform: translateY(0) rotate(8deg) scaleX(1); }
+  74% { transform: translateY(0) rotate(0) scaleX(1); }
+  100% { transform: translateY(0) scaleX(1); }
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__mascot-arm {
+  animation: mn-wh-dock-cc-collapsed-arm 4s ease-in-out infinite;
+}
+@keyframes mn-wh-dock-cc-collapsed-arm {
+  0%, 40% { transform: rotate(-4deg); }
+  45%, 65% { transform: rotate(-2deg); }
+  70% { transform: rotate(42deg); }
+  72%, 100% { transform: rotate(-6deg); }
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__mascot-bubble {
+  animation: mn-wh-dock-cc-collapsed-bubble 4s ease-in-out infinite;
+}
+@keyframes mn-wh-dock-cc-collapsed-bubble {
+  0%, 38% { opacity: 0; }
+  42%, 66% { opacity: 1; transform: scale(1); }
+  70%, 100% { opacity: 0; }
+}
+.mn-status-wait-hardware-page .mn-wh-dock__bar .fa-bell {
+  font-size: 1.05rem;
+  opacity: 0.95;
+  transform-origin: 50% 0;
+  animation: mn-wh-dock-bell 3.2s ease-in-out infinite;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__title {
+  flex: 1 1 auto;
+  font-weight: 700;
+  line-height: 1.25;
+  min-width: 0;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__count {
+  flex-shrink: 0;
+  min-width: 1.6rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__toggle {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__toggle:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.mn-status-wait-hardware-page .mn-wh-dock.is-collapsed .mn-wh-dock__toggle .fa-chevron-down {
+  transform: rotate(-90deg);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: linear-gradient(180deg, #fffbeb 0%, #f8fafc 48%, #f1f5f9 100%);
+  padding: 0;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__hint {
+  margin: 0;
+  padding: 8px 14px 10px;
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.35;
+  border-bottom: 1px dashed #fed7aa;
+  background: rgba(255, 255, 255, 0.65);
+}
+.mn-status-wait-hardware-page .mn-wh-dock__list {
+  list-style: none;
+  margin: 0;
+  padding: 12px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__card {
+  margin: 0;
+  padding: 0;
+  animation: mn-wh-dock-card-in 0.5s cubic-bezier(0.34, 1.35, 0.64, 1) both;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__card:nth-child(1) { animation-delay: 0.06s; }
+.mn-status-wait-hardware-page .mn-wh-dock__card:nth-child(2) { animation-delay: 0.1s; }
+.mn-status-wait-hardware-page .mn-wh-dock__card:nth-child(3) { animation-delay: 0.14s; }
+.mn-status-wait-hardware-page .mn-wh-dock__card:nth-child(4) { animation-delay: 0.18s; }
+.mn-status-wait-hardware-page .mn-wh-dock__card:nth-child(5) { animation-delay: 0.22s; }
+.mn-status-wait-hardware-page .mn-wh-dock__card:nth-child(n + 6) { animation-delay: 0.26s; }
+.mn-status-wait-hardware-page .mn-wh-dock__item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  min-height: 4.5rem;
+  padding: 12px 13px 11px;
+  border: 1px solid #fed7aa;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffffff 0%, #fffaf5 100%);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  box-shadow: 0 2px 10px rgba(234, 88, 12, 0.1);
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.45, 0.64, 1),
+    box-shadow 0.28s ease,
+    border-color 0.2s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__item:hover,
+.mn-status-wait-hardware-page .mn-wh-dock__item:focus {
+  background: linear-gradient(145deg, #fff7ed 0%, #ffffff 100%);
+  border-color: #fb923c;
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 12px 24px rgba(234, 88, 12, 0.22);
+  outline: none;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__item:hover .fa,
+.mn-status-wait-hardware-page .mn-wh-dock__item:focus .fa {
+  animation: mn-wh-dock-icon-bounce 0.55s ease;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 7px;
+  line-height: 1.4;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__row--prod {
+  margin-bottom: 9px;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__row .fa {
+  flex-shrink: 0;
+  width: 1.15rem;
+  margin-top: 2px;
+  text-align: center;
+  font-size: 0.92rem;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__row--co .fa {
+  color: #ea580c;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__row--rep .fa {
+  color: #0284c7;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__row--prod .fa {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 0.86rem;
+  line-height: 1.38;
+  word-break: break-word;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__txt--rep {
+  font-weight: 600;
+  color: #334155;
+  font-size: 0.84rem;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__txt--prod {
+  font-weight: 600;
+  color: #475569;
+  font-size: 0.82rem;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  align-items: center;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed #fde68a;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__tag--wait {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__tag--due {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__tag--due.is-today {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+.mn-status-wait-hardware-page .mn-wh-dock__foot-btn {
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #c2410c;
+  cursor: pointer;
+}
+.mn-status-wait-hardware-page .mn-wh-sheet-open .mn-wh-dock {
+  z-index: 40;
+}
+@media (max-width: 640px) {
+  .mn-status-wait-hardware-page .mn-wh-dock {
+    right: 8px;
+    bottom: 8px;
+    width: min(360px, calc(100vw - 12px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-status-wait-hardware-page .mn-wh-dock,
+  .mn-status-wait-hardware-page .mn-wh-dock__card,
+  .mn-status-wait-hardware-page .mn-wh-dock__bar .fa-bell,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-fly {
+    display: none !important;
+  }
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-body,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-leg--l,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-leg--r,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-shadow,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-arm,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-bubble,
+  .mn-status-wait-hardware-page .mn-wh-dock__mascot-mouth {
+    animation: none !important;
+  }
+  .mn-status-wait-hardware-page .mn-wh-dock__item {
+    transition: none;
+  }
 }

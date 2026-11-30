@@ -257,11 +257,29 @@
     if (key === coKey) { return; }
     coKey = key;
     for (var k = 1; k <= ROWS; k++) { if (snInfo[k]) { coMismatch(k); } }
-    if (!e && !s) { coInfo = null; show($('aj_company'), ''); show($('aj_contacts'), ''); show($('aj_addr'), ''); return; }
+    if (!e && !s) {
+      coInfo = null;
+      var pan = $('aj_co_suggest');
+      if (pan) { pan.hidden = true; }
+      show($('aj_co_actions'), '');
+      show($('aj_company'), '');
+      show($('aj_contacts'), '');
+      show($('aj_addr'), '');
+      return;
+    }
     var my = ++coSeq;
     getJson({ a: 'company', enduser: e, security: s }).then(function (info) {
       if (my !== coSeq) { return; }
       coInfo = info;
+      var pan = $('aj_co_suggest');
+      if (pan) { pan.hidden = false; }
+      var act = '';
+      if (info.last_job && info.last_job.name) {
+        act = '<button type="button" class="mn-aj-btn is-sm" data-aj-last-job>'
+          + '<i class="fa fa-magic" aria-hidden="true"></i> เติมจากใบงานล่าสุด '
+          + esc(info.last_job.mtn) + ' (' + esc(info.last_job.date) + ')</button>';
+      }
+      show($('aj_co_actions'), act);
       var html = '';
       if (info.jobs && info.jobs.length) {
         html += info.jobs.map(function (j, n) {
@@ -274,33 +292,49 @@
         html += '<div class="mn-aj-line is-warn"><i class="fa fa-cube" aria-hidden="true"></i> เครื่องสำรองที่ยังอยู่กับลูกค้า: '
           + info.spares.map(function (sp) { return '<b>' + esc(sp.sn) + '</b> (งาน ' + esc(sp.mtn) + ' ส่ง ' + esc(sp.sent) + ' ' + esc(sp.state) + ')'; }).join(', ') + '</div>';
       }
+      if (!act && !(info.contacts && info.contacts.length) && !html && !(info.spares && info.spares.length)) {
+        html = '<p class="mn-aj-note">ยังไม่มีประวัติใบงานของบริษัทนี้ — กรอกข้อมูลผู้แจ้งและที่อยู่เอง</p>';
+      }
       show($('aj_company'), html);
       var ch = (info.contacts || []).map(function (c, n) {
-        return '<button type="button" class="mn-aj-chip" data-aj-contact="' + n + '" title="ใช้ล่าสุด ' + esc(c.last) + ' งาน ' + esc(c.mtn) + '">'
+        var meta = [c.tel, c.email, c.line].filter(Boolean).join(' · ');
+        return '<button type="button" class="mn-aj-chip" data-aj-contact="' + n + '" title="งาน ' + esc(c.mtn) + ' · ' + esc(c.last) + (meta ? ' · ' + meta : '') + '">'
           + '<i class="fa fa-user" aria-hidden="true"></i> ' + esc(c.name) + (c.tel ? ' <small>' + esc(c.tel) + '</small>' : '') + '</button>';
       }).join('');
-      show($('aj_contacts'), ch ? '<span class="mn-aj-note">ผู้ติดต่อเดิม กดเพื่อใช้:</span>' + ch : '');
+      show($('aj_contacts'), ch ? '<span class="mn-aj-note">ผู้แจ้งเคยใช้กับบริษัทนี้ — กดเพื่อเติมชื่อ เบอร์ Line อีเมล:</span>' + ch : '');
       var ad = (info.addresses || []).map(function (a, n) {
-        return '<button type="button" class="mn-aj-chip is-addr" data-aj-addr="' + n + '" title="ใช้ล่าสุด ' + esc(a.last) + '">'
-          + '<i class="fa fa-map-marker" aria-hidden="true"></i> ' + esc(a.name) + (a.tel ? ' ' + esc(a.tel) : '') + ' <small>' + esc(a.address) + '</small></button>';
+        return '<button type="button" class="mn-aj-chip is-addr" data-aj-addr="' + n + '" title="ใบงานล่าสุด ' + esc(a.last) + '">'
+          + '<i class="fa fa-map-marker" aria-hidden="true"></i> ' + esc(a.name) + (a.tel ? ' ' + esc(a.tel) + ' · ' : ' ') + '<small>' + esc(a.address) + '</small></button>';
       }).join('');
-      show($('aj_addr'), ad ? '<span class="mn-aj-note">ที่อยู่ส่งสำรองเดิม กดเพื่อใช้:</span>' + ad : '');
-    }).catch(function () { coKey = ''; });
+      show($('aj_addr'), ad ? '<span class="mn-aj-note">ที่อยู่ส่งสำรองเคยใช้ — กดเพื่อเติมผู้รับ เบอร์ ที่อยู่:</span>' + ad : '');
+    }).catch(function () {
+      coKey = '';
+      var pan = $('aj_co_suggest');
+      if (pan) { pan.hidden = true; }
+    });
+  }
+
+  function useLastJob(j) {
+    if (!j || !j.name) { return; }
+    useContact({ name: j.name, tel: j.tel, line: j.line, email: j.email });
+    if (j.address) { useAddress(j.address); }
   }
 
   function useContact(c) {
+    var line = unpackReportLine(c.line);
     setVal('ts_report_name', c.name);
-    setVal('ts_report_tel', fmtPhones(c.tel));
-    setVal('ts_report_line', c.line);
+    setVal('ts_report_tel', fmtMobile10(c.tel));
+    setVal('ts_report_line', line.name);
+    setVal('ts_report_line_url', line.url);
     setVal('ts_report_email', c.email);
     setVal('ts_address_name', c.name, true);
-    setVal('ts_address_tel', fmtPhones(c.tel), true);
+    setVal('ts_address_tel', fmtMobile10(c.tel), true);
     saveDraftSoon();
   }
 
   function useAddress(a) {
     setVal('ts_address_name', a.name);
-    setVal('ts_address_tel', fmtPhones(a.tel));
+    setVal('ts_address_tel', fmtMobile10(a.tel));
     setVal('ts_address1', a.address);
     setVal('ts_address2', '');
     saveDraftSoon();
@@ -379,43 +413,117 @@
     if ((tries || 0) < 15) { setTimeout(function () { pickSpare(i, sn, (tries || 0) + 1); }, 200); }
   }
 
-  // ─ 8. เบอร์โทร ────────────────────────────────────────────────────────────
+  // ─ 8. เบอร์มือถือ (ช่อง add_job: ตัวเลข 10 หลัก → 000-000-0000) ───────────
 
-  function fmtPhone(raw) {
-    var d = String(raw).replace(/\D/g, '');
-    if (d.indexOf('66') === 0 && (d.length === 11 || d.length === 10)) { d = '0' + d.slice(2); }
-    if (d.length === 10 && /^0[689]/.test(d)) { return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6); }
-    if (d.length === 9 && /^02/.test(d)) { return '02-' + d.slice(2, 5) + '-' + d.slice(5); }
-    if (d.length === 9 && /^0[3-7]/.test(d)) { return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6); } // เบอร์บ้านต่างจังหวัด (มือถือต้อง 10 หลัก)
-    return null;
+  function mobile10Digits(raw) {
+    var d = String(raw || '').replace(/\D/g, '');
+    if (d.indexOf('66') === 0 && d.length >= 10) { d = '0' + d.slice(2); }
+    if (d.length > 10) { d = d.slice(0, 10); }
+    return d;
   }
 
-  /** หลายเบอร์ในช่องเดียว (คั่น , / หรือ "และ") จัดทีละเบอร์ ส่วนที่ไม่ใช่เบอร์คงไว้ */
-  function fmtPhones(raw) {
-    raw = String(raw || '').trim();
-    if (!raw) { return ''; }
-    return raw.replace(/(?:\+?66|0)[\d\s\-]{7,13}\d/g, function (m) { var f = fmtPhone(m); return f || m; });
+  function fmtMobile10(d) {
+    d = mobile10Digits(d);
+    if (!d) { return ''; }
+    if (d.length <= 3) { return d; }
+    if (d.length <= 6) { return d.slice(0, 3) + '-' + d.slice(3); }
+    return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6, 10);
   }
 
-  function phoneOk(raw) {
+  function phoneMobile10Ok(raw) {
     raw = String(raw || '').trim();
     if (!raw) { return true; }
-    var parts = raw.match(/(?:\+?66|0)[\d\s\-]{7,13}\d/g);
-    if (!parts) { return false; }
-    return parts.every(function (p) { return fmtPhone(p) !== null; });
+    var d = mobile10Digits(raw);
+    return d.length === 10;
   }
 
-  function bindPhone(id) {
+  function bindMobile10(id) {
     var el = $(id);
     if (!el) { return; }
-    el.setAttribute('inputmode', 'tel');
-    el.addEventListener('blur', function () {
+    el.setAttribute('inputmode', 'numeric');
+    function refresh(warnOnly) {
       var before = el.value;
-      el.value = fmtPhones(el.value);
-      el.classList.toggle('mn-aj-warn', !phoneOk(el.value));
-      el.title = phoneOk(el.value) ? '' : 'เบอร์ไม่ครบหรือรูปแบบไม่ถูก ตรวจอีกครั้ง';
-      // ช่องผู้รับสำรองที่เคยคัดลอกค่าเดิมมา ให้ตามรูปแบบใหม่ด้วย
-      if (id === 'ts_report_tel' && val('ts_address_tel') === before.trim()) { $('ts_address_tel').value = el.value; }
+      var d = mobile10Digits(el.value);
+      el.value = fmtMobile10(d);
+      var ok = phoneMobile10Ok(el.value);
+      el.classList.toggle('mn-aj-warn', el.value !== '' && !ok);
+      el.title = ok || el.value === '' ? '' : 'ใส่ตัวเลขมือถือ 10 หลัก (เช่น 081-234-5678)';
+      if (!warnOnly && id === 'ts_report_tel') {
+        var ad = $('ts_address_tel');
+        var adDigits = ad ? mobile10Digits(ad.value) : '';
+        var beforeDigits = mobile10Digits(before);
+        if (ad && (ad.value === '' || adDigits === beforeDigits)) { ad.value = el.value; refreshWarn(ad); }
+      }
+    }
+    function refreshWarn(node) {
+      if (!node) { return; }
+      node.value = fmtMobile10(mobile10Digits(node.value));
+      var ok = phoneMobile10Ok(node.value);
+      node.classList.toggle('mn-aj-warn', node.value !== '' && !ok);
+    }
+    el.addEventListener('input', function () {
+      var d = mobile10Digits(el.value);
+      el.value = fmtMobile10(d);
+      var ok = phoneMobile10Ok(el.value);
+      el.classList.toggle('mn-aj-warn', el.value !== '' && !ok);
+    });
+    el.addEventListener('blur', function () { refresh(false); });
+    el.addEventListener('paste', function (ev) {
+      ev.preventDefault();
+      var text = (ev.clipboardData || window.clipboardData).getData('text');
+      el.value = fmtMobile10(text);
+      refresh(false);
+    });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+      var allow = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (allow.indexOf(ev.key) >= 0) { return; }
+      if (ev.key.length === 1 && /\D/.test(ev.key)) { ev.preventDefault(); }
+    });
+  }
+
+  var LINE_STORE_SEP = '\n';
+
+  /** แยกชื่อ Line / URL ที่เก็บใน ts_report_line (รูปแบบเก่า = ชื่ออย่างเดียว) */
+  function unpackReportLine(stored) {
+    var s = String(stored || '').trim();
+    if (!s) { return { name: '', url: '' }; }
+    var ix = s.indexOf(LINE_STORE_SEP);
+    if (ix >= 0) {
+      return { name: s.slice(0, ix).trim(), url: s.slice(ix + 1).trim() };
+    }
+    if (/^https?:\/\//i.test(s)) { return { name: '', url: s }; }
+    return { name: s, url: '' };
+  }
+
+  function packReportLine(name, url) {
+    name = String(name || '').trim();
+    url = String(url || '').trim();
+    if (name === '' && url === '') { return ''; }
+    if (url === '') { return name; }
+    if (name === '') { return url; }
+    return name + LINE_STORE_SEP + url;
+  }
+
+  function lineUrlOk(url) {
+    url = String(url || '').trim();
+    if (url === '') { return true; }
+    try {
+      var u = new URL(url);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch (e) { return false; }
+  }
+
+  function bindLineUrl() {
+    var el = $('ts_report_line_url');
+    if (!el) { return; }
+    el.addEventListener('blur', function () {
+      var u = el.value.trim();
+      el.classList.toggle('mn-aj-warn', u !== '' && !lineUrlOk(u));
+      el.title = lineUrlOk(u) || u === '' ? '' : 'ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https:// (เช่น line.me)';
+    });
+    el.addEventListener('input', function () {
+      if (el.classList.contains('mn-aj-warn') && lineUrlOk(el.value)) { el.classList.remove('mn-aj-warn'); el.title = ''; }
     });
   }
 
@@ -439,7 +547,10 @@
       if (g1 || g2) { need('ts_enduser_com', g2 ? 'บริษัทผู้ว่าจ้าง' : 'บริษัท End user', val('ts_enduser_com') !== ''); }
       if (g2) { need('ts_security_com', 'บริษัท รปภ.', val('ts_security_com') !== ''); }
       need('ts_report_name', 'ชื่อผู้แจ้ง', val('ts_report_name') !== '');
+      if (val('ts_report_tel') !== '') { need('ts_report_tel', 'เบอร์ผู้แจ้ง (ตัวเลข 10 หลัก)', phoneMobile10Ok(val('ts_report_tel'))); }
+      if (val('ts_report_line_url') !== '') { need('ts_report_line_url', 'ลิงก์ Line', lineUrlOk(val('ts_report_line_url'))); }
       if (g1 || g2) { need('ts_radio_address1', 'ส่งสำรองไปที่ (หน้างาน/บริษัท รปภ.)', $('ts_radio_address1').checked || $('ts_radio_address2').checked); }
+      if (val('ts_address_tel') !== '') { need('ts_address_tel', 'เบอร์ผู้รับ (ตัวเลข 10 หลัก)', phoneMobile10Ok(val('ts_address_tel'))); }
     }
     for (var i = 1; i <= rowCount(); i++) {
       var hasAny = val('pd_mtn' + i) !== '' || val('sn_mtn' + i) !== '' || val('cause_mtn' + i) !== '';
@@ -520,6 +631,15 @@
     loadCompanySoon();
     for (var j = 1; j <= (d.rows || 1); j++) { if (val('sn_mtn' + j)) { snLookup(j); } }
     loadMedia();
+    if ($('ts_report_line') && $('ts_report_line_url') && !f.ts_report_line_url && f.ts_report_line) {
+      var legacyLine = unpackReportLine(f.ts_report_line);
+      $('ts_report_line').value = legacyLine.name;
+      $('ts_report_line_url').value = legacyLine.url;
+    }
+    ['ts_report_tel', 'ts_address_tel'].forEach(function (id) {
+      var ph = $(id);
+      if (ph && ph.value) { ph.value = fmtMobile10(ph.value); }
+    });
     draftOff = false;
   }
 
@@ -582,15 +702,17 @@
       var el = $(id);
       if (el) { el.addEventListener('change', loadCompanySoon); el.addEventListener('blur', loadCompanySoon); }
     });
-    bindPhone('ts_report_tel');
-    bindPhone('ts_address_tel');
+    bindMobile10('ts_report_tel');
+    bindMobile10('ts_address_tel');
+    bindLineUrl();
 
     doc.addEventListener('click', function (ev) {
       var t = ev.target;
       if (t.closest('.result p, .result_sec p')) { setTimeout(loadCompanySoon, 30); return; }
       var b = t.closest('[data-aj-contact],[data-aj-addr],[data-aj-sym],[data-aj-spare],[data-aj-job]');
       if (!b) { return; }
-      if (b.hasAttribute('data-aj-contact') && coInfo) { useContact(coInfo.contacts[+b.getAttribute('data-aj-contact')]); }
+      if (b.hasAttribute('data-aj-last-job') && coInfo && coInfo.last_job) { useLastJob(coInfo.last_job); }
+      else if (b.hasAttribute('data-aj-contact') && coInfo) { useContact(coInfo.contacts[+b.getAttribute('data-aj-contact')]); }
       else if (b.hasAttribute('data-aj-addr') && coInfo) { useAddress(coInfo.addresses[+b.getAttribute('data-aj-addr')]); }
       else if (b.hasAttribute('data-aj-sym')) { toggleSymptom(+b.getAttribute('data-aj-sym'), b.getAttribute('data-id')); }
       else if (b.hasAttribute('data-aj-spare')) { pickSpare(+b.getAttribute('data-aj-spare'), b.getAttribute('data-sn')); }
@@ -644,6 +766,38 @@
       + '<i class="fa ' + (ok ? 'fa-check' : 'fa-circle-o') + '" aria-hidden="true"></i> ' + esc(text) + '</button>';
   }
 
+  /** ป้ายเลือกส่งสำรอง (หน้างาน/รปภ.) ยังแสดงอยู่หรือไม่ */
+  function addressRadioVisible() {
+    var a = $('at_site');
+    var b = $('at_security');
+    function shown(el) { return el && el.style.display !== 'none'; }
+    return shown(a) || shown(b);
+  }
+
+  /** ที่ส่งสำรองครบ: เลือกปลายทาง (ถ้ามีป้าย) + ผู้รับ เบอร์ ที่อยู่ ตำบลครบ */
+  function spareShipComplete() {
+    var r1 = $('ts_radio_address1');
+    var r2 = $('ts_radio_address2');
+    if (addressRadioVisible() && r1 && r2 && !r1.checked && !r2.checked) { return false; }
+    var ids = ['ts_address_name', 'ts_address_tel', 'ts_address1', 'ts_address2'];
+    for (var i = 0; i < ids.length; i++) {
+      if (val(ids[i]) === '') { return false; }
+    }
+    return phoneMobile10Ok(val('ts_address_tel'));
+  }
+
+  function spareShipGoId() {
+    var r1 = $('ts_radio_address1');
+    var r2 = $('ts_radio_address2');
+    if (addressRadioVisible() && r1 && r2 && !r1.checked && !r2.checked) { return 'ts_radio_address1'; }
+    var ids = ['ts_address_name', 'ts_address_tel', 'ts_address1', 'ts_address2'];
+    for (var j = 0; j < ids.length; j++) {
+      if (val(ids[j]) === '') { return ids[j]; }
+    }
+    if (!phoneMobile10Ok(val('ts_address_tel'))) { return 'ts_address_tel'; }
+    return 'ts_address_name';
+  }
+
   function updateSummary() {
     var box = $('aj_status');
     if (!box) { return; }
@@ -669,8 +823,8 @@
     }
     out.push(chip(done === n, done === n ? n + ' เครื่อง' : 'เครื่อง ' + done + '/' + n, firstMiss || 'pd_mtn1'));
     if (neu && (g1 || g2)) {
-      var shipOk = $('ts_radio_address1').checked || $('ts_radio_address2').checked;
-      out.push(chip(shipOk, shipOk ? 'ที่ส่งสำรอง' : 'ยังไม่เลือกที่ส่งสำรอง', 'ts_radio_address1'));
+      var shipOk = spareShipComplete();
+      out.push(chip(shipOk, shipOk ? 'ที่ส่งสำรอง' : 'ที่ส่งสำรองยังไม่ครบ', spareShipGoId()));
     }
     box.innerHTML = out.join('');
     var need = box.querySelectorAll('.is-need').length;
@@ -1013,7 +1167,14 @@
     return true;
   }
 
-  window.mnAddJobAssist = { validate: function (ex) { return mediaReady() && validate(ex); }, onSubmit: clearDraft, fmtPhones: fmtPhones };
+  window.mnAddJobAssist = {
+    validate: function (ex) { return mediaReady() && validate(ex); },
+    onSubmit: clearDraft,
+    packReportLine: packReportLine,
+    phoneMobile10Ok: phoneMobile10Ok,
+    lineUrlOk: lineUrlOk,
+    fmtMobile10: fmtMobile10
+  };
 
   if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();

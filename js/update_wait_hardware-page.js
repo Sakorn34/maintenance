@@ -7,6 +7,50 @@
 (function (global) {
   'use strict';
 
+  /**
+   * Purpose:
+   * แปลงวันที่แบบ วว/ดด/ปปปป เป็น Y-m-d
+   *
+   * Parameters สำคัญ:
+   * - s: สตริงวันที่
+   *
+   * Return value:
+   * - string Y-m-d หรือ '' ถ้าไม่ถูกต้อง
+   */
+  function mnUpdateWaitHwParseDmy(s) {
+    var raw = (s || '').trim();
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+    if (!m) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        return raw;
+      }
+      return '';
+    }
+    var d = parseInt(m[1], 10);
+    var mo = parseInt(m[2], 10);
+    var y = parseInt(m[3], 10);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) {
+      return '';
+    }
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
+      return '';
+    }
+    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
+
+  /**
+   * Purpose:
+   * แปลง Y-m-d เป็น วว/ดด/ปปปป สำหรับแสดงในช่อง
+   */
+  function mnUpdateWaitHwFormatDmy(ymd) {
+    var p = String(ymd || '').split('-');
+    return p.length === 3 ? parseInt(p[2], 10) + '/' + parseInt(p[1], 10) + '/' + p[0] : '';
+  }
+
+  global.mnUpdateWaitHwParseDmy = mnUpdateWaitHwParseDmy;
+  global.mnUpdateWaitHwFormatDmy = mnUpdateWaitHwFormatDmy;
+
   var mnUpdateWaitHwAllowedInsurance = [
     'อยู่ในประกัน',
     'หมดประกัน',
@@ -56,8 +100,9 @@
       }
       return;
     }
-    if (!wDateBuy || wDateBuy.value === '') {
-      global.mnMaintenanceFlowAlert('กรุณาระบุ วันที่ซื้อ', 'warning');
+    var buyYmd = wDateBuy ? mnUpdateWaitHwParseDmy(wDateBuy.value) : '';
+    if (!wDateBuy || buyYmd === '') {
+      global.mnMaintenanceFlowAlert('กรุณาระบุ วันที่ซื้อเป็น วว/ดด/ปปปป', 'warning');
       if (wDateBuy) {
         wDateBuy.focus();
       }
@@ -83,11 +128,14 @@
     var q = 'trp_id=' + encodeURIComponent(String(id))
       + '&w_date_receive=' + encodeURIComponent(wDateReceive.value)
       + '&w_sn=' + encodeURIComponent(wSn.value)
-      + '&w_date_buy=' + encodeURIComponent(wDateBuy.value)
+      + '&w_date_buy=' + encodeURIComponent(buyYmd)
       + '&w_repair_age=' + encodeURIComponent(wRepairAge ? wRepairAge.value : '')
       + '&w_insurance=' + encodeURIComponent(wInsurance ? wInsurance.value : '')
       + '&w_repair_inform=' + encodeURIComponent(wRepairInform ? wRepairInform.value : '')
       + '&trp_user_recive_ma=' + encodeURIComponent(maUser.value);
+    if (document.body && document.body.classList.contains('mn-wh-sheet-embed')) {
+      q += '&embed=1';
+    }
     global.location = 'save_wait_hardware?' + q;
   }
 
@@ -172,7 +220,7 @@
     if (!inputEl || !global.jQuery) {
       return;
     }
-    var inputVal = inputEl.value;
+    var inputVal = mnUpdateWaitHwParseDmy(inputEl.value) || inputEl.value;
     global.jQuery.get('cal_lifetime', { term: inputVal })
       .done(function (data) {
         var ageEl = document.getElementById('w_repair_age');
@@ -185,28 +233,6 @@
       .fail(function () {
         global.mnMaintenanceFlowAlert('ไม่สามารถคำนวณอายุเครื่องได้ กรุณาลองใหม่', 'danger');
       });
-  };
-
-  /**
-   * Purpose:
-   * ตรวจ S/N ตัวแรกต้องเป็น A–Z, a–z หรือ 0–9
-   *
-   * Parameters สำคัญ:
-   * - e: event จาก keypress
-   *
-   * Return value:
-   * - undefined
-   */
-  global.mnUpdateWaitHwCheckSnFirstChar = function (e) {
-    var strValue = e.target.value;
-    if (strValue.length === 1) {
-      var c = strValue.charCodeAt(0);
-      if ((c >= 65 && c <= 90) || (c >= 48 && c <= 57) || (c >= 97 && c <= 122)) {
-        return;
-      }
-      global.mnMaintenanceFlowAlert('S/N ต้องขึ้นต้นด้วย [A-Z, 0-9, a-z] เท่านั้น!!!', 'warning');
-      e.target.value = '';
-    }
   };
 
   global.addEventListener('load', function () {

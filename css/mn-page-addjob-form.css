@@ -40,8 +40,10 @@
 .mn-addjob-form-page .mn-ajf-seg input:focus-visible + span { outline: 2px solid #38bdf8; outline-offset: -2px; }
 .mn-addjob-form-page .mn-ajf-seg input.mn-aj-miss + span { background: #fff5f5; color: #b91c1c; }
 /* ในการ์ด: ปุ่มแบ่งความกว้างเท่ากันเต็มแถว (ไม่เหลือที่โล่ง) */
-.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg span { display: block; text-align: center; padding: 8px 10px; }
+.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg,
+.mn-addjob-form-page .mn-ajf-band__body > .mn-ajf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg span,
+.mn-addjob-form-page .mn-ajf-band__body > .mn-ajf-seg span { display: block; text-align: center; padding: 8px 10px; }
 
 /* ─ สองคอลัมน์ + คอลัมน์แคบความคืบหน้าขวาสุด (โหมดเพิ่มเครื่องเข้างานเดิม: ซ่อนคอลัมน์ซ้าย เครื่องซ่อมขยายเต็ม) ─ */
 .mn-addjob-form-page .mn-ajf-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 190px; align-items: start; gap: 14px; }
@@ -84,14 +86,49 @@
 .mn-addjob-form-page .mn-ajf-card__link { margin-left: auto; font-size: 0.8rem; font-weight: 400; text-decoration: none; }
 .mn-addjob-form-page .mn-ajf-hint { margin: 0; font-size: 0.82rem; color: var(--mn-text-muted, #64748b); }
 
+/* ─ การ์ดรวมซ้าย (ลูกค้า + ส่งสำรอง + หมายเหตุ) แบบ B: แถบหัวข้อพื้นฟ้าอ่อน ─ */
+.mn-addjob-form-page .mn-ajf-card--unified {
+  padding: 0; gap: 0; overflow: hidden;
+}
+.mn-addjob-form-page .mn-ajf-band {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  padding: 9px 14px; font-size: 0.92rem; font-weight: 600; color: #075985;
+  background: linear-gradient(90deg, #e0f2fe, #f8fafc);
+  border-bottom: 1px solid #dbeafe;
+}
+.mn-addjob-form-page .mn-ajf-band .fa { width: 1.1rem; text-align: center; color: var(--mn-accent, #0369a1); }
+.mn-addjob-form-page .mn-ajf-band__body {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px;
+}
+.mn-addjob-form-page .mn-ajf-card--unified > .mn-ajf-band:first-child { border-top: 0; }
+.mn-addjob-form-page .mn-ajf-card--unified .mn-ajf-band__body + .mn-ajf-band { margin-top: 2px; }
+.mn-addjob-form-page .mn-ajf-card--unified #mn-addjob-remarks-block .mn-ajf-band__body { padding-bottom: 16px; }
+.mn-addjob-form-page .mn-ajf-sub--in-band {
+  border-top-style: solid; margin-top: 8px; padding-top: 10px;
+}
+
 /* ─ ช่องกรอก: ชื่อกำกับอยู่บน ─ */
 .mn-addjob-form-page .mn-ajf-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; position: relative; }
 .mn-addjob-form-page .mn-ajf-f > label { margin: 0; font-size: 0.8rem; color: var(--mn-text-muted, #64748b); font-weight: 500; }
 .mn-addjob-form-page .mn-ajf-f > label:empty { display: none; }
+.mn-addjob-form-page .mn-ajf-hint--tight { margin-top: 2px; font-size: 0.75rem; line-height: 1.35; }
+.mn-addjob-form-page .mn-ajf-f--line-link > label {
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.mn-addjob-form-page .mn-ajf-f--line-link > label .fa { color: #16a34a; font-size: 0.95rem; }
 .mn-addjob-form-page .mn-ajf-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .mn-addjob-form-page .mn-ajf input[type="text"],
+.mn-addjob-form-page .mn-ajf input[type="url"],
 .mn-addjob-form-page .mn-ajf textarea,
 .mn-addjob-form-page .mn-ajf select { width: 100% !important; max-width: 100%; box-sizing: border-box; }
+/* กันพื้นฟ้า autofill ไม่ให้ต่างจากช่องอื่น */
+.mn-addjob-form-page .mn-ajf input:-webkit-autofill,
+.mn-addjob-form-page .mn-ajf input:-webkit-autofill:hover,
+.mn-addjob-form-page .mn-ajf input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--mn-text, #0f172a);
+  box-shadow: 0 0 0 1000px var(--mn-surface, #fff) inset;
+  transition: background-color 99999s ease-out 0s;
+}
 
 /* ช่องบริษัทที่ยังไม่ใช้ (ยังไม่เลือกประเภท / End user ไม่มี รปภ.) ไม่กินที่ */
 .mn-addjob-form-page .search-box-user:has(#ts_enduser_com[style*="none"]),

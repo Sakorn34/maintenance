@@ -108,6 +108,7 @@
 .mn-addjob-page .mn-form-centered input[type="date"],
 .mn-addjob-page .mn-form-centered input[type="tel"],
 .mn-addjob-page .mn-form-centered input[type="email"],
+.mn-addjob-page .mn-form-centered input[type="url"],
 .mn-addjob-page .mn-form-centered textarea,
 .mn-addjob-page .mn-form-centered select {
   width: 100%;
@@ -137,6 +138,7 @@
 .mn-addjob-page input[type="date"],
 .mn-addjob-page input[type="tel"],
 .mn-addjob-page input[type="email"],
+.mn-addjob-page input[type="url"],
 .mn-addjob-page textarea,
 .mn-addjob-page select {
   font-family: inherit;
@@ -360,4 +362,26 @@
   text-align: center;
   color: #64748b;
   padding: 1rem;
+}
+
+/* ไอคอนเครื่องสำรอง fa-exchange — ตรงหัวกรอบ is-spare ใน detail_job */
+.mn-addjob-page .mn-spare-exchange-ic {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #0369a1;
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex: none;
+  box-sizing: border-box;
+}
+.mn-addjob-page a.mn-spare-exchange-ic {
+  text-decoration: none !important;
+}
+.mn-addjob-page a.mn-spare-exchange-ic:hover {
+  filter: brightness(1.08);
+  color: #fff !important;
 }

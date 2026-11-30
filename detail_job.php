@@ -667,7 +667,7 @@ jQuery(document).ready(function ($) {
                 $btns .= '<a class="mn-dj-edit-spare-btn" href="' . dj_h($mc['spare_add_href']) . '" title="เพิ่มเครื่องสำรองให้รายการซ่อมนี้"><i class="fa fa-plus"></i> เพิ่มเครื่องสำรอง</a>';
             }
             echo '<section class="mn-dj2-set is-spare" data-sp-trp="' . (int) $mc['trp_id'] . '" data-sp-product="' . dj_h($mc['product']) . '" data-sp-opts="' . dj_h(json_encode($mc['spare_sn_opts'], JSON_UNESCAPED_UNICODE)) . '">'
-                . '<div class="mn-dj2-set-h"><span class="mn-dj2-set-ic"><i class="fa fa-exchange" aria-hidden="true"></i></span><b>เครื่องสำรอง</b>' . $chip
+                . '<div class="mn-dj2-set-h"><span class="mn-dj2-set-ic mn-spare-exchange-ic"><i class="fa fa-exchange" aria-hidden="true"></i></span><b>เครื่องสำรอง</b>' . $chip
                 . '<span class="mn-dj2-sp"></span>' . $btns . '</div><div class="mn-dj2-set-b">';
             if (!$units) {
                 echo '<p class="mn-dj2-pendtxt">ไม่มีเครื่องสำรอง</p>';

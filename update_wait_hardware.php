@@ -44,6 +44,7 @@ $trp_buy_date = maintenance_flow_db_text_to_utf8(isset($row['trp_buy_date']) ? $
 // วันที่รับเครื่อง: ใช้ค่าที่บันทึกไว้ ถ้ายังไม่มีใส่วันนี้ให้ก่อน (แก้ได้)
 $trp_receive_date = trim((string) maintenance_flow_db_text_to_utf8(isset($row['trp_receive_date']) ? $row['trp_receive_date'] : ''));
 $w_date_receive_value = preg_match('/^\d{4}-\d{2}-\d{2}$/', $trp_receive_date) && $trp_receive_date !== '0000-00-00' ? $trp_receive_date : date('Y-m-d');
+$w_date_buy_display = maintenance_flow_format_date_th($trp_buy_date);
 
 $warranty_suggestion = maintenance_warranty_suggest_insurance($connect, $trp_product, $trp_buy_date, $trp_sn, $trp_id);
 if (!$trp_insurance_valid && $warranty_suggestion['value'] !== null) {
@@ -84,6 +85,8 @@ if ($rh_sp) {
     mysqli_stmt_close($rh_sp);
 }
 
+$mn_wh_sheet_embed = maintenance_flow_get_int($_GET, 'embed', 0) === 1;
+
 maintenance_db_odbc_close($connect);
 $h = 'maintenance_status_logistic_h';
 ?>
@@ -116,12 +119,14 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
 <script type="text/javascript" src="js/update_wait_hardware-page.js?v=<?php echo filemtime(__DIR__ . '/js/update_wait_hardware-page.js'); ?>"></script>
 <script type="text/javascript" src="js/warranty-timeline.js?v=<?php echo filemtime(__DIR__ . '/js/warranty-timeline.js'); ?>"></script>
 <script type="text/javascript" src="js/buy-date-suggest.js?v=<?php echo filemtime(__DIR__ . '/js/buy-date-suggest.js'); ?>"></script>
+<script type="text/javascript" src="js/update_wait_hw-sn-suggest.js?v=<?php echo filemtime(__DIR__ . '/js/update_wait_hw-sn-suggest.js'); ?>"></script>
 <script type="text/javascript">
 window.mnWarrantyMonths = <?php echo json_encode($warranty_suggestion['product_months']); ?>;
 window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warranty'] !== null) ? 'true' : 'false'; ?>;
 </script>
 </head>
-<body class="mn-addjob-page mn-wait-hardware-flow-page mn-update-wait-hardware-page mn-rh-page">
+<body class="mn-addjob-page mn-wait-hardware-flow-page mn-update-wait-hardware-page mn-rh-page<?php echo $mn_wh_sheet_embed ? ' mn-wh-sheet-embed' : ''; ?>">
+  <?php if (!$mn_wh_sheet_embed) { ?>
   <div class="header">
     <?php
     $page = 'status_wait_hardware';
@@ -129,6 +134,7 @@ window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warrant
     ?>
     <div class="progress-container"><div class="progress-bar" id="myBar"></div></div>
   </div>
+  <?php } ?>
   <div class="content mn-workspace">
     <div class="mn-rh">
       <!-- หัวงาน: เลขใบงาน ลูกค้า สถานะ -->
@@ -177,11 +183,12 @@ window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warrant
         <section class="mn-rh-panel">
           <h2 class="mn-rh-panel__head"><i class="fa fa-check-square-o" aria-hidden="true"></i> บันทึกรับเครื่อง</h2>
           <div class="mn-rh-panel__body">
-            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_sn">S/N</label><span class="mn-rh-v">
-              <input type="text" class="mn-rh-in" name="w_sn" id="w_sn" value="<?php echo $h($trp_sn); ?>" placeholder="ยิงบาร์โค้ดหรือพิมพ์ S/N" autocomplete="off" onkeypress="mnUpdateWaitHwCheckSnFirstChar(event);" />
+            <div class="mn-rh-kv"><label class="mn-rh-k" for="w_sn">S/N</label><span class="mn-rh-v mn-rh-sn-field">
+              <input type="text" class="mn-rh-in" name="w_sn" id="w_sn" value="<?php echo $h($trp_sn); ?>" data-product="<?php echo $h($trp_product); ?>" placeholder="ยิงบาร์โค้ดหรือพิมพ์ S/N" autocomplete="off" spellcheck="false" autocapitalize="characters" />
+              <div id="w_sn_suggest" class="mn-rh-sn-suggest" role="listbox" aria-label="S/N ที่แนะนำ" hidden></div>
             </span></div>
             <div class="mn-rh-kv"><label class="mn-rh-k" for="w_date_buy">วันที่ซื้อ</label><span class="mn-rh-v">
-              <input type="date" class="mn-rh-in mn-rh-date" name="w_date_buy" id="w_date_buy" onchange="mnUpdateWaitHwCalAgeUse();" value="<?php echo $h($trp_buy_date); ?>" />
+              <input type="text" class="mn-rh-in mn-rh-date" name="w_date_buy" id="w_date_buy" onchange="mnUpdateWaitHwCalAgeUse();" value="<?php echo $h($w_date_buy_display); ?>" placeholder="วว/ดด/ปปปป" inputmode="numeric" autocomplete="off" maxlength="10" />
               <div class="mn-bds" id="w_buy_suggest" aria-live="polite" data-trp="<?php echo (int) $trp_id; ?>"></div>
             </span></div>
             <div class="mn-rh-kv"><label class="mn-rh-k" for="w_repair_age">อายุเครื่อง</label><span class="mn-rh-v">
@@ -210,7 +217,7 @@ window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warrant
             <span class="mn-rh-who"><i class="fa fa-user" aria-hidden="true"></i> <?php echo $h($mn_logistic_recorder_value !== '' ? $mn_logistic_recorder_value : '-'); ?></span>
             <label class="mn-rh-who" for="w_date_receive">รับวันที่ <input type="date" class="mn-rh-in mn-rh-date" name="w_date_receive" id="w_date_receive" value="<?php echo $h($w_date_receive_value); ?>" /></label>
             <span class="mn-rh-actions">
-              <a class="mn-rh-btn is-ghost" href="status_wait_hardware">กลับ</a>
+              <a class="mn-rh-btn is-ghost" href="status_wait_hardware"<?php echo $mn_wh_sheet_embed ? ' id="mn_uwh_sheet_back"' : ''; ?>>กลับ</a>
               <a class="mn-rh-btn" href="javascript:void(0);" onclick="mnUpdateWaitHwSaveStatus(<?php echo (int) $trp_id; ?>);">บันทึกรับเครื่อง</a>
             </span>
           </footer>
@@ -231,6 +238,20 @@ window.mnRepairWarrantyActive = <?php echo ($warranty_suggestion['repair_warrant
       t.focus();
     });
   })();
+  <?php if ($mn_wh_sheet_embed) { ?>
+  (function () {
+    var b = document.getElementById('mn_uwh_sheet_back');
+    if (!b) { return; }
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.mnWhSheetClose === 'function') {
+          window.parent.mnWhSheetClose();
+        }
+      } catch (e) { /* cross-frame */ }
+    });
+  })();
+  <?php } ?>
   </script>
 </body>
 </html>

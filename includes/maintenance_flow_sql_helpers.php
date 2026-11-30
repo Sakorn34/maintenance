@@ -133,6 +133,8 @@ if (!function_exists('maintenance_flow_fetch_repair_with_transac')) {
             return null;
         }
         $sql = 'SELECT tr.trp_id AS trp_id, tr.trp_ts_id AS trp_ts_id, tr.trp_product AS trp_product, tr.trp_sn AS trp_sn, '
+            . 'tr.trp_contact_pickup AS trp_contact_pickup, tr.trp_user_inform AS trp_user_inform, tr.trp_date_pickup AS trp_date_pickup, '
+            . 'tr.trp_logistics_pickup AS trp_logistics_pickup, '
             . 'tr.trp_repair_inform AS trp_repair_inform, tr.trp_repair_age AS trp_repair_age, tr.trp_insurance AS trp_insurance, '
             . 'tr.trp_backup AS trp_backup, tr.trp_buy_date AS trp_buy_date, tr.trp_receive_date AS trp_receive_date, '
             . 'tr.trp_status_job AS trp_status_job, tr.trp_user_recive_ma AS trp_user_recive_ma, '
@@ -219,6 +221,131 @@ if (!function_exists('maintenance_flow_fetch_tracking_history_rows')) {
             }
         }
         mysqli_stmt_close($stmt);
+
+        return $out;
+    }
+}
+
+if (!function_exists('maintenance_flow_parse_date_to_ymd')) {
+    /**
+     * Purpose:
+     * แปลงวันที่จาก Y-m-d หรือ d/m/Y (ไทย) เป็น Y-m-d สำหรับบันทึก DB
+     *
+     * Parameters สำคัญ:
+     * - string $v: ค่าวันที่จากฟอร์มหรือ DB
+     *
+     * Return value:
+     * - string Y-m-d หรือ '' ถ้าไม่ใช่วันที่ที่รู้จัก
+     */
+    function maintenance_flow_parse_date_to_ymd($v)
+    {
+        $v = trim((string) $v);
+        if ($v === '' || $v === '-' || strpos($v, '0000') === 0) {
+            return '';
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $v, $m)) {
+            return $m[1] . '-' . $m[2] . '-' . $m[3];
+        }
+        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', $v, $m)) {
+            $d = (int) $m[1];
+            $mo = (int) $m[2];
+            $y = (int) $m[3];
+            if (!checkdate($mo, $d, $y)) {
+                return '';
+            }
+
+            return sprintf('%04d-%02d-%02d', $y, $mo, $d);
+        }
+        $t = strtotime($v);
+
+        return $t ? date('Y-m-d', $t) : '';
+    }
+}
+
+if (!function_exists('maintenance_flow_format_date_th')) {
+    /**
+     * Purpose:
+     * แปลงวันที่เป็นรูปแบบแสดงผล d/m/Y (ไทย)
+     *
+     * Parameters สำคัญ:
+     * - string $v: ค่าวันที่จาก DB หรือฟอร์ม
+     *
+     * Return value:
+     * - string d/m/Y หรือ '' ถ้าแปลงไม่ได้
+     */
+    function maintenance_flow_format_date_th($v)
+    {
+        $ymd = maintenance_flow_parse_date_to_ymd($v);
+        if ($ymd === '') {
+            return '';
+        }
+        $p = explode('-', $ymd);
+
+        return (int) $p[2] . '/' . (int) $p[1] . '/' . $p[0];
+    }
+}
+
+if (!function_exists('maintenance_flow_pickup_inform_dl_rows')) {
+    /**
+     * Purpose:
+     * แปลง `trp_contact_pickup` (HTML บรรทัด `<br>` จากฟอร์ม popup) เป็นแถว label/value สำหรับแสดงประวัติ
+     *
+     * Parameters สำคัญ:
+     * - array $row: แถวจาก `maintenance_flow_fetch_repair_with_transac` (ต้องมี trp_contact_pickup, trp_date_pickup, trp_logistics_pickup, trp_user_inform)
+     *
+     * Return value:
+     * - array รายการ array('term' => string, 'def' => string)
+     */
+    function maintenance_flow_pickup_inform_dl_rows(array $row)
+    {
+        $out = array();
+        $contact = trim(maintenance_flow_db_text_to_utf8(isset($row['trp_contact_pickup']) ? $row['trp_contact_pickup'] : ''));
+        if ($contact === '') {
+            return $out;
+        }
+        $chunks = preg_split('/<br\s*\/?>/i', $contact);
+        $map = array(
+            'วันที่นัด' => 'วันที่นัดเข้ารับ',
+            'ติดต่อคุณ' => 'ติดต่อคุณ',
+            'เบอร์โทร' => 'เบอร์โทร',
+            'ผู้แจ้ง' => 'ผู้บันทึกแจ้ง',
+        );
+        $plain_lines = array();
+        foreach ($chunks as $chunk) {
+            $line = trim(strip_tags((string) $chunk));
+            if ($line !== '') {
+                $plain_lines[] = $line;
+            }
+        }
+        $slot = array('ติดต่อคุณ', 'เบอร์โทร', 'รายละเอียดเพิ่มเติม');
+        $slot_i = 0;
+        foreach ($plain_lines as $line) {
+            if (preg_match('/^([^:：]+)[:：]\s*(.+)$/u', $line, $m)) {
+                $key = trim($m[1]);
+                $val = trim($m[2]);
+                if ($key === 'วันที่นัด' && $val !== '') {
+                    $val = maintenance_flow_format_date_th($val);
+                }
+                $term = isset($map[$key]) ? $map[$key] : $key;
+                $out[] = array('term' => $term, 'def' => $val);
+            } else {
+                $term = isset($slot[$slot_i]) ? $slot[$slot_i] : 'รายละเอียด';
+                $slot_i++;
+                $out[] = array('term' => $term, 'def' => $line);
+            }
+        }
+        $firmDate = maintenance_flow_format_date_th(isset($row['trp_date_pickup']) ? $row['trp_date_pickup'] : '');
+        if ($firmDate !== '') {
+            $out[] = array('term' => 'ยืนยันนัดรับแล้ว', 'def' => $firmDate);
+        }
+        $log = trim(maintenance_flow_db_text_to_utf8(isset($row['trp_logistics_pickup']) ? $row['trp_logistics_pickup'] : ''));
+        if ($log !== '' && $log !== '-') {
+            $out[] = array('term' => 'ขนส่งเข้ารับ', 'def' => $log);
+        }
+        $informUser = trim(maintenance_flow_db_text_to_utf8(isset($row['trp_user_inform']) ? $row['trp_user_inform'] : ''));
+        if ($informUser !== '' && !$out) {
+            $out[] = array('term' => 'ผู้บันทึกแจ้ง', 'def' => $informUser);
+        }
 
         return $out;
     }

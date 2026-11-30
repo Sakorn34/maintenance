@@ -18,6 +18,20 @@
   background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.9rem;
 }
 
+/* แนะนำจากประวัติบริษัท (add_job) */
+.mn-aj-co-suggest {
+  margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px;
+  background: linear-gradient(180deg, #f0f9ff, #f8fafc);
+  border: 1px solid #bae6fd;
+}
+.mn-aj-co-suggest__head {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+  font-size: 0.88rem; font-weight: 600; color: #075985;
+}
+.mn-aj-co-suggest__head .fa { color: var(--mn-accent, #0369a1); }
+.mn-aj-co-actions:not([hidden]) { margin-bottom: 8px; }
+.mn-aj-pick--addr { margin-bottom: 10px; }
+
 /* กล่องข้อมูลลูกค้า / ข้อความใต้ S/N */
 .mn-aj-box:not([hidden]) { margin: 2px 0 8px; }
 .mn-aj-line { display: block; margin: 4px 0; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; line-height: 1.45; background: #f8fafc; border: 1px solid var(--mn-border, #e2e8f0); }

@@ -60,7 +60,13 @@
 .mn-status-logistic-page .mn-sl-empty[hidden] { display: none; }
 
 /* ─ หน้าต่างบันทึกส่ง ─ */
-.mn-sl-ov .mn-sl-dlg { max-width: 520px; width: calc(100% - 24px); }
+.mn-sl-ov .mn-sl-dlg {
+  max-width: min(96vw, 680px);
+  width: calc(100% - 32px);
+}
+.mn-sl-ov .mn-sl-dlg .mn-modal-body {
+  max-height: min(72vh, 520px);
+}
 .mn-sl-ov .mn-modal-header { display: flex; align-items: center; gap: 10px; }
 .mn-sl-ov .mn-sl-dlg-ic { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: #eff6ff; color: #1d4ed8; }
 .mn-sl-ov .mn-sl-dlg-ic.is-spare { background: #fffbeb; color: #b45309; }

@@ -234,6 +234,8 @@ if (!function_exists('mn_spare_timeline')) {
                 $items[] = array('kind' => $t, 'title' => 'ลูกค้าแจ้งเสีย', 'text' => (string) $e['se_reason'], 'date' => $d, 'by' => $by, 'tone' => 'bad');
             } elseif ($t === 'lost') {
                 $items[] = array('kind' => $t, 'title' => 'สูญหาย/เสียหาย', 'text' => (string) $e['se_reason'], 'date' => $d, 'by' => $by, 'tone' => 'vio');
+            } elseif ($t === 'close_job') {
+                $items[] = array('kind' => $t, 'title' => 'ปิดใบงาน', 'text' => (string) $e['se_reason'], 'date' => $d, 'by' => $by, 'tone' => 'gray');
             } elseif ($t === 'cancel') {
                 $items[] = array('kind' => $t, 'title' => 'ยกเลิกสำรอง', 'text' => (string) $e['se_reason'], 'date' => $d, 'by' => $by, 'tone' => 'gray');
             }
@@ -259,11 +261,12 @@ if (!function_exists('mn_spare_actions')) {
             case 'prep':
                 return array('send' => 'ส่ง', 'pickup' => 'ลูกค้ารับเอง', 'change' => 'เปลี่ยน S/N', 'cancel' => 'ยกเลิกสำรอง');
             case 'ship':
-                return array('delivered' => 'ถึงลูกค้าแล้ว', 'report' => 'ลูกค้าแจ้งเสีย', 'bounce' => 'ตีกลับ', 'return' => 'รับคืน', 'swap' => 'สลับเครื่อง', 'lost' => 'สูญหาย/เสียหาย');
+                return array('delivered' => 'ถึงลูกค้าแล้ว', 'bounce' => 'ตีกลับ', 'return' => 'รับคืน', 'swap' => 'สลับเครื่อง', 'lost' => 'สูญหาย/เสียหาย');
             case 'bounce':
                 return array('send' => 'ส่งใหม่', 'pickup' => 'ลูกค้ามารับเอง', 'change' => 'เปลี่ยนเป็นเครื่องอื่น', 'cancel' => 'ไม่ต้องส่งแล้ว');
             case 'cust':
-                $a = array('report' => 'ลูกค้าแจ้งเสีย', 'return' => 'รับคืน', 'swap' => 'สลับเครื่อง');
+                // ลูกค้าแจ้งว่าสำรองเสีย ใช้ "สลับเครื่อง" (เหตุผล สำรองเสีย) แทนปุ่มแจ้งเสียเดิม
+                $a = array('return' => 'รับคืน', 'swap' => 'สลับเครื่อง');
                 if (strcasecmp($log, 'Customer') !== 0) { $a['bounce'] = 'ตีกลับ'; }
                 $a['lost'] = 'สูญหาย/เสียหาย';
                 return $a;
@@ -271,6 +274,9 @@ if (!function_exists('mn_spare_actions')) {
                 $a = array();
                 if (mn_spare_swap_active($events)) { $a['unswap'] = 'ยกเลิกสลับ ใช้เครื่องเดิมต่อ'; }
                 return $a + array('return' => 'รับคืน', 'lost' => 'สูญหาย/เสียหาย');
+            case 'lost':
+                // ปิดใบงานภายหลังได้ (ถ้าตอนบันทึกสูญหายเลือกยังไม่ปิด) — หน้าใบงานซ่อนปุ่มเองเมื่อเสร็จสิ้นแล้ว
+                return array('close_job' => 'ปิดใบงาน');
         }
         return array();
     }
@@ -571,7 +577,21 @@ if (!function_exists('mn_spare_do_action')) {
                     if ($reason === '') { throw new InvalidArgumentException('กรุณาระบุรายละเอียด'); }
                     mn_spare_log($connect, $base + array('se_type' => 'lost', 'se_date' => $date, 'se_reason' => $reason));
                     mn_spare_set_stock($connect, $sn, 'lost');
-                    mn_spare_close_if_done($connect, $trp_id, $trp_status);
+                    // ไม่ปิดงานเอง: หลังบันทึกถามผู้ใช้ว่าจะปิดใบงานด้วยไหม (พร้อมหมายเหตุ) — ดู ask_close ด้านล่าง
+                    break;
+
+                case 'close_job':
+                    // ปิดใบงาน (รายการซ่อมของเครื่องนี้) หลังเครื่องสำรองสูญหาย/เสียหาย — หมายเหตุบังคับ เก็บในประวัติเครื่องสำรอง
+                    if ($reason === '') { throw new InvalidArgumentException('กรุณาใส่หมายเหตุการปิดใบงาน'); }
+                    $left = mn_spare_outstanding_count($connect, $trp_id, $tsp_id);
+                    if ($left > 0) { throw new InvalidArgumentException('ยังมีเครื่องสำรองค้าง ' . $left . ' เครื่อง จัดการให้ครบก่อนปิดใบงาน'); }
+                    $done = 'เสร็จสิ้น';
+                    $st = mysqli_prepare($connect, 'UPDATE transac_repair SET trp_status_job = ? WHERE trp_id = ? AND trp_status_job <> ? LIMIT 1');
+                    mysqli_stmt_bind_param($st, 'sis', $done, $trp_id, $done);
+                    mysqli_stmt_execute($st);
+                    mysqli_stmt_close($st);
+                    mn_spare_log($connect, $base + array('se_type' => 'close_job', 'se_date' => date('Y-m-d'), 'se_reason' => $reason));
+                    if (function_exists('mn_job_stamp_set')) { mn_job_stamp_set($connect, array($trp_id), 'close'); }
                     break;
 
                 case 'change':
@@ -639,6 +659,29 @@ if (!function_exists('mn_spare_do_action')) {
         if (function_exists('maintenance_activity_log_write')) {
             maintenance_activity_log_write($connect, 'spare_flow_' . $action, array('entity_type' => 'transac_spare', 'entity_id' => (string) $tsp_id,
                 'payload' => array('ts_id' => $ts_id, 'trp_id' => $trp_id, 'state_before' => $state, 'in' => array_intersect_key($in, array_flip(array('date', 'logistics', 'tracking', 'sendby', 'reason', 'person', 'new_sn'))))));
+        }
+        if ($action === 'lost') {
+            // ถามต่อว่าจะปิดใบงานด้วยไหม — เฉพาะเมื่อไม่มีเครื่องสำรองอื่นค้าง (ค้าง = ปิดไม่ได้ บอกเป็นข้อความแทน)
+            $left = mn_spare_outstanding_count($connect, $trp_id);
+            if ($left > 0) {
+                return array('ok' => true, 'note' => 'บันทึกสูญหายแล้ว ใบงานนี้ยังมีเครื่องสำรองค้าง ' . $left . ' เครื่อง ปิดใบงานได้เมื่อจัดการครบ (ปุ่ม "ปิดใบงาน" ที่เครื่องนี้)');
+            }
+            $job = array('mtn' => '', 'product' => '', 'sn' => '', 'status' => $trp_status);
+            $st = mysqli_prepare($connect, 'SELECT t.ts_mtn_number, r.trp_product, r.trp_sn FROM transac_repair r INNER JOIN transac t ON t.ts_id = r.trp_ts_id WHERE r.trp_id = ? LIMIT 1');
+            if ($st) {
+                mysqli_stmt_bind_param($st, 'i', $trp_id);
+                mysqli_stmt_execute($st);
+                $rs = mysqli_stmt_get_result($st);
+                $jr = $rs ? mysqli_fetch_assoc($rs) : null;
+                mysqli_stmt_close($st);
+                if ($jr) {
+                    $job['mtn'] = trim(maintenance_flow_db_text_to_utf8($jr['ts_mtn_number']));
+                    $job['product'] = trim(maintenance_flow_db_text_to_utf8($jr['trp_product']));
+                    $job['sn'] = trim(maintenance_flow_db_text_to_utf8($jr['trp_sn']));
+                }
+            }
+            $job['note'] = 'เครื่องสำรอง ' . $sn . ' สูญหาย/เสียหาย: ' . $reason;
+            return array('ok' => true, 'ask_close' => $job);
         }
         return $result_note !== '' ? array('ok' => true, 'note' => $result_note) : array('ok' => true);
     }

@@ -858,3 +858,21 @@ body.mn-dj2-hp-open { overflow: hidden; }
 .mn-dj2-vid { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 4px 0; padding: 6px 12px; border-radius: 8px; border: 1px solid #dbe5ee; background: #f8fbfe; text-decoration: none; font-size: 0.86rem; }
 .mn-dj2-vid .fa { font-size: 1.2rem; color: var(--mn-accent, #0369a1); }
 .mn-dj2-vid small { color: var(--mn-text-muted, #64748b); }
+
+/* หมายเหตุปิดใบงาน (หลังเครื่องสำรองสูญหาย) */
+.mn-sp-f textarea.mn-sp-ta { height: auto; min-height: 76px; resize: vertical; line-height: 1.5; font: inherit; font-size: 14px; }
+
+/* หน้าต่างปิดใบงาน = คำเตือนโทนแดง (ปิดแล้วแก้เครื่องสำรองของงานนี้ไม่ได้) */
+.mn-sp-dialog.is-danger { border: 1px solid #fecaca; }
+.mn-sp-dialog.is-danger .mn-modal-header { background: #fef2f2; border-bottom-color: #fecaca; color: #991b1b; border-radius: 12px 12px 0 0; }
+.mn-sp-dialog.is-danger .mn-sp-dlg-ic { color: #dc2626; }
+.mn-sp-dialog.is-danger .mn-sp-cur { background: #fff5f5; border: 1px solid #fee2e2; }
+.mn-sp-dialog.is-danger .mn-sp-cur .fa { color: #dc2626; }
+.mn-sp-dialog.is-danger .mn-sp-warn { display: flex; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 13px; line-height: 1.55; }
+.mn-sp-dialog.is-danger .mn-sp-warn .fa { margin-top: 3px; color: #dc2626; }
+.mn-sp-dialog.is-danger .mn-sp-warn b { font-weight: 600; }
+.mn-sp-dialog.is-danger .mn-sp-l { color: #991b1b; font-weight: 500; }
+.mn-sp-dialog.is-danger textarea.mn-sp-ta { border-color: #fca5a5; }
+.mn-sp-dialog.is-danger textarea.mn-sp-ta:focus { outline: none; border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16); }
+.mn-sp-dialog.is-danger [data-sp-ok] { background: #dc2626; color: #fff; }
+.mn-sp-dialog.is-danger [data-sp-ok]:hover { background: #b91c1c; filter: none; }

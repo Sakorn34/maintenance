@@ -1,9 +1,9 @@
 # สิ่งที่อยู่บน server production /maintenance ตอนนี้ (เขียนโดย tools/release_prod.php mark — ห้ามแก้มือ)
-# version=2026-11-30-p3
-# updated=2026-11-30 10:38:45
+# version=2026-11-30-p4
+# updated=2026-11-30 11:30:32
 # path | md5 (ไม่สน CRLF/LF)
 .htaccess | 51737c6683536e6bc766fd7cd5beda87
-VERSION.txt | 16db4613e3cb1d16f27ca37bbdf4b108
+VERSION.txt | 526eef869b92ade4e9ddf89163358936
 _img/BIT-logo-252x50.png | 29e6b84204164fbd865a06a8ea36a135
 _img/bitcombine-logo.png | a9f3e97c1cdf893c1d4f64947c916459
 _img/success.gif | 670ff6b72323d06867670cdbf9bbeabd
@@ -83,7 +83,7 @@ css/mn-page-assess-repair.css | c65e04d307b055fa9ddcea630a2e430b
 css/mn-page-check-history-repair.css | 902fad1e07c8d1d9ca1fef2ee2c3ec31
 css/mn-page-check-history-spare.css | 27cbf4795e33c90269cf4660c139d930
 css/mn-page-checklist-settings.css | ea3e4a7b20fd5f58cbd54f6aaf335759
-css/mn-page-detail-job.css | efb5c48489b2ad24476efee199fc9100
+css/mn-page-detail-job.css | a58de98cdb5096567c2c9cf66cb52e73
 css/mn-page-edit-offer-price.css | 8918c0de3beba2138d50ff9e2cc70578
 css/mn-page-edit-spare.css | 6830ef74490ff5a90dfda2af5e0c59f6
 css/mn-page-index.css | ba8a64bc23b278a9e5360465ccee4a06
@@ -129,7 +129,7 @@ css/smoothness/images/ui-icons_454545_256x240.png | ebe74b0cc8e35ad6d11d721833ba
 css/smoothness/images/ui-icons_888888_256x240.png | faf6f5dc44e713178784c1fb053990aa
 css/smoothness/images/ui-icons_cd0a0a_256x240.png | 5d8808d43cefca6f6781a5316d176632
 css/smoothness/jquery-ui-1.7.2.custom.css | 5181c9c62e8d736ccece587bc8fe0b4d
-detail_job.php | a576e2b6fd2f48f29750bcfea72542f4
+detail_job.php | a3852b9d73d26606ef4f34968f5f78ff
 detail_job_field_update.php | 756010d767545b1507cc3ec501273296
 edit_offer_price.php | 3ee371b9db5b1b38492cdf314f6224a4
 edit_spare.php | c6968e1034e16da17be24e0d9d46a252
@@ -203,7 +203,7 @@ includes/save_rate_helpers.php | 4e0057c9d72125850a345fe2b04260c8
 includes/sendtracking_history_helpers.php | 491a04ff29b7f7533e38041c6c5e1ae5
 includes/session_profile.php | b62f98a02a902fe267e731cd137599c2
 includes/settings_lock_helpers.php | efd9c4b9e14c64e8111a55fd8a3ffa35
-includes/spare_flow_helpers.php | d6d8942462f659d74c8e7e78dfe78310
+includes/spare_flow_helpers.php | 90c0011239a4daa59924d9b363461924
 includes/status_borrow_helpers.php | 49511c9836da45a43d12a92d9e32bfc0
 includes/status_logistic_helpers.php | 7fbcfd575fb6fe4dbe501d3d14a7c91b
 includes/status_logistic_pickup_helpers.php | 426ea23ccf523bba779a4e9841d963f4
@@ -217,7 +217,7 @@ includes/status_wait_qc_helpers.php | c06b71ec74eacb7831daea225e1a2abf
 includes/status_wait_spare_helpers.php | 87582914200c6149cb093532bdcfa3e0
 includes/system_settings_helpers.php | f913c6f9423ac593e136b8290f217a13
 includes/title-h.php | 2b4dfa8118ef7fd94188e4086cb4943d
-includes/training_content.php | 19d8944f3e6f4ca56236e45fe4fea450
+includes/training_content.php | fa8da59ab440450c53c3399e0bb08b2d
 includes/training_helpers.php | caf0e2ee61121d27dafcfea86294f7ba
 includes/transac_activate_spare_helpers.php | 13145e92f8534cfac15f6f0301a0cfdc
 includes/transac_setting_helpers.php | 4725266597017c2cf551bd4fa088fbe8
@@ -243,7 +243,7 @@ js/checklist_settings-page.js | 6b0119c6bd071ff2d09fdb2b10279b3e
 js/detail_job-field-edit-modal.js | f07ba38ba499dfd76cc22756d7e5d6be
 js/detail_job-layout.js | b414274c66e9273171c9577751fd7671
 js/detail_job-page.js | 5341e4060cc49dc40ce3348a14ff12ea
-js/detail_job-spare.js | d6e49609ac506339892b0b9c0a145a23
+js/detail_job-spare.js | cc4fff94f8c8d77a55b8784f0f243b0e
 js/edit_offer_price-page.js | 9d899db88489643304a541fc638d0ab5
 js/edit_spare-page.js | 2e439115d05445ca9c57fa997f83ed2f
 js/index-page.js | 70985f59f9190c8a947263b093b0a735

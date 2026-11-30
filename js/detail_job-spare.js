@@ -28,7 +28,8 @@
     cancel: 'ยกเลิกเครื่องสำรอง',
     lost: 'เครื่องสำรองสูญหาย/เสียหาย',
     report: 'ลูกค้าแจ้งเครื่องสำรองเสีย',
-    unswap: 'ยกเลิกสลับ ใช้เครื่องเดิมต่อ'
+    unswap: 'ยกเลิกสลับ ใช้เครื่องเดิมต่อ',
+    close_job: 'ปิดใบงาน'
   };
 
   var NOTES = {
@@ -39,7 +40,8 @@
     lost: 'เครื่องจะไม่กลับเข้าคลัง (สถานะ lost) รอเคลม/ตัดจำหน่าย',
     report: 'บันทึกอาการไว้ในประวัติ สถานะไม่เปลี่ยน ถ้าต้องส่งเครื่องใหม่ไปแทน กด "สลับเครื่อง" ต่อ',
     unswap: 'เครื่องนี้กลับเป็น "อยู่กับลูกค้า" เครื่องใหม่ที่ยังไม่ได้ส่งจะยกเลิกและกลับเป็นว่างในคลังให้เอง ถ้าส่งเครื่องใหม่ออกไปแล้ว ต้องบันทึกตีกลับหรือรับคืนที่เครื่องนั้นแยก',
-    'return': 'เครื่องกลับเป็นว่างในคลัง ถ้าส่งเครื่องซ่อมคืนแล้วและไม่มีสำรองค้าง งานจะเป็นเสร็จสิ้น'
+    'return': 'เครื่องกลับเป็นว่างในคลัง ถ้าส่งเครื่องซ่อมคืนแล้วและไม่มีสำรองค้าง งานจะเป็นเสร็จสิ้น',
+    close_job: 'งานซ่อมของเครื่องนี้เปลี่ยนเป็น "เสร็จสิ้น" หมายเหตุเก็บไว้ในประวัติเครื่องสำรอง'
   };
 
   function today() {
@@ -79,7 +81,111 @@
 
   function close() {
     var o = doc.getElementById(OVERLAY_ID);
-    if (o) { o.classList.remove('mn-modal-overlay--open'); o._ctx = null; }
+    if (!o) { return; }
+    o.classList.remove('mn-modal-overlay--open');
+    o._ctx = null;
+    // หน้าต่างถามปิดใบงาน (หลังบันทึกสูญหายแล้ว): กดไม่ปิด / ปิดหน้าต่าง = รีเฟรชให้เห็นสถานะใหม่
+    var after = o._onClose;
+    o._onClose = null;
+    if (typeof after === 'function') { after(); }
+  }
+
+  // ตั้งข้อความปุ่มล่าง (หน้าต่างเดียวใช้หลายแบบ)
+  function buttons(o, okText, xText) {
+    o.querySelector('[data-sp-ok]').textContent = okText || 'บันทึก';
+    o.querySelector('[data-sp-x]').textContent = xText || 'ยกเลิก';
+  }
+
+  // โหมดคำเตือนโทนแดง (ปิดใบงาน) — ไอคอนหัวหน้าต่างเปลี่ยนเป็นเครื่องหมายเตือน
+  function danger(o, on) {
+    o.querySelector('.mn-sp-dialog').classList.toggle('is-danger', !!on);
+    var ic = o.querySelector('.mn-sp-dlg-ic .fa');
+    if (ic) { ic.className = 'fa ' + (on ? 'fa-exclamation-triangle' : 'fa-exchange'); }
+  }
+
+  // กล่องเตือนก่อนปิดใบงาน
+  function warnBox(body, status) {
+    var w = el('div', 'mn-sp-warn');
+    w.innerHTML = '<i class="fa fa-exclamation-circle" aria-hidden="true"></i>';
+    var t = el('div', '');
+    t.appendChild(el('b', '', 'ตรวจให้แน่ใจก่อนปิด '));
+    t.appendChild(doc.createTextNode((status ? 'สถานะ "' + status + '" จะเปลี่ยนเป็น "เสร็จสิ้น" ' : 'งานซ่อมนี้จะเปลี่ยนเป็น "เสร็จสิ้น" ')
+      + 'ปิดแล้วแก้เครื่องสำรองและข้อมูลงานซ่อมนี้ต่อไม่ได้'));
+    w.appendChild(t);
+    body.appendChild(w);
+  }
+
+  function textarea(val, ph) {
+    var t = el('textarea', 'mn-modal-field-edit-input mn-sp-ta');
+    t.rows = 3;
+    if (val) { t.value = val; }
+    if (ph) { t.placeholder = ph; }
+    return t;
+  }
+
+  // POST ไป spare_action → onOk(res) เมื่อสำเร็จ / แสดง error ในหน้าต่าง
+  function post(data, ok, err, onOk) {
+    ok.disabled = true;
+    err.hidden = true;
+    fetch('spare_action', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      body: data.toString()
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'ตอบกลับจากเซิร์ฟเวอร์ไม่ถูกต้อง' }; });
+    }).then(function (res) {
+      if (!res || !res.ok) {
+        ok.disabled = false;
+        err.textContent = (res && res.error) ? res.error : 'บันทึกไม่สำเร็จ';
+        err.hidden = false;
+        return;
+      }
+      onOk(res);
+    }).catch(function () {
+      ok.disabled = false;
+      err.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+      err.hidden = false;
+    });
+  }
+
+  /**
+   * ถามต่อหลังบันทึกสูญหาย/เสียหาย: ปิดใบงานนี้ด้วยเลยไหม + หมายเหตุ (บังคับ)
+   * job: { mtn, product, sn, status, note } จาก spare_action (ask_close)
+   */
+  function askClose(tsp, job) {
+    var reload = function () { global.location.reload(); };
+    var o = overlay();
+    var body = o.querySelector('.mn-sp-dlg-b');
+    o.querySelector('.mn-sp-dlg-t').textContent = 'บันทึกสูญหายแล้ว ปิดใบงานนี้ด้วยเลยไหม';
+    body.innerHTML = '';
+    var info = el('div', 'mn-sp-cur');
+    info.innerHTML = '<i class="fa fa-file-text-o" aria-hidden="true"></i> ';
+    info.appendChild(el('b', '', 'ใบงาน ' + (job.mtn || '-')));
+    info.appendChild(doc.createTextNode(' ' + [job.product, job.sn].filter(Boolean).join(' ')));
+    body.appendChild(info);
+    warnBox(body, job.status);
+    danger(o, true);
+    var note = field(body, 'หมายเหตุการปิดใบงาน', textarea(job.note || '', 'เช่น เครื่องสำรองหายระหว่างขนส่ง แจ้งเคลมขนส่งแล้ว'));
+    var err = el('p', 'mn-sp-err');
+    err.hidden = true;
+    body.appendChild(err);
+    buttons(o, 'ปิดใบงาน', 'ไม่ปิด');
+    o._onClose = reload;
+    var ok = o.querySelector('[data-sp-ok]');
+    ok.disabled = false;
+    ok.onclick = function () {
+      var v = note.value.trim();
+      if (v === '') { err.textContent = 'ใส่หมายเหตุก่อนปิดใบงาน'; err.hidden = false; note.focus(); return; }
+      var data = new URLSearchParams();
+      data.set('tsp_id', tsp);
+      data.set('action', 'close_job');
+      data.set('reason', v);
+      post(data, ok, err, reload);
+    };
+    o.classList.add('mn-modal-overlay--open');
+    note.focus();
+    note.setSelectionRange(note.value.length, note.value.length);
   }
 
   function field(body, label, input) {
@@ -190,12 +296,20 @@
     } else if (act === 'lost') {
       get.reason = field(body, 'รายละเอียด', input('text', '', 'เช่น พัสดุหายระหว่างส่ง / ลูกค้าทำตกเสียหาย'));
       get.date = field(body, 'วันที่', input('date', today()));
+    } else if (act === 'close_job') {
+      warnBox(body, '');
+      get.reason = field(body, 'หมายเหตุการปิดใบงาน', textarea('', 'เช่น เครื่องสำรองหายระหว่างขนส่ง แจ้งเคลมขนส่งแล้ว'));
     }
-    if (NOTES[act] && act !== 'change') { body.appendChild(el('p', 'mn-sp-note', NOTES[act])); }
+    danger(o, act === 'close_job');
+    if (NOTES[act] && act !== 'change' && act !== 'close_job') {
+      body.appendChild(el('p', 'mn-sp-note', NOTES[act]));
+    }
     var err = el('p', 'mn-sp-err');
     err.hidden = true;
     body.appendChild(err);
 
+    buttons(o, act === 'close_job' ? 'ปิดใบงาน' : 'บันทึก', 'ยกเลิก');
+    o._onClose = null;
     var ok = o.querySelector('[data-sp-ok]');
     ok.disabled = false;
     ok.onclick = function () {
@@ -207,32 +321,14 @@
         data.set(k, String(v || '').trim());
       });
       if (act === 'change' && waiting) { data.set('reason', 'ระบุ S/N'); }
-      ok.disabled = true;
-      err.hidden = true;
-      fetch('spare_action', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-        body: data.toString()
-      }).then(function (r) {
-        return r.json().catch(function () { return { ok: false, error: 'ตอบกลับจากเซิร์ฟเวอร์ไม่ถูกต้อง' }; });
-      }).then(function (res) {
-        if (!res || !res.ok) {
-          ok.disabled = false;
-          err.textContent = (res && res.error) ? res.error : 'บันทึกไม่สำเร็จ';
-          err.hidden = false;
-          return;
-        }
+      post(data, ok, err, function (res) {
+        if (res.ask_close) { askClose(tsp, res.ask_close); return; }
         if (res.note) {
           var go = function () { global.location.reload(); };
           if (typeof global.mnModalAlert === 'function') { close(); global.mnModalAlert(res.note, { title: 'บันทึกแล้ว', onClose: go }); } else { global.alert(res.note); go(); }
           return;
         }
         global.location.reload();
-      }).catch(function () {
-        ok.disabled = false;
-        err.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
-        err.hidden = false;
       });
     };
     o.classList.add('mn-modal-overlay--open');

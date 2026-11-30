@@ -673,7 +673,7 @@ jQuery(document).ready(function ($) {
                 echo '<p class="mn-dj2-pendtxt">ไม่มีเครื่องสำรอง</p>';
             } else {
                 $ACT_IC = array('send' => 'fa-truck', 'pickup' => 'fa-user', 'delivered' => 'fa-check', 'bounce' => 'fa-reply', 'change' => 'fa-exchange', 'swap' => 'fa-exchange',
-                    'return' => 'fa-undo', 'cancel' => 'fa-ban', 'lost' => 'fa-question', 'report' => 'fa-exclamation-triangle', 'unswap' => 'fa-history');
+                    'return' => 'fa-undo', 'cancel' => 'fa-ban', 'lost' => 'fa-question', 'close_job' => 'fa-check-circle', 'report' => 'fa-exclamation-triangle', 'unswap' => 'fa-history');
                 foreach ($units as $k => $u) {
                     $um = mn_spare_state_meta($u['state']);
                     $sn_wait = $u['sn'] === '' || stripos($u['sn'], 'Waiting') === 0;

@@ -1,9 +1,9 @@
 # สิ่งที่อยู่บน server production /maintenance ตอนนี้ (เขียนโดย tools/release_prod.php mark — ห้ามแก้มือ)
-# version=2026-12-01-p3
-# updated=2026-12-01 03:09:10
+# version=2026-12-01-p5
+# updated=2026-12-01 07:37:41
 # path | md5 (ไม่สน CRLF/LF)
 .htaccess | 51737c6683536e6bc766fd7cd5beda87
-VERSION.txt | fb7727732a72e7071779e9eeedbcb1b9
+VERSION.txt | f1922d90da971dd14ae105b3e65801c3
 _img/BIT-logo-252x50.png | 29e6b84204164fbd865a06a8ea36a135
 _img/bitcombine-logo.png | a9f3e97c1cdf893c1d4f64947c916459
 _img/success.gif | 670ff6b72323d06867670cdbf9bbeabd
@@ -64,7 +64,7 @@ config/app_environment.php | b44508fa1214012fbf5de54a83ccc1de
 config/checklist_sync.example.php | 1b059dd41fb1f9a4bf9535bb78636f47
 config/customer_mysql.example.php | 055c938479f224152b2b09be95758b1c
 config/database.example.php | 3243e49bb1f474630f3b6990462d78cb
-config/env.local.example.php | 06f651a7bc65c914b80aa936333b7512
+config/env.local.example.php | 29ff891bc97bdb6efe203d9c26388bfb
 config/env.local.server.example.php | 4e16a00fc4c07c2f48b9fd51ae51e8f3
 config/google_drive.example.php | 05f9b78121726c2780e8c59639d8969e
 config/inventory_mysql.example.php | dda8ca5a2e77f0db843615103eac55a7
@@ -95,7 +95,7 @@ css/mn-page-qc-checklist.css | 33740715102deb1948cd72821dfe9371
 css/mn-page-receive-hw.css | 3e77d408b8d930b59fe4da139c90812d
 css/mn-page-repair-dashboard.css | acaed01355749dc99a2944da9c72bc24
 css/mn-page-settings.css | cd7423866bf52af4d3625a2bd45e411b
-css/mn-page-staff-profiles.css | 9812ae6469b18ba6acaf1109bdfcc444
+css/mn-page-staff-profiles.css | bea0c76c151d15c5f3c2976c91cd0dfc
 css/mn-page-status-borrow.css | 810d0b9f56873f4912934f9506a92783
 css/mn-page-status-logistic-pickup.css | c1bc08cfad161af1a135db2188fe08ef
 css/mn-page-status-logistic.css | 0587493f54312eca78e596c191b7a0c5
@@ -103,7 +103,7 @@ css/mn-page-status-offer-price.css | 1e7eb9da441deb3fa2de09c9d139a007
 css/mn-page-status-onsite.css | bf85f4152d4b96fd4fa9851f7fb9f6da
 css/mn-page-status-rate.css | 9445801b4a96f85b49161d8d70e6d8f9
 css/mn-page-status-wait-firmQV.css | 8b81e341d04c3c10d791d1016277cd0c
-css/mn-page-status-wait-hardware.css | eeea8dbbc81cb14b194662ab1edf1547
+css/mn-page-status-wait-hardware.css | a6c385d1d5b7b15149cd3da41be36168
 css/mn-page-status-wait-ma.css | a9cbbd3dbecadfebc1d1bba905868b47
 css/mn-page-status-wait-qc.css | df4374c6f4ec1568c2510d398550e29f
 css/mn-page-status-wait-spare.css | 287426671d8663ebbca67de5959d1116
@@ -171,6 +171,7 @@ includes/checklist_sync_helpers.php | cef49eb24f740e28df7d7e389423528f
 includes/data_add_job.php | e61e439c714103d75f8f324af8fc7db8
 includes/detail_job_edit_helpers.php | 88ecf6b8377041e099c681f13f91bebb
 includes/detail_job_view_helpers.php | 5f1d33e62e1074e6dfb16aaab3dfb28c
+includes/employee_sync_helpers.php | 595edc39beb19d2033296ba865175d9c
 includes/firm_reason_helpers.php | 41cd0d8b1f654a77088d25e4e0b6d2d9
 includes/function_legacy.php | 036de2c238455ef5a502c2f7135befc2
 includes/google_drive_helpers.php | ee005d125cea1ae76d60ecdfd8cf5278
@@ -268,7 +269,7 @@ js/pickup_wait_hardware-page.js | 46ffb6906fb398dbcb006d12a4d3293e
 js/qc_checklist-page.js | 1cf012597237ebc523e57d9458494049
 js/repair_dashboard-page.js | e63bb3188ec645cba50dd07f72eee330
 js/settings-page.js | 7e967d19605c43bc5241de039d7a3c31
-js/staff_profiles-page.js | f7ba45f86e569768e9f7d98c0247c6a1
+js/staff_profiles-page.js | 11763cc2c94787c9841b5d8415e836a7
 js/status_borrow-page.js | 21c890a5c6ee682f09553c5f1f8968df
 js/status_logistic-page.js | 203e27e5b660dda2e6593c888a0905d6
 js/status_logistic_pickup-page.js | 0b6eff7fc42ac2f453d060e1e47f76c1
@@ -276,8 +277,8 @@ js/status_offer_price-page.js | 53132920cf8d5dca7fec6ce7ff6aa9a0
 js/status_onsite-page.js | c13902edf7af5646b4e4c656205d51fb
 js/status_rate-page.js | 08c65eb43dd83ff502a4a935e974cd2e
 js/status_wait_firmQV-page.js | 74dc30d6759a96dd401fe2bc23833c2e
-js/status_wait_hardware-mascot.js | c1080b0eb435e7573a751b7f3e1b239d
-js/status_wait_hardware-page.js | 4cf2c8a7ef9fd54a269738f10ebfbb47
+js/status_wait_hardware-mascot.js | 7a33f694177275081bb92333d666fb89
+js/status_wait_hardware-page.js | f01699b950c36619f6eb51aa376ae489
 js/status_wait_ma-page.js | b742293d1608d7a70fac683528b5bc76
 js/status_wait_qc-page.js | a2ebda155a436e7cd3853dc7d18431aa
 js/status_wait_spare-page.js | ce569106c3272cce434541813e59d203
@@ -313,7 +314,7 @@ search_qv.php | 3803940f412a456f01d5ade293fd0ee2
 settings.php | 7156f73ab5af9962a73708e89523ef49
 sn_suggest.php | b9672387b0e63118261ee21ecacb6b75
 spare_action.php | 3f62c7f70d330f4e8ac8466295ce1b57
-staff_profiles.php | d3cfda7b0ed4e3290db833f21d1ba1ae
+staff_profiles.php | 4e18f1cb2f5208d0944098bd5181997a
 status_borrow.php | ddbac94a1f59982a7b293a64dd187309
 status_logistic.php | 9cb75babea25c71713ae75d0c051e9a4
 status_logistic_pickup.php | 99989e7a49ea6041e11a2c32d6e100a4
@@ -321,7 +322,7 @@ status_offer_price.php | b2fdbe331c7426a6948881c6b46f96ae
 status_onsite.php | c0a92b755ad8cf1f4ff1607ceb506ddf
 status_rate.php | e61eae891f19ef3e6a882e4a181c54b4
 status_wait_firmQV.php | b120097726bf00e59e6abf91953a5956
-status_wait_hardware.php | c27c29a1bb26fc1e3e8a17e5be37f477
+status_wait_hardware.php | 46fe2bd7e797fa6f2d9113bc96131d01
 status_wait_ma.php | df391cf0df2d8a530a6b262af8695664
 status_wait_qc.php | 7ed08ac847445643df7abaae0d56247a
 status_wait_spare.php | e480c261955766432aa47a890b04e24e

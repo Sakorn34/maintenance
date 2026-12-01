@@ -210,7 +210,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
           <?php if ($emp_sync['ok']) { ?>
           <form method="post" action="staff_profiles" class="mn-sl__sync" id="sl_sync_form">
             <input type="hidden" name="sync_employee" value="1" />
-            <button type="submit" class="mn-set__btn" id="sl_sync_btn" title="ดึงจาก <?php echo $h($emp_sync['label']); ?>.<?php echo $h(MN_EMP_SYNC_TABLE); ?>">
+            <button type="submit" class="mn-set__btn" id="sl_sync_btn" title="ดึงจาก <?php echo $h($emp_sync['label']); ?>.<?php echo $h(isset($emp_sync['table']) ? $emp_sync['table'] : 'tbl_employee'); ?>">
               <i class="fa fa-refresh" aria-hidden="true"></i> ซิงก์รายชื่อพนักงาน
             </button>
           </form>
@@ -247,7 +247,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
       </section>
       <p class="mn-set__help">รายชื่อมาจากตารางพนักงาน (employee) ของระบบซ่อม ชื่อตัวหนาคือชื่อที่ระบบบันทึกเป็นผู้ทำรายการ<?php
       if ($emp_sync['ok']) {
-          echo ' — กด「ซิงก์รายชื่อพนักงาน」เพื่อดึงคนใหม่จาก ' . $h($emp_sync['label']) . '.' . $h(MN_EMP_SYNC_TABLE) . ' (bitlogin) เข้ามา ไม่ลบคนเก่า';
+          echo ' — กด「ซิงก์รายชื่อพนักงาน」เพื่อดึงคนใหม่จาก ' . $h($emp_sync['label']) . '.' . $h(isset($emp_sync['table']) ? $emp_sync['table'] : 'tbl_employee') . ' (bitlogin) เข้ามา ไม่ลบคนเก่า';
       } elseif ($emp_sync['note'] !== '') {
           echo ' — ซิงก์อัตโนมัติ: ' . $h($emp_sync['note']);
       }

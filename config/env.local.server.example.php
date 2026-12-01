@@ -33,4 +33,14 @@ return array(
         'password' => 'CHANGE_ME',
         'name' => 'biton_setup',
     ),
+    // ถ้าซิงก์โปรไฟล์พนักงานอ่าน tbl_employee ไม่ได้ทั้งที่ค้นหาลูกค้าใช้ได้
+    // มักไม่ต้องตั้ง — ระบบใช้ config/customer_mysql.php ก่อนแล้ว
+    // กรณี tbl_employee อยู่คนละฐานกับลูกค้า ให้ใส่บล็อก employee_sync_mysql (บัญชีอ่านอย่างเดียว)
+    // 'employee_sync_mysql' => array(
+    //     'host' => 'localhost',
+    //     'user' => 'CHANGE_ME',
+    //     'password' => 'CHANGE_ME',
+    //     'name' => 'biton_leasing',
+    // ),
+    // 'employee_sync' => array('table' => 'tbl_employee'),
 );

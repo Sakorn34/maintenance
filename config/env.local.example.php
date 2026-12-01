@@ -64,6 +64,7 @@ return array(
         'name' => 'biton_leasing',
         'port' => 3306,
         'charset' => 'utf8mb4',
+        // ใช้ร่วมกับ: ค้นหาลูกค้า + ซิงก์รายชื่อพนักงาน (staff_profiles → tbl_employee / bitlogin)
     ),
     'address_mysql' => array(
         'host' => 'localhost',

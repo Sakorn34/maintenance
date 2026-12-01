@@ -17,8 +17,23 @@ require_once __DIR__ . '/includes/settings_lock_helpers.php';
 mn_settings_gate($connect, 'page'); // หน้าตั้งค่าหลังบ้าน — ต้องใส่รหัส
 require_once __DIR__ . '/includes/activity_log_helpers.php';
 require_once __DIR__ . '/includes/staff_profile_helpers.php';
+require_once __DIR__ . '/includes/employee_sync_helpers.php';
 
 $h = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
+
+// ซิงก์รายชื่อจาก tbl_employee (bitlogin / ฐานลูกค้า) → employee
+if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sync_employee'])) {
+    list($syncOk, $syncMsg, $syncStat) = mn_employee_sync_pull($connect);
+    maintenance_db_odbc_close($connect);
+    if (function_exists('maintenance_activity_log_write')) {
+        maintenance_activity_log_write($connect, 'staff_employee_sync', array(
+            'message' => $syncMsg,
+            'stats' => is_array($syncStat) ? $syncStat : array(),
+        ));
+    }
+    header('Location: staff_profiles?' . ($syncOk ? 'synced=' . rawurlencode($syncMsg) : 'err=' . rawurlencode($syncMsg)));
+    exit;
+}
 
 // รูปลายเซ็น (เฉพาะหลังปลดล็อก — ไม่ให้ cache ที่เครื่อง)
 if (isset($_GET['sign'])) {
@@ -54,11 +69,13 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
 
 $edit_id = isset($_GET['emp']) ? (int) $_GET['emp'] : 0;
 $edit = $edit_id > 0 ? mn_staff_get($connect, $edit_id) : null;
+$emp_sync = mn_employee_sync_status($connect);
 $rows = $edit ? array() : mn_staff_list($connect);
 maintenance_db_odbc_close($connect);
 
 $saved_id = isset($_GET['saved']) ? (int) $_GET['saved'] : 0;
 $flash_err = isset($_GET['err']) ? (string) $_GET['err'] : '';
+$flash_sync = isset($_GET['synced']) ? (string) $_GET['synced'] : '';
 $complete = 0;
 foreach ($rows as $r) { if ($r['missing'] === 0) { $complete++; } }
 
@@ -91,6 +108,10 @@ $page = 'settings';
 <link rel="stylesheet" href="css/mn-page-addjob.css" />
 <link rel="stylesheet" href="css/mn-page-settings.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-settings.css'); ?>" />
 <link rel="stylesheet" href="css/mn-page-staff-profiles.css?v=<?php echo filemtime(__DIR__ . '/css/mn-page-staff-profiles.css'); ?>" />
+<?php
+$mnModalAssetPrefix = '';
+require_once __DIR__ . '/includes/mn_modal_assets.php';
+?>
 <title><?php echo $edit ? $h($edit['emp_name']) . ' | ' : ''; ?>โปรไฟล์พนักงาน | ตั้งค่าระบบ</title>
 </head>
 <body class="mn-addjob-page mn-settings-page mn-staff-page">
@@ -112,7 +133,9 @@ $page = 'settings';
         <?php } ?>
       </header>
 
-      <?php if ($saved_id > 0) { ?>
+      <?php if ($flash_sync !== '') { ?>
+      <div class="mn-set__alert is-ok" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i> <?php echo $h($flash_sync); ?></div>
+      <?php } elseif ($saved_id > 0) { ?>
       <div class="mn-set__alert is-ok" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i> บันทึกโปรไฟล์แล้ว</div>
       <?php } elseif ($flash_err !== '') { ?>
       <div class="mn-set__alert is-bad" role="alert"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> <?php echo $h($flash_err); ?></div>
@@ -184,6 +207,14 @@ $page = 'settings';
         <div class="mn-sl__bar">
           <span class="mn-sl__count"><b><?php echo (int) $complete; ?></b>/<?php echo count($rows); ?> คน กรอกครบ</span>
           <input type="search" class="mn-sl__search" id="sl_q" placeholder="ค้นชื่อ ชื่อเล่น ไทย/อังกฤษ" />
+          <?php if ($emp_sync['ok']) { ?>
+          <form method="post" action="staff_profiles" class="mn-sl__sync" id="sl_sync_form">
+            <input type="hidden" name="sync_employee" value="1" />
+            <button type="submit" class="mn-set__btn" id="sl_sync_btn" title="ดึงจาก <?php echo $h($emp_sync['label']); ?>.<?php echo $h(MN_EMP_SYNC_TABLE); ?>">
+              <i class="fa fa-refresh" aria-hidden="true"></i> ซิงก์รายชื่อพนักงาน
+            </button>
+          </form>
+          <?php } ?>
         </div>
         <?php if (!$rows) { ?>
         <p class="mn-set__muted">ยังไม่มีรายชื่อพนักงานในตาราง employee</p>
@@ -214,7 +245,13 @@ $page = 'settings';
         </ul>
         <p class="mn-set__muted mn-sl__none" id="sl_none" hidden>ไม่พบชื่อที่ค้น</p>
       </section>
-      <p class="mn-set__help">รายชื่อมาจากตารางพนักงาน (employee) ของระบบซ่อม ชื่อตัวหนาคือชื่อที่ระบบบันทึกเป็นผู้ทำรายการ</p>
+      <p class="mn-set__help">รายชื่อมาจากตารางพนักงาน (employee) ของระบบซ่อม ชื่อตัวหนาคือชื่อที่ระบบบันทึกเป็นผู้ทำรายการ<?php
+      if ($emp_sync['ok']) {
+          echo ' — กด「ซิงก์รายชื่อพนักงาน」เพื่อดึงคนใหม่จาก ' . $h($emp_sync['label']) . '.' . $h(MN_EMP_SYNC_TABLE) . ' (bitlogin) เข้ามา ไม่ลบคนเก่า';
+      } elseif ($emp_sync['note'] !== '') {
+          echo ' — ซิงก์อัตโนมัติ: ' . $h($emp_sync['note']);
+      }
+      ?></p>
       <?php } ?>
     </div>
   </div>

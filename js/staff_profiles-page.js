@@ -9,6 +9,35 @@
   var $ = function (id) { return doc.getElementById(id); };
 
   // ─ ค้นรายชื่อ ─
+  var syncForm = $('sl_sync_form');
+  if (syncForm) {
+    var syncGo = false;
+    syncForm.addEventListener('submit', function (e) {
+      if (syncGo) {
+        syncGo = false;
+        return;
+      }
+      var msg = 'ดึงรายชื่อจากระบบหลัก (bitlogin) เข้าตาราง employee\n\nเพิ่มคนใหม่และอัปเดตชื่อ/ตำแหน่ง/รหัสล็อกอิน — ไม่ลบคนเก่าและไม่แตะโปรไฟล์ที่กรอกแล้ว';
+      if (typeof window.mnModalConfirm === 'function') {
+        e.preventDefault();
+        window.mnModalConfirm(msg, {
+          title: 'ซิงก์รายชื่อพนักงาน',
+          variant: 'info',
+          okLabel: 'ซิงก์',
+          cancelLabel: 'ยกเลิก',
+          onConfirm: function () {
+            syncGo = true;
+            if (typeof syncForm.requestSubmit === 'function') {
+              syncForm.requestSubmit();
+            } else {
+              syncForm.submit();
+            }
+          },
+        });
+      }
+    });
+  }
+
   var q = $('sl_q');
   if (q) {
     q.addEventListener('input', function () {

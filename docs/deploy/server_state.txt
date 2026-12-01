@@ -1,9 +1,9 @@
 # สิ่งที่อยู่บน server production /maintenance ตอนนี้ (เขียนโดย tools/release_prod.php mark — ห้ามแก้มือ)
-# version=2026-12-01-p2
-# updated=2026-11-30 17:50:15
+# version=2026-12-01-p3
+# updated=2026-12-01 03:09:10
 # path | md5 (ไม่สน CRLF/LF)
 .htaccess | 51737c6683536e6bc766fd7cd5beda87
-VERSION.txt | e56b1d8377bf9401494b1a8d34e65e3b
+VERSION.txt | fb7727732a72e7071779e9eeedbcb1b9
 _img/BIT-logo-252x50.png | 29e6b84204164fbd865a06a8ea36a135
 _img/bitcombine-logo.png | a9f3e97c1cdf893c1d4f64947c916459
 _img/success.gif | 670ff6b72323d06867670cdbf9bbeabd
@@ -103,7 +103,7 @@ css/mn-page-status-offer-price.css | 1e7eb9da441deb3fa2de09c9d139a007
 css/mn-page-status-onsite.css | bf85f4152d4b96fd4fa9851f7fb9f6da
 css/mn-page-status-rate.css | 9445801b4a96f85b49161d8d70e6d8f9
 css/mn-page-status-wait-firmQV.css | 8b81e341d04c3c10d791d1016277cd0c
-css/mn-page-status-wait-hardware.css | e688541e664f14d79099a8884bebf281
+css/mn-page-status-wait-hardware.css | eeea8dbbc81cb14b194662ab1edf1547
 css/mn-page-status-wait-ma.css | a9cbbd3dbecadfebc1d1bba905868b47
 css/mn-page-status-wait-qc.css | df4374c6f4ec1568c2510d398550e29f
 css/mn-page-status-wait-spare.css | 287426671d8663ebbca67de5959d1116
@@ -276,7 +276,8 @@ js/status_offer_price-page.js | 53132920cf8d5dca7fec6ce7ff6aa9a0
 js/status_onsite-page.js | c13902edf7af5646b4e4c656205d51fb
 js/status_rate-page.js | 08c65eb43dd83ff502a4a935e974cd2e
 js/status_wait_firmQV-page.js | 74dc30d6759a96dd401fe2bc23833c2e
-js/status_wait_hardware-page.js | 3f13f386a3dfd2828a4f32be93a7c357
+js/status_wait_hardware-mascot.js | c1080b0eb435e7573a751b7f3e1b239d
+js/status_wait_hardware-page.js | 4cf2c8a7ef9fd54a269738f10ebfbb47
 js/status_wait_ma-page.js | b742293d1608d7a70fac683528b5bc76
 js/status_wait_qc-page.js | a2ebda155a436e7cd3853dc7d18431aa
 js/status_wait_spare-page.js | ce569106c3272cce434541813e59d203
@@ -320,7 +321,7 @@ status_offer_price.php | b2fdbe331c7426a6948881c6b46f96ae
 status_onsite.php | c0a92b755ad8cf1f4ff1607ceb506ddf
 status_rate.php | e61eae891f19ef3e6a882e4a181c54b4
 status_wait_firmQV.php | b120097726bf00e59e6abf91953a5956
-status_wait_hardware.php | 3177b5d1f3816f1897a05a9e67eee0b2
+status_wait_hardware.php | c27c29a1bb26fc1e3e8a17e5be37f477
 status_wait_ma.php | df391cf0df2d8a530a6b262af8695664
 status_wait_qc.php | 7ed08ac847445643df7abaae0d56247a
 status_wait_spare.php | e480c261955766432aa47a890b04e24e

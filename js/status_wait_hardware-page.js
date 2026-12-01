@@ -257,36 +257,191 @@ function mnWaitHwDockInit() {
     return;
   }
   var chev = document.getElementById('mn_wh_dock_chevron');
+  var mini = document.getElementById('mn_wh_dock_mini');
   var dockStateKey = 'mn_wh_dock_collapsed';
+  var mascotApi = window.MnWhDockMascot || null;
+  var morphTimers = [];
+  var morphing = false;
+
+  function morphLater(fn, ms) {
+    morphTimers.push(window.setTimeout(fn, ms));
+  }
+
+  function reducedMotion() {
+    return !!(mascotApi && mascotApi.prefersReducedMotion());
+  }
+
+  function setMascotMode(collapsed, animate) {
+    if (mascotApi && typeof mascotApi.setMode === 'function') {
+      mascotApi.setMode(dock, collapsed ? 'mini' : 'rail', animate);
+    }
+  }
 
   /**
    * Purpose:
-   * ตั้งสถานะยุบ/ขยายการ์ดลอย — จำใน sessionStorage จนกว่าผู้ใช้จะกดลูกศรเอง
+   * เปลี่ยน class แล้วให้กล่องค่อย ๆ เปลี่ยนขนาดจากขนาดปัจจุบันไปขนาดใหม่ (height: auto ทำ transition เองไม่ได้)
+   * วัดขนาดปลายทางตอนปิด transition ชั่วคราว — ไม่งั้น offsetHeight คืนค่าต้นทางของ transition
    */
-  function setDockCollapsed(collapsed) {
-    dock.classList.toggle('is-collapsed', collapsed);
+  function animateBox(applyClasses) {
+    var fromW = dock.offsetWidth;
+    var fromH = dock.offsetHeight;
+    dock.style.transition = 'none';
+    dock.style.width = '';
+    dock.style.height = '';
+    applyClasses();
+    var toW = dock.offsetWidth;
+    var toH = dock.offsetHeight;
+    dock.style.width = fromW + 'px';
+    dock.style.height = fromH + 'px';
+    void dock.offsetHeight;
+    dock.style.transition = '';
+    void dock.offsetHeight;
+    dock.style.width = toW + 'px';
+    dock.style.height = toH + 'px';
+  }
+
+  function clearBox() {
+    dock.style.width = '';
+    dock.style.height = '';
+  }
+
+  function finishMorph() {
+    morphing = false;
+    clearBox();
+    dock.classList.remove('is-morphing', 'is-fading');
+  }
+
+  /**
+   * Purpose:
+   * ตั้งสถานะยุบ/ขยายการ์ดลอย — จำใน sessionStorage จนกว่าผู้ใช้จะเปลี่ยนเอง
+   * ย่อ: จางเนื้อหา (120ms) → หดกล่อง + ย้ายมาสคอตไปกลาง (240ms) → ปิดพื้นการ์ด + ฟองจำนวนเด้งขึ้น
+   * ขยาย: ย้อนลำดับ — ซ่อนฟอง/คืนพื้นการ์ด → ขยายกล่อง + มาสคอตกลับหัวการ์ด → เนื้อหาค่อย ๆ ปรากฏ
+   *
+   * Parameters สำคัญ:
+   * - collapsed: true = ย่อเป็น mini mascot
+   * - animate: false = ตั้งทันที (ตอนโหลดหน้า / reduced motion)
+   */
+  function setDockCollapsed(collapsed, animate) {
+    if (morphing || (mascotApi && mascotApi.isBusy())) {
+      return;
+    }
     if (chev) {
       chev.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     }
     try {
       window.sessionStorage.setItem(dockStateKey, collapsed ? '1' : '0');
     } catch (e) { /* private mode */ }
-  }
+    dock.classList.add('is-ready');
 
-  function toggleDock() {
-    setDockCollapsed(!dock.classList.contains('is-collapsed'));
+    if (!animate || reducedMotion()) {
+      dock.classList.toggle('is-mini-layout', collapsed);
+      dock.classList.toggle('is-collapsed', collapsed);
+      setMascotMode(collapsed, false);
+      return;
+    }
+
+    var refocus = collapsed
+      ? (document.activeElement === chev ? mini : null)
+      : (document.activeElement === mini ? chev : null);
+    morphing = true;
+    dock.classList.add('is-morphing');
+
+    if (collapsed) {
+      dock.style.height = dock.offsetHeight + 'px';
+      dock.classList.add('is-fading');
+      morphLater(function () {
+        animateBox(function () {
+          dock.classList.add('is-mini-layout');
+        });
+        setMascotMode(true, true);
+        morphLater(function () {
+          dock.classList.add('is-collapsed');
+          if (refocus) {
+            refocus.focus({ preventScroll: true });
+          }
+          morphLater(finishMorph, 180);
+        }, 240);
+      }, 120);
+      return;
+    }
+
+    dock.classList.remove('is-collapsed');
+    dock.classList.add('is-fading');
+    morphLater(function () {
+      animateBox(function () {
+        dock.classList.remove('is-mini-layout');
+      });
+      setMascotMode(false, true);
+      morphLater(function () {
+        clearBox();
+        dock.classList.remove('is-fading');
+        if (refocus) {
+          refocus.focus({ preventScroll: true });
+        }
+        morphLater(finishMorph, 130);
+      }, 240);
+    }, 90);
   }
 
   try {
     if (window.sessionStorage.getItem(dockStateKey) === '1') {
-      setDockCollapsed(true);
+      setDockCollapsed(true, false);
     }
   } catch (e) { /* private mode */ }
 
   if (chev) {
     chev.addEventListener('click', function () {
-      toggleDock();
+      setDockCollapsed(true, true);
     });
+  }
+  if (mini) {
+    mini.addEventListener('click', function () {
+      setDockCollapsed(false, true);
+    });
+  }
+
+  /**
+   * Purpose:
+   * อัปเดตตัวเลขจำนวนรายการ (หัวการ์ด + ฟอง mini) — เด้งฟอง 1 ครั้งเฉพาะเมื่อค่าเปลี่ยนจริง
+   *
+   * Parameters สำคัญ:
+   * - n: จำนวนรายการเร่งติดตาม (int ≥ 0)
+   */
+  function setDockCount(n) {
+    n = Math.max(0, parseInt(n, 10) || 0);
+    var changed = false;
+    dock.querySelectorAll('[data-wh-dock-count]').forEach(function (el) {
+      if (el.textContent !== String(n)) {
+        el.textContent = String(n);
+        changed = true;
+      }
+    });
+    if (!changed) {
+      return;
+    }
+    if (mini) {
+      mini.setAttribute('title', 'เร่งติดตาม — รอรับเครื่อง (' + n + ' รายการ)');
+      mini.setAttribute('aria-label', 'เปิดการ์ดเร่งติดตาม — รอรับเครื่อง ' + n + ' รายการ');
+    }
+    var num = dock.querySelector('.mn-wh-dock__bubble-num');
+    if (num && !reducedMotion()) {
+      num.classList.remove('is-pop');
+      void num.offsetWidth;
+      num.classList.add('is-pop');
+    }
+  }
+  window.mnWaitHwDockSetCount = setDockCount;
+  var bubbleNum = dock.querySelector('.mn-wh-dock__bubble-num');
+  if (bubbleNum) {
+    bubbleNum.addEventListener('animationend', function () {
+      bubbleNum.classList.remove('is-pop');
+    });
+  }
+  var dockList = dock.querySelector('.mn-wh-dock__list');
+  if (dockList && window.MutationObserver) {
+    new MutationObserver(function () {
+      setDockCount(dockList.querySelectorAll('.mn-wh-dock__card').length);
+    }).observe(dockList, { childList: true });
   }
   var tabFollow = document.getElementById('mn_wh_dock_tab_follow');
   if (tabFollow) {
@@ -303,11 +458,14 @@ function mnWaitHwDockInit() {
       mnWaitHwDockGotoItem(dock, btn, id);
     });
   });
+  if (window.MnWhDockMascot && typeof window.MnWhDockMascot.init === 'function') {
+    window.MnWhDockMascot.init(dock);
+  }
 }
 
 /**
  * Purpose:
- * กดรายการในการ์ดลอย → เลื่อนไปการ์ด + มาสคอตกระโดดมาชี้ นอน 3 วินาที แล้วหายกลับแถบ
+ * กดรายการในการ์ดลอย → เปิดแท็บทั้งหมดถ้าการ์ดถูกกรองซ่อน, ไฮไลต์ + เลื่อนไปการ์ด แล้วให้ `MnWhDockMascot` เล่นภาพกระโดด
  *
  * Parameters สำคัญ:
  * - dock: องค์ประกอบ #mn_wh_urgent_dock
@@ -315,11 +473,11 @@ function mnWaitHwDockInit() {
  * - trpId: รหัส trp_id เป้าหมาย
  */
 function mnWaitHwDockGotoItem(dock, btn, trpId) {
-  if (dock.classList.contains('mn-wh-dock--mascot-away')) {
-    return;
-  }
   var card = document.getElementById('wh-card-' + trpId);
   if (!card) {
+    return;
+  }
+  if (window.MnWhDockMascot && window.MnWhDockMascot.isBusy()) {
     return;
   }
   if (card.hidden) {
@@ -328,126 +486,28 @@ function mnWaitHwDockGotoItem(dock, btn, trpId) {
       allTab.click();
     }
   }
+  card.classList.remove('is-dock-flash');
+  void card.offsetWidth;
   card.classList.add('is-dock-flash');
-  window.setTimeout(function () {
+  window.clearTimeout(card._mnFlashTimer);
+  card._mnFlashTimer = window.setTimeout(function () {
     card.classList.remove('is-dock-flash');
   }, 3600);
-  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-  var barMascot = dock.querySelector('.mn-wh-dock__mascot');
-  if (!barMascot) {
-    return;
+  var reduceMotion = window.MnWhDockMascot && window.MnWhDockMascot.prefersReducedMotion();
+  var behavior = reduceMotion ? 'auto' : 'smooth';
+  var dockRect = dock.getBoundingClientRect();
+  var cardRect = card.getBoundingClientRect();
+  if (cardRect.right > dockRect.left && !dock.classList.contains('is-collapsed')) {
+    // จอแคบ: การ์ดลอยบังกลางจอ — เลื่อนการ์ดขึ้นไปใต้ header เว้นที่ให้มาสคอตยืนบนขอบการ์ด
+    var header = document.querySelector('.header');
+    var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    window.scrollTo({ top: window.pageYOffset + cardRect.top - headerBottom - 72, behavior: behavior });
+  } else {
+    card.scrollIntoView({ behavior: behavior, block: 'center' });
   }
-  dock.classList.add('mn-wh-dock--mascot-away');
-  barMascot.classList.add('is-away');
-
-  var fly = barMascot.cloneNode(true);
-  fly.classList.remove('mn-wh-dock__mascot');
-  fly.classList.add('mn-wh-dock__mascot-fly');
-  fly.classList.remove('is-away');
-  fly.removeAttribute('id');
-  document.body.appendChild(fly);
-
-  var sizeW = 56;
-  var sizeH = 62;
-  var fromBtn = btn.getBoundingClientRect();
-  var startX = fromBtn.left + fromBtn.width * 0.12 - sizeW * 0.45;
-  var startY = fromBtn.top + 8 - sizeH;
-
-  fly.style.left = Math.round(startX) + 'px';
-  fly.style.top = Math.round(startY) + 'px';
-
-  var runAtCard = function () {
-    var anchor = mnWaitHwDockMainCardAnchor(card, dock, sizeW, sizeH);
-    var cardRect = card.getBoundingClientRect();
-    var aimX = cardRect.left + Math.min(200, cardRect.width * 0.45);
-    var aimY = cardRect.top + cardRect.height * 0.42;
-    var shoulderX = anchor.x + sizeW * 0.58;
-    var shoulderY = anchor.y + sizeH * 0.52;
-    var armDeg =
-      (Math.atan2(aimY - shoulderY, aimX - shoulderX) * 180) / Math.PI - 35;
-    if (armDeg > 18) {
-      armDeg = 18;
-    }
-    if (armDeg < -86) {
-      armDeg = -86;
-    }
-    fly.style.setProperty('--mn-point-arm', armDeg + 'deg');
-
-    window.requestAnimationFrame(function () {
-      fly.classList.add('is-phase-jump');
-      window.setTimeout(function () {
-        fly.classList.remove('is-phase-jump');
-        fly.classList.add('is-phase-fly');
-        fly.style.left = Math.round(anchor.x) + 'px';
-        fly.style.top = Math.round(anchor.y) + 'px';
-        window.setTimeout(function () {
-          fly.classList.remove('is-phase-fly');
-          fly.classList.add('is-phase-point');
-          window.setTimeout(function () {
-            fly.classList.remove('is-phase-point');
-            fly.classList.add('is-phase-lie');
-            window.setTimeout(function () {
-              fly.classList.add('is-phase-vanish');
-              window.setTimeout(function () {
-                if (fly.parentNode) {
-                  fly.parentNode.removeChild(fly);
-                }
-                barMascot.classList.remove('is-away');
-                dock.classList.remove('mn-wh-dock--mascot-away');
-              }, 700);
-            }, 3000);
-          }, 700);
-        }, 920);
-      }, 480);
-    });
-  };
-
-  mnWaitHwDockAfterScroll(runAtCard);
-}
-
-/**
- * Purpose:
- * รอเลื่อนหน้าเสร็จก่อนคำนวณตำแหน่งการ์ดหลัก (กันมาสคอตไปโผล่ทับการ์ดลอย)
- *
- * Parameters สำคัญ:
- * - fn: เรียกเมื่อพร้อม
- */
-function mnWaitHwDockAfterScroll(fn) {
-  var done = false;
-  var finish = function () {
-    if (done) {
-      return;
-    }
-    done = true;
-    fn();
-  };
-  window.setTimeout(finish, 850);
-  if (typeof window.onscrollend !== 'undefined') {
-    window.addEventListener('scrollend', finish, { once: true });
+  if (window.MnWhDockMascot && typeof window.MnWhDockMascot.gotoItem === 'function') {
+    window.MnWhDockMascot.gotoItem(dock, card);
   }
-}
-
-/**
- * Purpose:
- * จุดยืนมาสคอตบนหน้าหลัก — ชิดซ้ายการ์ด `wh-card` ชี้เข้าไปในรายการ (อยู่นอกการ์ดลอย)
- *
- * Return value:
- * - object { x, y }
- */
-function mnWaitHwDockMainCardAnchor(card, dock, w, h) {
-  var to = card.getBoundingClientRect();
-  var dockRect = dock ? dock.getBoundingClientRect() : null;
-  var pad = 10;
-  var dockLeft = dockRect ? dockRect.left : window.innerWidth;
-  var x = to.left - w - 18;
-  if (x + w + pad > dockLeft) {
-    x = dockLeft - w - pad - 6;
-  }
-  x = Math.max(pad, x);
-  var y = to.top + to.height * 0.42 - h * 0.5;
-  y = Math.max(pad, Math.min(y, window.innerHeight - h - pad));
-  return { x: x, y: y };
 }
 
 window.mnWaitHwDockInit = mnWaitHwDockInit;

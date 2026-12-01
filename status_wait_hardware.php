@@ -70,6 +70,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
 <script type="text/javascript" src="js/jquery-add_object.min.js"></script>
 <script type="text/javascript" src="js/jquery-scroll.js"></script>
 <script type="text/javascript" src="js/mn-maintenance-flow-modals.js"></script>
+<script type="text/javascript" src="js/status_wait_hardware-mascot.js"></script>
 <script type="text/javascript" src="js/status_wait_hardware-page.js"></script>
 </head>
 <body class="mn-addjob-page mn-status-wait-hardware-page">
@@ -152,7 +153,7 @@ foreach ($join_rows as $r) {
     $wh_cards[] = array('trp_id' => $trp_id, 'ts_id' => $ts_id, 'mtn' => $mtn, 'customer' => $eu !== '' ? $eu : $sec, 'security' => $eu !== '' ? $sec : '',
         'contact' => trim($wh_u8($r, 'ts_report_name') . ' ' . $wh_u8($r, 'ts_report_tel')), 'product' => $product, 'sn' => $sn,
         'machine_age' => $machine_age,
-        'inform' => $wh_u8($r, 'trp_repair_inform'), 'report_name' => $wh_u8($r, 'ts_report_name'), 'receiver' => $wh_u8($r, 'ts_user_recive'), 'days' => $days, 'age' => $age, 'tone' => $tone,
+        'inform' => $wh_u8($r, 'trp_repair_inform'), 'report_name' => $wh_u8($r, 'ts_report_name'), 'report_tel' => $wh_u8($r, 'ts_report_tel'), 'receiver' => $wh_u8($r, 'ts_user_recive'), 'days' => $days, 'age' => $age, 'tone' => $tone,
         'spare' => $sp ? trim(maintenance_flow_db_text_to_utf8(isset($sp['tsp_sn']) ? $sp['tsp_sn'] : '')) : '',
         'spare_product' => $sp ? trim(maintenance_flow_db_text_to_utf8(isset($sp['tsp_product']) ? $sp['tsp_product'] : '')) : '',
         'has_spare' => $sp ? true : false,
@@ -267,46 +268,64 @@ $wh_urgent_dock_n = count($wh_urgent_dock);
   </div>
   <?php if ($wh_urgent_dock_n > 0) { ?>
   <aside class="mn-wh-dock" id="mn_wh_urgent_dock" role="complementary" aria-labelledby="mn_wh_dock_title">
-    <div class="mn-wh-dock__bar" id="mn_wh_dock_title" aria-controls="mn_wh_dock_body">
-      <span class="mn-wh-dock__mascot" aria-hidden="true">
+    <div class="mn-wh-dock__mascot-rail" aria-hidden="true">
+      <span class="mn-wh-dock__mascot">
         <svg class="mn-wh-dock__mascot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 62" width="56" height="62" role="presentation" focusable="false">
-          <ellipse class="mn-wh-dock__mascot-shadow" cx="28" cy="57" rx="15" ry="3" fill="rgba(0,0,0,0.16)"/>
-          <g class="mn-wh-dock__mascot-body">
-            <g class="mn-wh-dock__mascot-leg mn-wh-dock__mascot-leg--l">
-              <path fill="#1e3a5f" d="M20 45l-5 13h7l3-11z"/>
-            </g>
-            <g class="mn-wh-dock__mascot-leg mn-wh-dock__mascot-leg--r">
-              <path fill="#1e3a5f" d="M36 45l5 13h-7l-3-11z"/>
-            </g>
-            <path fill="#2563eb" d="M16 31h24v15c0 4-2.5 7-12 7s-12-3-12-7V31z"/>
-            <path fill="#1d4ed8" d="M16 31h24v5H16z"/>
-            <rect fill="#fff" opacity="0.35" x="22" y="35" width="12" height="2" rx="1"/>
-            <circle fill="#ffedd5" cx="28" cy="22" r="11"/>
-            <path fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" d="M14 20c2-6 10-9 14-9s12 3 14 9"/>
-            <ellipse fill="#334155" cx="18" cy="24" rx="3.2" ry="4"/>
-            <ellipse fill="#334155" cx="38" cy="24" rx="3.2" ry="4"/>
-            <path fill="#475569" d="M35 25c3 2 4 5 2 7l-2-1c1-1 0-2-1-3"/>
-            <circle class="mn-wh-dock__mascot-eye" fill="#1e293b" cx="24" cy="21" r="1.5"/>
-            <circle class="mn-wh-dock__mascot-eye" fill="#1e293b" cx="32" cy="21" r="1.5"/>
-            <path class="mn-wh-dock__mascot-mouth" fill="#c2410c" d="M25 26.5h6v1.4c0 1.2-1.2 2.2-3 2.2s-3-1-3-2.2z"/>
-            <g class="mn-wh-dock__mascot-arm">
-              <path fill="#ffedd5" d="M34 33l10-7 2 3-9 6z"/>
-              <rect class="mn-wh-dock__mascot-phone" fill="#0f172a" x="43" y="18" width="7" height="12" rx="1.8"/>
-              <rect fill="#38bdf8" x="44.2" y="19.5" width="4.6" height="7" rx="0.8"/>
-            </g>
-            <g class="mn-wh-dock__mascot-bubble">
-              <ellipse fill="#fff" cx="12" cy="14" rx="9" ry="7"/>
-              <ellipse fill="none" stroke="#94a3b8" stroke-width="1" cx="12" cy="14" rx="9" ry="7"/>
-              <circle fill="#64748b" cx="9" cy="14" r="1.2"/>
-              <circle fill="#64748b" cx="12" cy="14" r="1.2"/>
-              <circle fill="#64748b" cx="15" cy="14" r="1.2"/>
+          <g class="mn-wh-dock__mascot-root">
+            <ellipse class="mn-wh-dock__mascot-shadow" cx="28" cy="59.5" rx="13" ry="2.4" fill="rgba(0,0,0,0.16)"/>
+            <g class="mn-wh-dock__mascot-pose">
+              <g class="mn-wh-dock__mascot-leg mn-wh-dock__mascot-leg--l">
+                <rect fill="#1e3a5f" x="20.5" y="43" width="6" height="13" rx="3"/>
+                <ellipse fill="#0f172a" cx="22.6" cy="57" rx="4.4" ry="2.3"/>
+              </g>
+              <g class="mn-wh-dock__mascot-leg mn-wh-dock__mascot-leg--r">
+                <rect fill="#1e3a5f" x="29.5" y="43" width="6" height="13" rx="3"/>
+                <ellipse fill="#0f172a" cx="33.4" cy="57" rx="4.4" ry="2.3"/>
+              </g>
+              <g class="mn-wh-dock__mascot-torso">
+                <path fill="#2563eb" d="M16 31h24v15c0 4-2.5 7-12 7s-12-3-12-7V31z"/>
+                <path fill="#1d4ed8" d="M16 31h24v5H16z"/>
+                <rect fill="#fff" opacity="0.35" x="22" y="35" width="12" height="2" rx="1"/>
+              </g>
+              <g class="mn-wh-dock__mascot-head">
+                <circle fill="#ffedd5" cx="28" cy="22" r="11"/>
+                <path fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" d="M14 20c2-6 10-9 14-9s12 3 14 9"/>
+                <ellipse fill="#334155" cx="18" cy="24" rx="3.2" ry="4"/>
+                <ellipse fill="#334155" cx="38" cy="24" rx="3.2" ry="4"/>
+                <path fill="#475569" d="M35 25c3 2 4 5 2 7l-2-1c1-1 0-2-1-3"/>
+                <circle class="mn-wh-dock__mascot-eye mn-wh-dock__mascot-eye--l" fill="#1e293b" cx="24" cy="21" r="1.5"/>
+                <circle class="mn-wh-dock__mascot-eye mn-wh-dock__mascot-eye--r" fill="#1e293b" cx="32" cy="21" r="1.5"/>
+                <path class="mn-wh-dock__mascot-mouth" fill="#c2410c" d="M25 26.5h6v1.4c0 1.2-1.2 2.2-3 2.2s-3-1-3-2.2z"/>
+                <g class="mn-wh-dock__mascot-bubble">
+                  <ellipse fill="#fff" cx="12" cy="14" rx="9" ry="7"/>
+                  <ellipse fill="none" stroke="#94a3b8" stroke-width="1" cx="12" cy="14" rx="9" ry="7"/>
+                  <circle fill="#64748b" cx="9" cy="14" r="1.2"/>
+                  <circle fill="#64748b" cx="12" cy="14" r="1.2"/>
+                  <circle fill="#64748b" cx="15" cy="14" r="1.2"/>
+                </g>
+              </g>
+              <g class="mn-wh-dock__mascot-arm mn-wh-dock__mascot-arm--l">
+                <line stroke="#1d4ed8" stroke-width="5.6" stroke-linecap="round" x1="19" y1="34" x2="14.6" y2="42.4"/>
+                <circle fill="#ffedd5" cx="14.2" cy="43.4" r="2.7"/>
+              </g>
+              <g class="mn-wh-dock__mascot-arm mn-wh-dock__mascot-arm--r">
+                <line stroke="#1d4ed8" stroke-width="5.6" stroke-linecap="round" x1="37" y1="34" x2="42.6" y2="30.4"/>
+                <rect class="mn-wh-dock__mascot-phone" fill="#0f172a" x="41.2" y="19" width="6.6" height="11" rx="1.6"/>
+                <rect fill="#38bdf8" x="42.4" y="20.4" width="4.2" height="7" rx="0.8"/>
+                <circle fill="#ffedd5" cx="43.6" cy="29.6" r="2.7"/>
+              </g>
             </g>
           </g>
         </svg>
       </span>
+    </div>
+    <button type="button" class="mn-wh-dock__mini" id="mn_wh_dock_mini" aria-controls="mn_wh_dock_body" aria-expanded="false" title="เร่งติดตาม — รอรับเครื่อง (<?php echo (int) $wh_urgent_dock_n; ?> รายการ)" aria-label="เปิดการ์ดเร่งติดตาม — รอรับเครื่อง <?php echo (int) $wh_urgent_dock_n; ?> รายการ">
+      <span class="mn-wh-dock__bubble"><span class="mn-wh-dock__bubble-num" data-wh-dock-count><?php echo (int) $wh_urgent_dock_n; ?></span></span>
+    </button>
+    <div class="mn-wh-dock__bar" id="mn_wh_dock_title" aria-controls="mn_wh_dock_body">
       <i class="fa fa-bell" aria-hidden="true"></i>
       <span class="mn-wh-dock__title">เร่งติดตาม — รอรับเครื่อง</span>
-      <span class="mn-wh-dock__count"><?php echo (int) $wh_urgent_dock_n; ?></span>
+      <span class="mn-wh-dock__count" data-wh-dock-count><?php echo (int) $wh_urgent_dock_n; ?></span>
       <button type="button" class="mn-wh-dock__toggle" id="mn_wh_dock_chevron" aria-expanded="true" aria-controls="mn_wh_dock_body" aria-label="ยุบหรือขยายรายการ"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
     </div>
     <div class="mn-wh-dock__body" id="mn_wh_dock_body">
@@ -315,6 +334,10 @@ $wh_urgent_dock_n = count($wh_urgent_dock);
         <?php foreach ($wh_urgent_dock as $uc) {
             $uc_cust = $uc['customer'] !== '' ? $uc['customer'] : 'ไม่ระบุลูกค้า';
             $uc_rep = trim($uc['report_name']);
+            $uc_tel = trim(isset($uc['report_tel']) ? $uc['report_tel'] : '');
+            if ($uc_rep !== '' && $uc_tel !== '' && !preg_match('/^[-\s]*$/u', $uc_tel)) {
+                $uc_rep .= ' (' . $uc_tel . ')';
+            }
             $uc_prod = trim($uc['product']);
             ?>
         <li class="mn-wh-dock__card">

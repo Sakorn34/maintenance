@@ -14,6 +14,13 @@
 - **สคริปต์ราก delegate** — บาง URL (เช่น `check_history_repair`, `add_rate`, `status_onsite`) มีไฟล์ `.php` ที่รากเป็น bridge เข้า `old_system/` เพื่อให้ลิงก์แบบไม่มีนามสกุลใช้ได้จนกว่าจะย้าย logic มาราก (อธิบายในกฎข้อ 7 ของหมวดโครงสร้างหน้า)
 - **ไลบรารีบุคคลที่สาม** (เช่น `TCPDF-main`) — ไม่บังคับให้เปลี่ยนให้เข้าธีม mn
 
+## Git — commit แล้ว push GitHub (บังคับ)
+
+รายละเอียดเต็ม: **`.cursor/rules/git-commit-push.mdc`**
+
+- เมื่อ **commit สำเร็จ** ให้ **push ขึ้น GitHub ต่อทันที** (`git push` หรือครั้งแรก `git push -u origin HEAD`) ยกเว้นผู้ใช้สั่งไม่ push
+- Push = อัปโค้ดบน GitHub เท่านั้น — **ไม่ใช่** deploy ขึ้น server production (ดูหัวข้อ Deploy ด้านล่าง)
+
 ## สำหรับ Cursor / AI
 
 เมื่อสร้างหน้าใหม่หรือ refactor จาก `old_system/` ให้อ่านและทำตาม `maintenance-php-sql.mdc` ก่อน แล้วอัปเดตตาราง mapping ในกฎเมื่อมีหน้า/CSS ใหม่

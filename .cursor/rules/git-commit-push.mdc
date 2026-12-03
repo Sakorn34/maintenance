@@ -1,0 +1,40 @@
+---
+description: Git — หลัง commit ให้ push ขึ้น GitHub ทันที (มาตรฐานโปรเจกต์ maintenance)
+alwaysApply: true
+---
+
+# Git commit และ push GitHub
+
+## หลัก (บังคับสำหรับ Cursor / AI ใน repo นี้)
+
+เมื่อ **สร้าง commit สำเร็จ** ให้ **push ขึ้น GitHub ต่อทันที** ในรอบงานเดียวกัน — ไม่รอให้ผู้ใช้สั่ง「อัป GitHub」แยก
+
+**ข้อยกเว้น:** ผู้ใช้สั่งชัดเจนว่า「ไม่ push」「เก็บ local」หรือยังไม่พร้อมอัป remote
+
+## ลำดับมาตรฐาน (PowerShell ที่รากโปรเจกต์)
+
+1. ตรวจก่อน commit: `git status -sb` — stage เฉพาะไฟล์งาน ไม่รวม untracked ที่ไม่เกี่ยว (เช่น `tools/preview_*.html`, `ตัวอย่างใบเสนอราคา/` ถ้าไม่ได้สั่ง)
+2. Stage + commit ตามกฎ commit ของโปรเจกต์ (ข้อความสั้น เน้น why)
+3. **Push ทันทีหลัง commit สำเร็จ:**
+
+```powershell
+git push -u origin HEAD
+```
+
+- Branch ใหม่ครั้งแรก: `-u` ผูก upstream
+- Branch ที่มี upstream แล้ว: `git push` พอ
+
+## Remote
+
+- Origin: GitHub repo ของโปรเจกต์ (เช่น `Sakorn34/maintenance`)
+- งานฟีเจอร์แยก: ใช้ prefix branch `cursor/<คำอธิบายสั้น>` ตามที่ผู้ใช้กำหนด
+- Merge เข้า `master`: ผ่าน PR หรือตามที่ผู้ใช้สั่ง — **อย่า force-push `master`** โดยไม่ได้รับอนุญาต
+
+## รายงานหลัง commit + push
+
+แจ้งผู้ใช้สั้น ๆ: ชื่อ branch, hash commit, ว่า push แล้ว (`origin/<branch>`)
+
+## อ้างอิง
+
+- `AGENTS.md` — สรุป repo และ deploy (push GitHub ≠ deploy production server)
+- Deploy production: ยังทำตาม `docs/DEPLOY_PRODUCTION.md` แยกจากการ push Git

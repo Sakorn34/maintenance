@@ -39,11 +39,11 @@
 .mn-addjob-form-page .mn-ajf-seg input:checked + span { background: var(--mn-accent, #0369a1); color: #fff; font-weight: 600; }
 .mn-addjob-form-page .mn-ajf-seg input:focus-visible + span { outline: 2px solid #38bdf8; outline-offset: -2px; }
 .mn-addjob-form-page .mn-ajf-seg input.mn-aj-miss + span { background: #fff5f5; color: #b91c1c; }
-/* ในการ์ด: ปุ่มแบ่งความกว้างเท่ากันเต็มแถว (ไม่เหลือที่โล่ง) */
-.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg,
-.mn-addjob-form-page .mn-ajf-band__body > .mn-ajf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.mn-addjob-form-page .mn-ajf-card > .mn-ajf-seg span,
-.mn-addjob-form-page .mn-ajf-band__body > .mn-ajf-seg span { display: block; text-align: center; padding: 8px 10px; }
+/* ในการ์ด legacy (ไม่ใช่ step workflow): ปุ่มแบ่งความกว้างเท่ากันเต็มแถว */
+.mn-addjob-form-page:not(.mn-ajf-workflow-on) .mn-ajf-card > .mn-ajf-seg,
+.mn-addjob-form-page:not(.mn-ajf-workflow-on) .mn-ajf-band__body > .mn-ajf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.mn-addjob-form-page:not(.mn-ajf-workflow-on) .mn-ajf-card > .mn-ajf-seg span,
+.mn-addjob-form-page:not(.mn-ajf-workflow-on) .mn-ajf-band__body > .mn-ajf-seg span { display: block; text-align: center; padding: 8px 10px; }
 
 /* ─ สองคอลัมน์ + คอลัมน์แคบความคืบหน้าขวาสุด (โหมดเพิ่มเครื่องเข้างานเดิม: ซ่อนคอลัมน์ซ้าย เครื่องซ่อมขยายเต็ม) ─ */
 .mn-addjob-form-page .mn-ajf-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 190px; align-items: start; gap: 14px; }

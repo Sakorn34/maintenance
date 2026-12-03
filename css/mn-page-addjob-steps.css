@@ -44,15 +44,11 @@
   white-space: nowrap;
 }
 .mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__ribbon-title .fa { color: var(--mn-accent, #0369a1); }
-.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon {
-  border-color: #bae6fd;
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon.mn-ajf-seg--compact {
+  flex: 0 0 auto;
+  width: fit-content;
   background: #fff;
-}
-.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon span { color: var(--mn-accent, #0369a1); }
-.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon input:checked + span {
-  background: var(--mn-accent, #0369a1);
-  color: #fff;
-  font-weight: 600;
+  border-color: #bae6fd;
 }
 .mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__meta.mn-ajf-bar__pills {
   flex: 1 1 220px;
@@ -273,9 +269,76 @@
   border-top: 1px solid var(--mn-border, #e2e8f0);
 }
 .mn-addjob-form-page .mn-ajf-hint--lead { margin-bottom: 2px; }
-.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-f--company { max-width: 100%; }
-.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-grid2--model-sn {
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-f--company,
+.mn-addjob-form-page.mn-ajf-workflow-on .search-box-sec { max-width: 32rem; width: 100%; }
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-f--full { max-width: 100%; width: 100%; }
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-form-grid--reporter {
+  display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 10px 14px;
+  max-width: 34rem;
+  width: 100%;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-f--line-url { grid-column: 1 / -1; max-width: 26rem; }
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-form-grid--contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 14px;
+  max-width: 34rem;
+  width: 100%;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-grid2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 34rem;
+  width: 100%;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-grid2--model-sn {
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+}
+/* Compact segmented control (workflow) */
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 3px;
+  border: 1px solid var(--mn-border, #e2e8f0);
+  border-radius: 8px;
+  background: #f8fafc;
+  overflow: visible;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact label + label { border-left: 0; }
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact span {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #fff;
+  border-color: #dbeafe;
+  font-size: 0.88rem;
+  color: var(--mn-accent, #0369a1);
+  white-space: nowrap;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact input:checked + span {
+  background: var(--mn-accent-soft, #e0f2fe);
+  color: var(--mn-accent, #0369a1);
+  border-color: #7dd3fc;
+  font-weight: 600;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact input:focus-visible + span {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact label:hover span {
+  border-color: #93c5fd;
+  background: #f0f9ff;
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-pane__body > .mn-ajf-seg--compact {
+  margin-bottom: 2px;
 }
 .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-item {
   padding: 14px 0 0;
@@ -305,4 +368,10 @@
   .mn-addjob-form-page .mn-ajf-stepnav__lbl { font-size: 0.68rem; }
   .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-workflow { padding: 14px 14px 18px; }
   .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-grid2--model-sn { grid-template-columns: 1fr; }
+  .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-form-grid--reporter,
+  .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-form-grid--contact,
+  .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-grid2 { grid-template-columns: 1fr; max-width: 100%; }
+  .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-f--line-url { max-width: 100%; }
+  .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-f--company,
+  .mn-addjob-form-page.mn-ajf-workflow-on .search-box-sec { max-width: 100%; }
 }

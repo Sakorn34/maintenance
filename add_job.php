@@ -80,7 +80,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
         <input type="hidden" name="ts_user_recive" id="ts_user_recive" value="<?php echo $mn_ajf_h($ts_user_recive_value); ?>" />
         <div class="mn-ajf-bar__ribbon">
           <span class="mn-ajf-bar__ribbon-title"><i class="fa fa-file-text-o" aria-hidden="true"></i> เปิดใบซ่อม</span>
-          <div class="mn-ajf-seg mn-ajf-seg--mode mn-ajf-seg--ribbon" role="radiogroup" aria-label="ประเภทการเปิดงาน">
+          <div class="mn-ajf-seg mn-ajf-seg--compact mn-ajf-seg--mode mn-ajf-seg--ribbon" role="radiogroup" aria-label="ประเภทการเปิดงาน">
             <label><input type="radio" name="add_job_mode_radio" id="add_job_mode_new" value="new" checked="checked" onclick="mnAddJobOnModeChange('new');" /><span>งานใหม่</span></label>
             <label><input type="radio" name="add_job_mode_radio" id="add_job_mode_existing" value="existing" onclick="mnAddJobOnModeChange('existing');" /><span>เพิ่มเครื่อง</span></label>
           </div>
@@ -114,7 +114,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
           <section class="mn-ajf-card mn-ajf-pane">
             <h3 class="mn-ajf-pane__title"><i class="fa fa-building-o" aria-hidden="true"></i> ข้อมูลลูกค้า</h3>
             <div class="mn-ajf-pane__body">
-              <div class="mn-ajf-seg" role="radiogroup" aria-label="ประเภทลูกค้า">
+              <div class="mn-ajf-seg mn-ajf-seg--compact" role="radiogroup" aria-label="ประเภทลูกค้า">
                 <label><input name="ts_customer_group" id="ts_customer_group1" type="radio" value="" onclick="javascript: add_hideCustomer('enduser');" /><span>End user</span></label>
                 <label><input name="ts_customer_group" id="ts_customer_group2" type="radio" value="" onclick="javascript: add_hideCustomer('security');" /><span>มีบริษัท รปภ.</span></label>
               </div>
@@ -141,20 +141,29 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
               </div>
               <hr class="mn-ajf-divider" />
               <p class="mn-ajf-pane__group-label"><i class="fa fa-user" aria-hidden="true"></i> ข้อมูลผู้แจ้ง</p>
-              <div class="mn-ajf-f">
-                <label for="ts_report_name">ชื่อผู้แจ้ง *</label>
-                <input type="text" name="ts_report_name" id="ts_report_name" placeholder="คุณสมชาย" onchange="javascript: autochangeAdd_name(this.value);" />
+              <div class="mn-ajf-form-grid mn-ajf-form-grid--reporter">
+                <div class="mn-ajf-f mn-ajf-f--name">
+                  <label for="ts_report_name">ชื่อผู้แจ้ง *</label>
+                  <input type="text" name="ts_report_name" id="ts_report_name" placeholder="คุณสมชาย" onchange="javascript: autochangeAdd_name(this.value);" />
+                </div>
+                <div class="mn-ajf-f mn-ajf-f--tel">
+                  <label for="ts_report_tel">เบอร์</label>
+                  <input type="text" name="ts_report_tel" id="ts_report_tel" placeholder="081-234-5678" maxlength="12" autocomplete="tel" onchange="javascript: autochangeAdd_tel(this.value);" />
+                </div>
+                <div class="mn-ajf-f mn-ajf-f--line">
+                  <label for="ts_report_line">ชื่อใน Line</label>
+                  <input type="text" name="ts_report_line" id="ts_report_line" placeholder="ชื่อที่ลูกค้าใช้ในแชท" autocomplete="off" />
+                </div>
+                <div class="mn-ajf-f mn-ajf-f--email">
+                  <label for="ts_report_email">อีเมล</label>
+                  <input type="text" name="ts_report_email" id="ts_report_email" />
+                </div>
+                <div class="mn-ajf-f mn-ajf-f--line-url mn-ajf-f--line-link">
+                  <label for="ts_report_line_url"><i class="fa fa-commenting-o" aria-hidden="true"></i> ลิงก์เปิดแชท Line OA</label>
+                  <input type="text" id="ts_report_line_url" placeholder="https://line.me/R/ti/p/..." autocomplete="off" inputmode="url" spellcheck="false" />
+                  <p class="mn-ajf-hint mn-ajf-hint--tight">ลิงก์จาก Line Official Account สำหรับเปิดแชทกับลูกค้ารายนี้</p>
+                </div>
               </div>
-              <div class="mn-ajf-grid2">
-                <div class="mn-ajf-f"><label for="ts_report_tel">เบอร์</label><input type="text" name="ts_report_tel" id="ts_report_tel" placeholder="081-234-5678" maxlength="12" autocomplete="tel" onchange="javascript: autochangeAdd_tel(this.value);" /></div>
-                <div class="mn-ajf-f"><label for="ts_report_line">ชื่อใน Line</label><input type="text" name="ts_report_line" id="ts_report_line" placeholder="ชื่อที่ลูกค้าใช้ในแชท" autocomplete="off" /></div>
-              </div>
-              <div class="mn-ajf-f mn-ajf-f--line-link">
-                <label for="ts_report_line_url"><i class="fa fa-commenting-o" aria-hidden="true"></i> ลิงก์เปิดแชท Line OA</label>
-                <input type="text" id="ts_report_line_url" placeholder="https://line.me/R/ti/p/..." autocomplete="off" inputmode="url" spellcheck="false" />
-                <p class="mn-ajf-hint mn-ajf-hint--tight">ลิงก์จาก Line Official Account สำหรับเปิดแชทกับลูกค้ารายนี้</p>
-              </div>
-              <div class="mn-ajf-f"><label for="ts_report_email">อีเมล</label><input type="text" name="ts_report_email" id="ts_report_email" /></div>
               <!-- ผู้อนุมัติ: ไม่ได้ใช้แล้ว เก็บช่องไว้ให้ insert_job ได้ค่าว่างเหมือนเดิม -->
               <input type="hidden" name="ts_approve_name" id="ts_approve_name" value="" />
               <input type="hidden" name="ts_approve_tel" id="ts_approve_tel" value="" />
@@ -215,7 +224,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
           <section class="mn-ajf-card mn-ajf-pane">
             <h3 class="mn-ajf-pane__title"><i class="fa fa-truck" aria-hidden="true"></i> เครื่องสำรองและที่จัดส่ง</h3>
             <div class="mn-ajf-pane__body">
-            <div class="mn-ajf-seg mn-ajf-seg--spare-want" role="radiogroup" aria-label="ต้องการเครื่องสำรอง">
+            <div class="mn-ajf-seg mn-ajf-seg--compact mn-ajf-seg--spare-want" role="radiogroup" aria-label="ต้องการเครื่องสำรอง">
               <label><input type="radio" name="mn_aj_spare_want" value="yes" checked="checked" /><span>เตรียมส่งเครื่องสำรอง</span></label>
               <label><input type="radio" name="mn_aj_spare_want" value="no" /><span>ไม่ระบุ S/N สำรอง</span></label>
             </div>
@@ -224,16 +233,16 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
             <p class="mn-ajf-pane__group-label">ที่อยู่จัดส่งเครื่องสำรอง</p>
             <div class="mn-ajf-pane__body" id="mn-addjob-spare-fields">
               <div id="aj_addr" class="mn-aj-pick mn-aj-pick--addr" hidden></div>
-              <div class="mn-ajf-seg" role="radiogroup" aria-label="ส่งสำรองไปที่">
+              <div class="mn-ajf-seg mn-ajf-seg--compact" role="radiogroup" aria-label="ส่งสำรองไปที่">
                 <label id="at_site" style="display:none;"><input name="ts_radio_address" id="ts_radio_address1" type="radio" value="" onclick="javascript: radio_address('enduser');" /><span>หน้างาน</span></label>
                 <label id="at_security" style="display:none;"><input name="ts_radio_address" id="ts_radio_address2" type="radio" value="" onclick="javascript: radio_address('security');" /><span>บริษัท รปภ.</span></label>
               </div>
-              <div class="mn-ajf-grid2">
+              <div class="mn-ajf-form-grid mn-ajf-form-grid--contact">
                 <div class="mn-ajf-f"><label for="ts_address_name">ผู้รับ <span class="mn-ajf-tag mn-ajf-tag--req">จำเป็น</span></label><input type="text" name="ts_address_name" id="ts_address_name" /></div>
                 <div class="mn-ajf-f"><label for="ts_address_tel">เบอร์ <span class="mn-ajf-tag mn-ajf-tag--req">จำเป็น</span></label><input type="text" name="ts_address_tel" id="ts_address_tel" placeholder="081-234-5678" maxlength="12" autocomplete="tel" /></div>
               </div>
-              <div class="mn-ajf-f"><label for="ts_address1">ที่อยู่ (เลขที่ ถนน) <span class="mn-ajf-tag mn-ajf-tag--req">จำเป็น</span></label><input type="text" name="ts_address1" id="ts_address1" /></div>
-              <div class="mn-ajf-f search-box-tambon">
+              <div class="mn-ajf-f mn-ajf-f--full"><label for="ts_address1">ที่อยู่ (เลขที่ ถนน) <span class="mn-ajf-tag mn-ajf-tag--req">จำเป็น</span></label><input type="text" name="ts_address1" id="ts_address1" /></div>
+              <div class="mn-ajf-f mn-ajf-f--full search-box-tambon">
                 <label for="ts_address2">ตำบล อำเภอ จังหวัด <span class="mn-ajf-tag mn-ajf-tag--req">จำเป็น</span></label>
                 <input type="text" name="ts_address2" id="ts_address2" placeholder="พิมพ์ชื่อตำบลเพื่อค้นหา" autocomplete="off" />
                 <div class="result_tambon"></div>

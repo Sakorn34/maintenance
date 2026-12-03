@@ -145,6 +145,9 @@ if (!function_exists('maintenance_activity_log_write')) {
         if (array_key_exists('payload', $context)) {
             $p = $context['payload'];
             if (is_array($p)) {
+                if (isset($context['message']) && trim((string) $context['message']) !== '' && (!isset($p['reason']) || trim((string) $p['reason']) === '')) {
+                    $p['reason'] = trim((string) $context['message']);
+                }
                 $payload_str = (string) json_encode($p, JSON_UNESCAPED_UNICODE);
             } else {
                 $payload_str = (string) $p;

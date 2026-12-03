@@ -2796,3 +2796,296 @@ if (!function_exists('maintenance_detail_job_update_field')) {
         }
     }
 }
+
+// ────────────────────────────────────────────────────────────────────────────────
+// บันทึกการปิดใบงานพิเศษ + ปิดใบงานทันที (Admin / Manager เท่านั้น)
+// ────────────────────────────────────────────────────────────────────────────────
+
+if (!function_exists('mn_job_force_close_ensure')) {
+    /**
+     * สร้างตาราง cl_job_force_close สำหรับเก็บเหตุผลปิดใบงานพิเศษต่อ trp_id
+     */
+    function mn_job_force_close_ensure($connect)
+    {
+        static $done = false;
+        if ($done || !($connect instanceof mysqli)) {
+            return;
+        }
+        $done = true;
+        @mysqli_query($connect, 'CREATE TABLE IF NOT EXISTS `cl_job_force_close` ('
+            . '`jfc_trp_id` INT NOT NULL,'
+            . '`jfc_ts_id` INT NOT NULL DEFAULT 0,'
+            . '`jfc_status_before` VARCHAR(80) NOT NULL DEFAULT \'\','
+            . '`jfc_reason` VARCHAR(500) NOT NULL DEFAULT \'\','
+            . '`jfc_spare_left` INT NOT NULL DEFAULT 0,'
+            . '`jfc_by` VARCHAR(100) NOT NULL DEFAULT \'\','
+            . '`jfc_at` DATETIME NOT NULL,'
+            . 'PRIMARY KEY (`jfc_trp_id`)'
+            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    }
+}
+
+/**
+ * บันทึก/อัปเดตเหตุผลปิดใบงานพิเศษ
+ */
+if (!function_exists('mn_job_force_close_save')) {
+    function mn_job_force_close_save($connect, $ts_id, $trp_id, $status_before, $reason, $spare_left, $by)
+    {
+        if (!($connect instanceof mysqli)) {
+            return;
+        }
+        mn_job_force_close_ensure($connect);
+        $ts_id = (int) $ts_id;
+        $trp_id = (int) $trp_id;
+        $status_before = mb_substr(trim((string) $status_before), 0, 80, 'UTF-8');
+        $reason = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $reason)), 0, 500, 'UTF-8');
+        $spare_left = (int) $spare_left;
+        $by = mb_substr(trim((string) $by), 0, 100, 'UTF-8');
+        $now = date('Y-m-d H:i:s');
+        $st = mysqli_prepare($connect,
+            'INSERT INTO cl_job_force_close (jfc_trp_id, jfc_ts_id, jfc_status_before, jfc_reason, jfc_spare_left, jfc_by, jfc_at)'
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE jfc_ts_id = VALUES(jfc_ts_id),'
+            . ' jfc_status_before = VALUES(jfc_status_before), jfc_reason = VALUES(jfc_reason), jfc_spare_left = VALUES(jfc_spare_left),'
+            . ' jfc_by = VALUES(jfc_by), jfc_at = VALUES(jfc_at)');
+        if (!$st) {
+            return;
+        }
+        mysqli_stmt_bind_param($st, 'iississ', $trp_id, $ts_id, $status_before, $reason, $spare_left, $by, $now);
+        mysqli_stmt_execute($st);
+        mysqli_stmt_close($st);
+    }
+}
+
+/**
+ * อ่านเหตุผลปิดใบงานพิเศษ — ถ้ายังไม่มีใน cl_job_force_close ลองดึงจาก activity_log (งานที่ปิดก่อนมีตารางนี้)
+ *
+ * @return array<string, mixed>|null
+ */
+if (!function_exists('mn_job_force_close_get')) {
+    function mn_job_force_close_get($connect, $trp_id)
+    {
+        if (!($connect instanceof mysqli)) {
+            return null;
+        }
+        $trp_id = (int) $trp_id;
+        if ($trp_id < 1) {
+            return null;
+        }
+        mn_job_force_close_ensure($connect);
+        $st = mysqli_prepare($connect,
+            'SELECT jfc_ts_id, jfc_status_before, jfc_reason, jfc_spare_left, jfc_by, jfc_at'
+            . ' FROM cl_job_force_close WHERE jfc_trp_id = ? LIMIT 1');
+        $from_cl = null;
+        if ($st) {
+            mysqli_stmt_bind_param($st, 'i', $trp_id);
+            mysqli_stmt_execute($st);
+            $res = mysqli_stmt_get_result($st);
+            $row = $res ? mysqli_fetch_assoc($res) : null;
+            mysqli_stmt_close($st);
+            if ($row) {
+                $from_cl = array(
+                    'ts_id' => (int) $row['jfc_ts_id'],
+                    'status_before' => trim(maintenance_flow_db_text_to_utf8($row['jfc_status_before'])),
+                    'reason' => trim(maintenance_flow_db_text_to_utf8($row['jfc_reason'])),
+                    'spare_left' => (int) $row['jfc_spare_left'],
+                    'by' => trim(maintenance_flow_db_text_to_utf8($row['jfc_by'])),
+                    'at' => (string) $row['jfc_at'],
+                );
+                if ($from_cl['reason'] !== '') {
+                    return $from_cl;
+                }
+            }
+        }
+        $st2 = mysqli_prepare($connect,
+            'SELECT payload FROM activity_log'
+            . ' WHERE action = ? AND entity_type = ? AND entity_id = ? ORDER BY id DESC LIMIT 1');
+        if (!$st2) {
+            return null;
+        }
+        $action = 'detail_job_force_close';
+        $etype = 'transac_repair';
+        $eid = (string) $trp_id;
+        mysqli_stmt_bind_param($st2, 'sss', $action, $etype, $eid);
+        mysqli_stmt_execute($st2);
+        $res2 = mysqli_stmt_get_result($st2);
+        $log = $res2 ? mysqli_fetch_assoc($res2) : null;
+        mysqli_stmt_close($st2);
+        if (!$log || trim((string) $log['payload']) === '') {
+            return null;
+        }
+        $payload = json_decode((string) $log['payload'], true);
+        if (!is_array($payload)) {
+            return null;
+        }
+        $reason = isset($payload['reason']) ? trim((string) $payload['reason']) : '';
+        $from_log = array(
+            'ts_id' => isset($payload['ts_id']) ? (int) $payload['ts_id'] : 0,
+            'status_before' => isset($payload['status_before']) ? trim((string) $payload['status_before']) : '',
+            'reason' => $reason,
+            'spare_left' => isset($payload['spare_left']) ? (int) $payload['spare_left'] : 0,
+            'by' => isset($payload['by']) ? trim((string) $payload['by']) : '',
+            'at' => '',
+        );
+        if ($from_cl) {
+            foreach (array('ts_id', 'status_before', 'spare_left', 'by', 'at') as $k) {
+                if ($from_cl[$k] !== '' && ($from_cl[$k] !== 0 || $k === 'spare_left')) {
+                    $from_log[$k] = $from_cl[$k];
+                }
+            }
+            if ($from_log['reason'] === '') {
+                $from_log['reason'] = $from_cl['reason'];
+            }
+        }
+        if ($from_log['reason'] !== '') {
+            mn_job_force_close_save(
+                $connect,
+                $from_log['ts_id'],
+                $trp_id,
+                $from_log['status_before'],
+                $from_log['reason'],
+                $from_log['spare_left'],
+                $from_log['by']
+            );
+
+            return $from_log;
+        }
+        if ($from_cl) {
+            return $from_cl;
+        }
+        if ($from_log['status_before'] !== '' || $from_log['by'] !== '') {
+            return $from_log;
+        }
+
+        return null;
+    }
+}
+
+/**
+ * บันทึก/แก้หมายเหตุปิดใบงานพิเศษ (เฉพาะ Admin/Manager กับงานที่ปิดพิเศษแล้ว)
+ *
+ * @return array{ok:bool, error?:string}
+ */
+if (!function_exists('maintenance_detail_job_force_close_update_reason')) {
+    function maintenance_detail_job_force_close_update_reason($connect, $ts_id, $trp_id, $reason, $by)
+    {
+        require_once __DIR__ . '/staff_profile_helpers.php';
+        if (!mn_staff_may_force_close_job($connect)) {
+            return array('ok' => false, 'error' => 'ไม่มีสิทธิแก้หมายเหตุการปิดใบงาน');
+        }
+        $ts_id = (int) $ts_id;
+        $trp_id = (int) $trp_id;
+        $reason = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $reason)), 0, 500, 'UTF-8');
+        if ($ts_id < 1 || $trp_id < 1 || $reason === '') {
+            return array('ok' => false, 'error' => 'กรุณาใส่หมายเหตุ');
+        }
+        $st = mysqli_prepare($connect, 'SELECT trp_status_job FROM transac_repair WHERE trp_id = ? AND trp_ts_id = ? LIMIT 1');
+        if (!$st) {
+            return array('ok' => false, 'error' => 'ไม่พบรายการซ่อม');
+        }
+        mysqli_stmt_bind_param($st, 'ii', $trp_id, $ts_id);
+        mysqli_stmt_execute($st);
+        $res = mysqli_stmt_get_result($st);
+        $row = $res ? mysqli_fetch_assoc($res) : null;
+        mysqli_stmt_close($st);
+        if (!$row) {
+            return array('ok' => false, 'error' => 'ไม่พบรายการซ่อมในใบงานนี้');
+        }
+        $status = trim(maintenance_flow_db_text_to_utf8(isset($row['trp_status_job']) ? $row['trp_status_job'] : ''));
+        if (!maintenance_detail_job_repair_row_locked_from_status($status)) {
+            return array('ok' => false, 'error' => 'รายการนี้ยังไม่ปิดเป็นเสร็จสิ้น');
+        }
+        $prev = mn_job_force_close_get($connect, $trp_id);
+        if (!$prev) {
+            return array('ok' => false, 'error' => 'ไม่พบบันทึกการปิดใบงานพิเศษของรายการนี้');
+        }
+        $by = mb_substr(trim((string) $by), 0, 100, 'UTF-8');
+        mn_job_force_close_save(
+            $connect,
+            $ts_id > 0 ? $ts_id : (int) $prev['ts_id'],
+            $trp_id,
+            $prev['status_before'],
+            $reason,
+            (int) $prev['spare_left'],
+            $by !== '' ? $by : $prev['by']
+        );
+
+        return array('ok' => true);
+    }
+}
+
+/**
+ * ปิดรายการซ่อม (trp) เป็น «เสร็จสิ้น» ทันที — ข้าม flow ปกติ เฉพาะ Admin/Manager
+ *
+ * @param mysqli $connect
+ * @param int    $ts_id
+ * @param int    $trp_id
+ * @param string $reason หมายเหตุบังคับ
+ * @param string $by      ชื่อผู้บันทึก
+ * @return array{ok:bool, error?:string, spare_left?:int}
+ */
+if (!function_exists('maintenance_detail_job_force_close_repair')) {
+    function maintenance_detail_job_force_close_repair($connect, $ts_id, $trp_id, $reason, $by)
+    {
+        require_once __DIR__ . '/staff_profile_helpers.php';
+        require_once __DIR__ . '/spare_flow_helpers.php';
+        require_once __DIR__ . '/job_stamp_helpers.php';
+
+        if (!mn_staff_may_force_close_job($connect)) {
+            return array('ok' => false, 'error' => 'ไม่มีสิทธิปิดใบงาน — เฉพาะบทบาท Admin หรือ Manager');
+        }
+        $ts_id = (int) $ts_id;
+        $trp_id = (int) $trp_id;
+        $reason = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $reason)), 0, 500, 'UTF-8');
+        $by = mb_substr(trim((string) $by), 0, 100, 'UTF-8');
+        if ($ts_id < 1 || $trp_id < 1) {
+            return array('ok' => false, 'error' => 'ข้อมูลใบงานไม่ถูกต้อง');
+        }
+        if ($reason === '') {
+            return array('ok' => false, 'error' => 'กรุณาใส่หมายเหตุการปิดใบงาน');
+        }
+
+        $st = mysqli_prepare($connect, 'SELECT trp_status_job FROM transac_repair WHERE trp_id = ? AND trp_ts_id = ? LIMIT 1');
+        if (!$st) {
+            return array('ok' => false, 'error' => 'อ่านสถานะไม่สำเร็จ');
+        }
+        mysqli_stmt_bind_param($st, 'ii', $trp_id, $ts_id);
+        mysqli_stmt_execute($st);
+        $res = mysqli_stmt_get_result($st);
+        $row = $res ? mysqli_fetch_assoc($res) : null;
+        mysqli_stmt_close($st);
+        if (!$row) {
+            return array('ok' => false, 'error' => 'ไม่พบรายการซ่อมในใบงานนี้');
+        }
+        $status = trim(maintenance_flow_db_text_to_utf8(isset($row['trp_status_job']) ? $row['trp_status_job'] : ''));
+        if (maintenance_detail_job_repair_row_locked_from_status($status)) {
+            return array('ok' => false, 'error' => 'รายการซ่อมนี้ปิด (เสร็จสิ้น) อยู่แล้ว');
+        }
+
+        $done = 'เสร็จสิ้น';
+        $st = mysqli_prepare($connect, 'UPDATE transac_repair SET trp_status_job = ? WHERE trp_id = ? AND trp_ts_id = ? AND trp_status_job <> ? LIMIT 1');
+        if (!$st) {
+            return array('ok' => false, 'error' => 'บันทึกไม่สำเร็จ');
+        }
+        mysqli_stmt_bind_param($st, 'siis', $done, $trp_id, $ts_id, $done);
+        $ok = mysqli_stmt_execute($st);
+        $aff = mysqli_stmt_affected_rows($st);
+        mysqli_stmt_close($st);
+        if (!$ok || $aff < 1) {
+            return array('ok' => false, 'error' => 'บันทึกไม่สำเร็จหรืองานถูกปิดไปแล้ว');
+        }
+
+        mn_job_stamp_set($connect, array($trp_id), 'close');
+        $spare_left = mn_spare_outstanding_count($connect, $trp_id);
+        mn_job_force_close_save($connect, $ts_id, $trp_id, $status, $reason, $spare_left, $by);
+        if (function_exists('maintenance_activity_log_write')) {
+            maintenance_activity_log_write($connect, 'detail_job_force_close', array(
+                'entity_type' => 'transac_repair',
+                'entity_id' => (string) $trp_id,
+                'message' => $reason,
+                'payload' => array('ts_id' => $ts_id, 'status_before' => $status, 'spare_left' => $spare_left, 'by' => $by, 'reason' => $reason),
+            ));
+        }
+
+        return array('ok' => true, 'spare_left' => $spare_left);
+    }
+}

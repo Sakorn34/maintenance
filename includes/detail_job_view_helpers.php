@@ -12,6 +12,49 @@ if (!function_exists('mn_dj_txt')) {
     }
 }
 
+/**
+ * แยกชื่อ Line กับ URL ใน ts_*_line — รูปแบบเดียวกับ add_job (name + newline + url)
+ *
+ * @return array{name: string, url: string}
+ */
+if (!function_exists('mn_dj_unpack_stored_line')) {
+    function mn_dj_unpack_stored_line($stored)
+    {
+        $s = trim(mn_dj_txt((string) $stored));
+        if ($s === '') {
+            return array('name' => '', 'url' => '');
+        }
+        $s = str_replace("\r\n", "\n", str_replace("\r", "\n", $s));
+        $ix = strpos($s, "\n");
+        if ($ix !== false) {
+            return array(
+                'name' => trim(substr($s, 0, $ix)),
+                'url' => trim(substr($s, $ix + 1)),
+            );
+        }
+        if (preg_match('#^https?://#i', $s)) {
+            return array('name' => '', 'url' => $s);
+        }
+
+        return array('name' => $s, 'url' => '');
+    }
+}
+
+/**
+ * ใช้เป็น href เปิดแชท Line OA ได้หรือไม่ (http/https เท่านั้น)
+ */
+if (!function_exists('mn_dj_line_chat_url_ok')) {
+    function mn_dj_line_chat_url_ok($url)
+    {
+        $url = trim((string) $url);
+        if ($url === '' || !preg_match('#^https?://#i', $url)) {
+            return false;
+        }
+
+        return filter_var($url, FILTER_VALIDATE_URL) !== false;
+    }
+}
+
 /** วันที่ Y-m-d → d/m/Y ('' ถ้าว่างหรือไม่ใช่วันที่) */
 if (!function_exists('mn_dj_date')) {
     function mn_dj_date($v)
@@ -65,6 +108,7 @@ if (!function_exists('mn_dj_steps')) {
     function mn_dj_steps(array $r)
     {
         $status = mn_dj_txt(isset($r['trp_status_job']) ? $r['trp_status_job'] : '');
+        $close_kind = isset($r['_close_kind']) ? trim((string) $r['_close_kind']) : '';
         $firm = mn_dj_txt(isset($r['trp_status_firmma']) ? $r['trp_status_firmma'] : '');
         $defs = array(
             array('receive', 'รับเครื่อง', 'trp_receive_date'),
@@ -75,6 +119,27 @@ if (!function_exists('mn_dj_steps')) {
             array('qc', 'QC', 'trp_qc_date'),
             array('send', 'ส่งคืน', 'trp_send_date'),
         );
+        // ปิดใบงานพิเศษ: แสดงเฉพาะขั้นที่มีวันที่จริง — ขั้นที่ข้ามไม่ติ๊กเขียวทั้งหมด
+        if ($status === 'เสร็จสิ้น' && $close_kind === 'force') {
+            $out = array();
+            $prev_date = isset($r['ts_date']) ? (string) $r['ts_date'] : '';
+            foreach ($defs as $i => $d) {
+                $raw = isset($r[$d[2]]) ? (string) $r[$d[2]] : '';
+                $date = mn_dj_date($raw);
+                $state = $date !== '' ? 'done' : 'skip';
+                $sub = $date !== '' ? $date : 'ข้าม (ปิดใบงานพิเศษ)';
+                if ($d[0] === 'firm' && $firm === 'ไม่อนุมัติซ่อม' && $state === 'done') {
+                    $state = 'no';
+                }
+                $out[] = array('key' => $d[0], 'label' => $d[1], 'date' => $date, 'state' => $state, 'sub' => $sub);
+                if ($date !== '') {
+                    $prev_date = $raw;
+                }
+            }
+
+            return $out;
+        }
+
         $now_by_status = array(
             'รอเครื่องซ่อม' => 0, 'รอประเมิน' => 1, 'รอเสนอราคา' => 2, 'รออนุมัติซ่อม' => 3,
             'รอซ่อม' => 4, 'รอ QC' => 5, 'รอส่งคืนเครื่องซ่อม' => 6, 'เสร็จสิ้น' => 7,
@@ -386,8 +451,12 @@ if (!function_exists('mn_dj_history')) {
                     $tech = trim(implode("\n", $lines) . ($rep['comment'] !== '' ? "\n" . $rep['comment'] : ''));
                 }
                 $date_raw = (string) $r['trp_receive_date'];
-                $by_rate = mn_dj_txt($r['trp_user_rate']);
-                $by_ma = mn_dj_txt($r['trp_user_ma']);
+                $by_rate = function_exists('mn_staff_display_name')
+                    ? mn_staff_display_name(mn_dj_txt($r['trp_user_rate']), $connect)
+                    : mn_dj_txt($r['trp_user_rate']);
+                $by_ma = function_exists('mn_staff_display_name')
+                    ? mn_staff_display_name(mn_dj_txt($r['trp_user_ma']), $connect)
+                    : mn_dj_txt($r['trp_user_ma']);
                 $out[] = array('old' => false, 'sort' => $date_raw, 'ts_id' => (int) $r['ts_id'], 'no' => mn_dj_txt($r['ts_mtn_number']),
                     'recv' => mn_dj_date($date_raw), 'year' => substr($date_raw, 0, 4),
                     'company' => mn_dj_txt($r['ts_enduser_com']), 'inform' => mn_dj_txt($r['trp_repair_inform']), 'tech' => $tech,
@@ -403,5 +472,84 @@ if (!function_exists('mn_dj_history')) {
         foreach ($out as $i => &$e) { $e['n'] = $n - $i; }
         unset($e);
         return $out;
+    }
+}
+
+/**
+ * สรุปวิธีปิดงานเมื่อสถานะ «เสร็จสิ้น» — ปิดพิเศษ / ปิดจากเครื่องสำรอง / flow ปกติ
+ *
+ * @return array<string, mixed>|null
+ */
+if (!function_exists('mn_dj_close_info')) {
+    function mn_dj_close_info($connect, $trp_id, $status_utf8)
+    {
+        $status = trim((string) $status_utf8);
+        if ($status !== 'เสร็จสิ้น' || !($connect instanceof mysqli)) {
+            return null;
+        }
+        require_once __DIR__ . '/detail_job_edit_helpers.php';
+        $trp_id = (int) $trp_id;
+
+        $force = mn_job_force_close_get($connect, $trp_id);
+        if ($force) {
+            $fmt = function ($at) {
+                $t = strtotime((string) $at);
+
+                return $t ? date('d/m/Y H:i', $t) : '';
+            };
+            $by = function_exists('mn_staff_display_name') ? mn_staff_display_name($force['by'], $connect) : $force['by'];
+            $may = function_exists('mn_staff_may_force_close_job') && mn_staff_may_force_close_job($connect);
+
+            return array(
+                'kind' => 'force',
+                'title' => 'ปิดใบงานพิเศษ (Admin/Manager)',
+                'reason' => trim((string) $force['reason']),
+                'by' => $by,
+                'at' => $fmt($force['at']),
+                'status_before' => $force['status_before'],
+                'spare_left' => (int) $force['spare_left'],
+                'trp_id' => $trp_id,
+                'can_edit_reason' => $may && trim((string) $force['reason']) === '',
+            );
+        }
+
+        $st = mysqli_prepare($connect,
+            'SELECT se_reason, se_date, se_by FROM cl_spare_event WHERE se_trp_id = ? AND se_type = ? ORDER BY se_id DESC LIMIT 1');
+        if ($st) {
+            $type = 'close_job';
+            mysqli_stmt_bind_param($st, 'is', $trp_id, $type);
+            mysqli_stmt_execute($st);
+            $res = mysqli_stmt_get_result($st);
+            $row = $res ? mysqli_fetch_assoc($res) : null;
+            mysqli_stmt_close($st);
+            if ($row) {
+                $reason = trim(maintenance_flow_db_text_to_utf8(isset($row['se_reason']) ? $row['se_reason'] : ''));
+                if ($reason !== '') {
+                    $by = function_exists('mn_staff_display_name')
+                        ? mn_staff_display_name(trim(maintenance_flow_db_text_to_utf8(isset($row['se_by']) ? $row['se_by'] : '')), $connect)
+                        : trim(maintenance_flow_db_text_to_utf8(isset($row['se_by']) ? $row['se_by'] : ''));
+
+                    return array(
+                        'kind' => 'spare',
+                        'title' => 'ปิดใบงานจากกรอบเครื่องสำรอง',
+                        'reason' => $reason,
+                        'by' => $by,
+                        'at' => mn_dj_date(isset($row['se_date']) ? $row['se_date'] : ''),
+                        'status_before' => '',
+                        'spare_left' => 0,
+                    );
+                }
+            }
+        }
+
+        return array(
+            'kind' => 'normal',
+            'title' => 'จบงานตามขั้นตอนปกติ',
+            'reason' => 'ส่งคืนเครื่องซ่อมและจัดการเครื่องสำรองครบตาม flow มาตรฐาน',
+            'by' => '',
+            'at' => '',
+            'status_before' => '',
+            'spare_left' => 0,
+        );
     }
 }

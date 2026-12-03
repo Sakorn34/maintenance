@@ -78,6 +78,7 @@ $flash_err = isset($_GET['err']) ? (string) $_GET['err'] : '';
 $flash_sync = isset($_GET['synced']) ? (string) $_GET['synced'] : '';
 $complete = 0;
 foreach ($rows as $r) { if ($r['missing'] === 0) { $complete++; } }
+$dept_groups = $edit ? array() : mn_staff_list_grouped_by_department($rows);
 
 // สีวงกลมเดียวกับปุ่มโปรไฟล์บนแถบเมนู (คนเดิมได้สีเดิม)
 $color = function ($name) {
@@ -129,7 +130,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
         <?php } else { ?>
         <a class="mn-set__back" href="settings"><i class="fa fa-angle-left" aria-hidden="true"></i> ตั้งค่าระบบ</a>
         <h1><i class="fa fa-id-card-o" aria-hidden="true"></i> โปรไฟล์พนักงาน</h1>
-        <p>ชื่อ-นามสกุล ชื่อเล่น ไทย/อังกฤษ และรูปลายเซ็น ใช้ในเอกสารที่ต้องมีชื่อจริงหรือลายเซ็น</p>
+        <p>ชื่อ-นามสกุล ชื่อเล่น ไทย/อังกฤษ แผนก/บทบาท และรูปลายเซ็น ใช้ในเอกสารที่ต้องมีชื่อจริงหรือลายเซ็น</p>
         <?php } ?>
       </header>
 
@@ -150,6 +151,26 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
         <input type="hidden" name="emp_id" value="<?php echo (int) $edit['emp_id']; ?>" />
         <input type="hidden" name="sign_data" id="sf_sign_data" value="" />
         <input type="hidden" name="sign_remove" id="sf_sign_remove" value="" />
+
+        <section class="mn-set__card">
+          <h2><i class="fa fa-sitemap" aria-hidden="true"></i> แผนก / บทบาท</h2>
+          <div class="mn-sf__duo">
+            <label class="mn-sf__k" for="sf_department">แผนก</label>
+            <select class="mn-sf__in mn-sf__sel" name="department" id="sf_department">
+              <option value="">— เลือกแผนก —</option>
+              <?php foreach (mn_staff_departments() as $dk => $dl) { ?>
+              <option value="<?php echo $h($dk); ?>"<?php echo $edit['department'] === $dk ? ' selected' : ''; ?>><?php echo $h($dl); ?></option>
+              <?php } ?>
+            </select>
+            <label class="mn-sf__k" for="sf_role">บทบาท</label>
+            <select class="mn-sf__in mn-sf__sel" name="role" id="sf_role">
+              <option value="">— เลือกบทบาท —</option>
+              <?php foreach (mn_staff_roles() as $rk => $rl) { ?>
+              <option value="<?php echo $h($rk); ?>"<?php echo $edit['role'] === $rk ? ' selected' : ''; ?>><?php echo $h($rl); ?></option>
+              <?php } ?>
+            </select>
+          </div>
+        </section>
 
         <section class="mn-set__card">
           <h2><i class="fa fa-user" aria-hidden="true"></i> ชื่อ</h2>
@@ -206,7 +227,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
       <section class="mn-set__card mn-sl">
         <div class="mn-sl__bar">
           <span class="mn-sl__count"><b><?php echo (int) $complete; ?></b>/<?php echo count($rows); ?> คน กรอกครบ</span>
-          <input type="search" class="mn-sl__search" id="sl_q" placeholder="ค้นชื่อ ชื่อเล่น ไทย/อังกฤษ" />
+          <input type="search" class="mn-sl__search" id="sl_q" placeholder="ค้นชื่อ แผนก บทบาท ชื่อเล่น ไทย/อังกฤษ" />
           <?php if ($emp_sync['ok']) { ?>
           <form method="post" action="staff_profiles" class="mn-sl__sync" id="sl_sync_form">
             <input type="hidden" name="sync_employee" value="1" />
@@ -218,31 +239,55 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
         </div>
         <?php if (!$rows) { ?>
         <p class="mn-set__muted">ยังไม่มีรายชื่อพนักงานในตาราง employee</p>
-        <?php } ?>
-        <ul class="mn-sl__list" id="sl_list">
-          <?php foreach ($rows as $r) {
-              $find = mb_strtolower(implode(' ', array($r['emp_name'], $r['name_th'], $r['name_en'], $r['nick_th'], $r['nick_en'])), 'UTF-8');
+        <?php } else { ?>
+        <div class="mn-sl__board" id="sl_list">
+          <?php foreach ($dept_groups as $grp) {
+              $dept_key = (string) $grp['key'];
+              $dept_mod = $dept_key !== '' ? ' is-dept-' . preg_replace('/[^a-z0-9_-]/', '', $dept_key) : ' is-dept-none';
               ?>
-          <li class="mn-sl__row<?php echo $saved_id === $r['emp_id'] ? ' is-saved' : ''; ?>" data-find="<?php echo $h($find); ?>">
-            <a class="mn-sl__link" href="staff_profiles?emp=<?php echo (int) $r['emp_id']; ?>">
-              <span class="mn-sl__av" style="background:<?php echo $h($color($r['emp_name'])); ?>" aria-hidden="true"><?php echo $h($initial($r['emp_name'])); ?></span>
-              <span class="mn-sl__who">
-                <b><?php echo $h($r['emp_name']); ?></b>
-                <small><?php echo $r['nick_th'] !== '' || $r['nick_en'] !== '' ? $h(trim($r['nick_th'] . ($r['nick_th'] !== '' && $r['nick_en'] !== '' ? ' / ' : '') . $r['nick_en'])) : '<i>ยังไม่มีชื่อเล่น</i>'; ?></small>
-              </span>
-              <span class="mn-sl__names">
-                <span><?php echo $r['name_th'] !== '' ? $h($r['name_th']) : '<i>ยังไม่มีชื่อไทย</i>'; ?></span>
-                <span lang="en"><?php echo $r['name_en'] !== '' ? $h($r['name_en']) : '<i>ยังไม่มีชื่ออังกฤษ</i>'; ?></span>
-              </span>
-              <span class="mn-sl__sign">
-                <?php if ($r['has_sign']) { ?><img src="staff_profiles?sign=<?php echo (int) $r['emp_id']; ?>&amp;t=<?php echo $h(strtotime($r['sign_at'])); ?>" alt="ลายเซ็น" loading="lazy" /><?php } else { ?><i>ยังไม่มีลายเซ็น</i><?php } ?>
-              </span>
-              <span class="mn-sl__st <?php echo $r['missing'] === 0 ? 'is-ok' : 'is-miss'; ?>"><?php echo $r['missing'] === 0 ? 'ครบ' : 'ขาด ' . (int) $r['missing']; ?></span>
-              <i class="fa fa-angle-right mn-sl__go" aria-hidden="true"></i>
-            </a>
-          </li>
+          <section class="mn-sl__col<?php echo $h($dept_mod); ?>" data-dept="<?php echo $h($dept_key); ?>" aria-label="<?php echo $h($grp['label']); ?>">
+            <header class="mn-sl__col-head">
+              <h2 class="mn-sl__col-title"><?php echo $h($grp['label']); ?></h2>
+              <span class="mn-sl__col-count" data-col-count="<?php echo count($grp['rows']); ?>"><?php echo count($grp['rows']); ?></span>
+            </header>
+            <ul class="mn-sl__col-list">
+              <?php if (!$grp['rows']) { ?>
+              <li class="mn-sl__col-empty"><span class="mn-set__muted">ไม่มีพนักงานในแผนกนี้</span></li>
+              <?php }
+              foreach ($grp['rows'] as $r) {
+                  $find = mb_strtolower(implode(' ', array(
+                      $r['emp_name'], $r['name_th'], $r['name_en'], $r['nick_th'], $r['nick_en'],
+                      $r['department_label'], $r['role_label'], $grp['label'],
+                  )), 'UTF-8');
+                  $role_mod = $r['role'] !== '' ? ' is-role-' . preg_replace('/[^a-z0-9_-]/', '', $r['role']) : '';
+                  ?>
+              <li class="mn-sl__card<?php echo $saved_id === $r['emp_id'] ? ' is-saved' : ''; ?><?php echo $h($role_mod); ?>" data-find="<?php echo $h($find); ?>">
+                <a class="mn-sl__card-link" href="staff_profiles?emp=<?php echo (int) $r['emp_id']; ?>">
+                  <div class="mn-sl__card-top">
+                    <span class="mn-sl__av" style="background:<?php echo $h($color($r['emp_name'])); ?>" aria-hidden="true"><?php echo $h($initial($r['emp_name'])); ?></span>
+                    <span class="mn-sl__card-who">
+                      <b><?php echo $h($r['emp_name']); ?></b>
+                      <small><?php echo $r['nick_th'] !== '' || $r['nick_en'] !== '' ? $h(trim($r['nick_th'] . ($r['nick_th'] !== '' && $r['nick_en'] !== '' ? ' / ' : '') . $r['nick_en'])) : '<i>ยังไม่มีชื่อเล่น</i>'; ?></small>
+                    </span>
+                    <span class="mn-sl__st <?php echo $r['missing'] === 0 ? 'is-ok' : 'is-miss'; ?>"><?php echo $r['missing'] === 0 ? 'ครบ' : 'ขาด ' . (int) $r['missing']; ?></span>
+                  </div>
+                  <span class="mn-sl__tag mn-sl__tag--role<?php echo $r['role_label'] !== '' ? '' : ' is-empty'; ?>"><?php echo $r['role_label'] !== '' ? $h($r['role_label']) : '<i>ยังไม่มีบทบาท</i>'; ?></span>
+                  <span class="mn-sl__card-names">
+                    <span><?php echo $r['name_th'] !== '' ? $h($r['name_th']) : '<i>ยังไม่มีชื่อไทย</i>'; ?></span>
+                    <span lang="en"><?php echo $r['name_en'] !== '' ? $h($r['name_en']) : '<i>ยังไม่มีชื่ออังกฤษ</i>'; ?></span>
+                  </span>
+                  <span class="mn-sl__sign">
+                    <?php if ($r['has_sign']) { ?><img src="staff_profiles?sign=<?php echo (int) $r['emp_id']; ?>&amp;t=<?php echo $h(strtotime($r['sign_at'])); ?>" alt="ลายเซ็น" loading="lazy" /><?php } else { ?><i>ยังไม่มีลายเซ็น</i><?php } ?>
+                  </span>
+                  <i class="fa fa-angle-right mn-sl__go" aria-hidden="true"></i>
+                </a>
+              </li>
+              <?php } ?>
+            </ul>
+          </section>
           <?php } ?>
-        </ul>
+        </div>
+        <?php } ?>
         <p class="mn-set__muted mn-sl__none" id="sl_none" hidden>ไม่พบชื่อที่ค้น</p>
       </section>
       <p class="mn-set__help">รายชื่อมาจากตารางพนักงาน (employee) ของระบบซ่อม ชื่อตัวหนาคือชื่อที่ระบบบันทึกเป็นผู้ทำรายการ<?php

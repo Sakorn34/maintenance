@@ -43,12 +43,32 @@
     q.addEventListener('input', function () {
       var v = q.value.trim().toLowerCase();
       var shown = 0;
-      doc.querySelectorAll('#sl_list .mn-sl__row').forEach(function (li) {
+      doc.querySelectorAll('#sl_list .mn-sl__card').forEach(function (li) {
         var hit = v === '' || (li.getAttribute('data-find') || '').indexOf(v) !== -1;
         li.hidden = !hit;
         if (hit) { shown++; }
       });
-      $('sl_none').hidden = shown > 0;
+      doc.querySelectorAll('#sl_list .mn-sl__col').forEach(function (col) {
+        var cards = col.querySelectorAll('.mn-sl__card:not([hidden])');
+        var empty = col.querySelector('.mn-sl__col-empty');
+        var visible = cards.length;
+        if (v === '') {
+          col.hidden = false;
+          if (empty) { empty.hidden = visible > 0; }
+        } else {
+          col.hidden = visible === 0;
+          if (empty) { empty.hidden = true; }
+        }
+        var cnt = col.querySelector('.mn-sl__col-count');
+        if (cnt && v !== '') {
+          cnt.textContent = String(visible);
+        } else if (cnt) {
+          var base = cnt.getAttribute('data-col-count');
+          if (base !== null) { cnt.textContent = base; }
+        }
+      });
+      var noneEl = $('sl_none');
+      if (noneEl) { noneEl.hidden = shown > 0; }
     });
   }
 

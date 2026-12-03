@@ -109,6 +109,13 @@
     return !(no && no.checked);
   }
 
+  /** เลือกประเภทลูกค้าแล้วหรือไม่ — ใช้กับบล็อกที่อยู่ส่งสำรองในหน้าตรวจสอบ */
+  function customerGroupSelected() {
+    var g1 = $('ts_customer_group1') && $('ts_customer_group1').checked;
+    var g2 = $('ts_customer_group2') && $('ts_customer_group2').checked;
+    return !!(g1 || g2);
+  }
+
   function validateStep3(silent) {
     if (!isNewMode()) { return true; }
     if (!silent) { clearMiss(); }
@@ -274,13 +281,16 @@
       var spare = val('sn_sp' + i);
       parts.push('<li><strong>เครื่องที่ ' + i + '</strong> — ' + esc(val('pd_mtn' + i) || '—')
         + (val('sn_mtn' + i) ? ' · S/N ' + esc(val('sn_mtn' + i)) : '')
-        + (spare ? ' · สำรอง ' + esc(spare) : '')
+        + (spareWanted() && spare ? ' · สำรอง ' + esc(spare) : '')
         + (mc ? ' · แนบไฟล์ ' + mc + ' รายการ' : '')
         + '<br><span class="mn-aj-review-cause">' + esc(val('cause_mtn' + i) || '—') + '</span></li>');
     }
     parts.push('</ul></section>');
-    if (isNewMode() && spareWanted()) {
+    if (isNewMode() && customerGroupSelected()) {
       parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">จัดส่งเครื่องสำรอง <button type="button" class="mn-aj-review-edit" data-aj-goto="3">แก้ไข</button></div><dl class="mn-aj-review-dl">');
+      if (!spareWanted()) {
+        parts.push('<dt>S/N สำรอง</dt><dd>ไม่ระบุ (ยังส่งตามที่อยู่ด้านล่าง)</dd>');
+      }
       var dest = '';
       var r1 = $('ts_radio_address1');
       var r2 = $('ts_radio_address2');

@@ -165,19 +165,20 @@
 }
 .mn-addjob-form-page .mn-ajf-stepnav__lbl { font-size: 0.75rem; font-weight: 600; text-align: center; line-height: 1.25; }
 
-/* รายการสถานะซ้ำกับ step nav บนจอใหญ่ — แสดงเฉพาะมือถือ */
+/* รายการสถานะ: ซ่อนบน desktop (ใช้ step nav ใน #aj_bar) — บนมือถือซ่อน nav ใน bar แล้วใช้รายการนี้แทน */
 .mn-addjob-form-page .mn-ajf-stepprog {
   display: none; gap: 6px; margin-bottom: 4px; max-width: 920px; margin-left: auto; margin-right: auto; width: 100%;
-}
-@media (max-width: 640px) {
-  .mn-addjob-form-page .mn-ajf-stepprog { display: grid; }
 }
 .mn-addjob-form-page .mn-ajf-prog__row {
   display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; border-radius: 8px;
   font-size: 0.84rem; background: #f8fafc; border: 1px solid #e2e8f0;
 }
 .mn-addjob-form-page .mn-ajf-prog__row.is-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
-.mn-addjob-form-page .mn-ajf-prog__row.is-current { background: var(--mn-aj-step-accent-soft, #e0f2fe); border-color: #bae6fd; color: #075985; }
+.mn-addjob-form-page .mn-ajf-prog__row.is-current,
+.mn-addjob-form-page .mn-ajf-prog__row.is-review {
+  background: var(--mn-aj-step-accent-soft, #e0f2fe); border-color: #bae6fd; color: #075985; font-weight: 600;
+}
+.mn-addjob-form-page .mn-ajf-prog__row.is-todo { color: var(--mn-text-muted, #64748b); }
 .mn-addjob-form-page .mn-ajf-prog__badge { font-size: 0.78rem; font-weight: 600; }
 
 .mn-addjob-form-page .mn-ajf-step-foot {
@@ -311,6 +312,9 @@
   background: #f8fafc;
   overflow: visible;
 }
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact label {
+  flex: 0 0 auto;
+}
 .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact label + label { border-left: 0; }
 .mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-seg--compact span {
   display: inline-block;
@@ -362,6 +366,8 @@
 .mn-addjob-form-page .mn-ajf-stepnav__item.is-todo { color: var(--mn-text-muted, #94a3b8); }
 
 @media (max-width: 640px) {
+  .mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-stepnav--inbar { display: none; }
+  .mn-addjob-form-page .mn-ajf-stepprog { display: grid; gap: 8px; margin-top: 4px; margin-bottom: 8px; }
   .mn-addjob-form-page .mn-ajf-stepnav__line { display: none; }
   .mn-addjob-form-page .mn-ajf-stepnav { gap: 8px; justify-content: space-between; }
   .mn-addjob-form-page .mn-ajf-stepnav__item { min-width: 0; flex: 1 1 22%; }

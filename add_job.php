@@ -54,7 +54,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
 <script type="text/javascript" src="js/add_job-assist.js?v=<?php echo filemtime(__DIR__ . '/js/add_job-assist.js'); ?>" defer></script>
 <script type="text/javascript" src="js/add_job-steps.js?v=<?php echo filemtime(__DIR__ . '/js/add_job-steps.js'); ?>" defer></script>
 </head>
-<body class="mn-addjob-page mn-addjob-form-page" data-aj-step="1">
+<body class="mn-addjob-page mn-addjob-form-page mn-ajf-workflow-on" data-aj-step="1">
   <div class="header">
     <?php
     $page = 'add_job';
@@ -114,7 +114,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
           <section class="mn-ajf-card mn-ajf-pane">
             <h3 class="mn-ajf-pane__title"><i class="fa fa-building-o" aria-hidden="true"></i> ข้อมูลลูกค้า</h3>
             <div class="mn-ajf-pane__body">
-              <div class="mn-ajf-seg mn-ajf-seg--compact" role="radiogroup" aria-label="ประเภทลูกค้า">
+              <div class="mn-ajf-seg mn-ajf-seg--compact mn-ajf-seg--customer-type" role="radiogroup" aria-label="ประเภทลูกค้า">
                 <label><input name="ts_customer_group" id="ts_customer_group1" type="radio" value="" onclick="javascript: add_hideCustomer('enduser');" /><span>End user</span></label>
                 <label><input name="ts_customer_group" id="ts_customer_group2" type="radio" value="" onclick="javascript: add_hideCustomer('security');" /><span>มีบริษัท รปภ.</span></label>
               </div>

@@ -4,6 +4,7 @@
  * AJAX JSON ตัวช่วยกรอกหน้าเปิดใบซ่อม (อ่านอย่างเดียว)
  * GET ?a=sn&sn=                      → รุ่น ลูกค้า ประวัติซ่อม งานค้าง ประกัน
  * GET ?a=company&enduser=&security=  → ผู้ติดต่อเดิม ที่อยู่ส่งสำรองเดิม งานที่เพิ่มเครื่องได้ สำรองที่ค้างอยู่
+ * GET ?a=blacklist&enduser=&security= → Blacklist ลูกค้า (เบา — ใช้ตอนพิมพ์ชื่อบริษัท)
  * GET ?a=product&product=            → อาการที่พบบ่อย เครื่องสำรองที่แนะนำ
  *
  * Flow: require_auth → bootstrap DB → includes/add_job_assist_helpers.php → JSON
@@ -23,6 +24,10 @@ if ($a === 'sn') {
     $data['info'] = mn_aj_sn_info($connect, $g('sn', 60));
 } elseif ($a === 'company') {
     $data['info'] = mn_aj_company_info($connect, $g('enduser', 200), $g('security', 200));
+} elseif ($a === 'blacklist') {
+    require_once __DIR__ . '/includes/customer_blacklist_helpers.php';
+    $bl = mn_customer_blacklist_lookup_typing($connect, $g('enduser', 200), $g('security', 200));
+    $data['blacklist'] = $bl ? $bl : null;
 } elseif ($a === 'product') {
     $data['info'] = mn_aj_product_info($connect, $g('product', 100));
 } else {

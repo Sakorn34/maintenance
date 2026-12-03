@@ -98,8 +98,24 @@ switch ($action) {
     case 'save_reason':
         $out = mn_cls_save_reason($connect, $product, isset($body['rate']) ? $body['rate'] : '', isset($body['reason']) ? $body['reason'] : '');
         break;
+    case 'save_doc_labels':
+        $labels = isset($body['labels']) && is_array($body['labels']) ? $body['labels'] : array();
+        $out = mn_cls_save_doc_labels($connect, $product, $labels);
+        break;
+    case 'save_group_doc':
+        $out = mn_cls_save_group_doc($connect, $product, isset($body['group_id']) ? $body['group_id'] : 0, isset($body['text']) ? $body['text'] : '');
+        break;
+    case 'save_item_doc':
+        $doc = isset($body['doc']) && is_array($body['doc']) ? $body['doc'] : array();
+        $out = mn_cls_save_item_doc($connect, $product, isset($body['ci_id']) ? $body['ci_id'] : 0, $doc);
+        break;
     case 'set_share':
         $out = mn_cls_set_share($connect, $product, isset($body['share_from']) ? $body['share_from'] : '', $mn_logistic_recorder_value);
+        break;
+    case 'copy_items':
+        $ids = isset($body['item_ids']) && is_array($body['item_ids']) ? $body['item_ids'] : array();
+        $targets = isset($body['targets']) && is_array($body['targets']) ? $body['targets'] : array();
+        $out = mn_cls_copy_items($connect, $product, $ids, $targets, $mn_logistic_recorder_value);
         break;
     default:
         $out = array('ok' => false, 'error' => 'ไม่รู้จักคำสั่ง');

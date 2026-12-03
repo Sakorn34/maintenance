@@ -105,6 +105,9 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
                 <label><input name="ts_customer_group" id="ts_customer_group2" type="radio" value="" onclick="javascript: add_hideCustomer('security');" /><span>มีบริษัท รปภ.</span></label>
               </div>
               <p class="mn-ajf-hint" id="aj_cus_hint">เลือกประเภทลูกค้าก่อน แล้วค้นชื่อบริษัท</p>
+            </div>
+            <div class="mn-ajf-gated is-locked" id="mn_aj_customer_gated" aria-hidden="true">
+            <div class="mn-ajf-band__body">
               <div class="mn-ajf-f search-box-user">
                 <label for="ts_enduser_com"><span id="lb_enduser1" style="display:none;">บริษัท End user *</span><span id="lb_enduser2" style="display:none;">ผู้ว่าจ้าง (หน้างาน) *</span></label>
                 <input type="text" autocomplete="off" placeholder="พิมพ์เพื่อค้นชื่อบริษัท" name="ts_enduser_com" id="ts_enduser_com" style="display:none;" />
@@ -116,6 +119,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
                 <div class="result_sec"></div>
               </div>
               <div id="aj_co_suggest" class="mn-aj-co-suggest" hidden aria-live="polite">
+                <div id="aj_co_blacklist" class="mn-aj-co-blacklist" hidden></div>
                 <div class="mn-aj-co-suggest__head"><i class="fa fa-history" aria-hidden="true"></i> แนะนำจากประวัติบริษัทนี้</div>
                 <div id="aj_co_actions" class="mn-aj-co-actions" hidden></div>
                 <div id="aj_company" class="mn-aj-box" hidden></div>
@@ -168,15 +172,14 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
                 <textarea name="ts_remarks" id="ts_remarks" rows="3" placeholder="รายละเอียดเพิ่มเติม"></textarea>
               </div>
             </div>
+              </div>
           </section>
         </div>
 
         <!-- ขวา: เครื่องซ่อม (สูงสุด 8 เครื่อง) -->
         <div class="mn-ajf-col mn-ajf-col--right">
           <section class="mn-ajf-card">
-            <h3 class="mn-ajf-card__head"><i class="fa fa-wrench" aria-hidden="true"></i> เครื่องซ่อม
-              <a class="mn-ajf-card__link" target="_blank" rel="noopener" href="add_spare"><i class="fa fa-plus" aria-hidden="true"></i> เพิ่มเครื่องสำรองเข้าคลัง</a>
-            </h3>
+            <h3 class="mn-ajf-card__head"><i class="fa fa-wrench" aria-hidden="true"></i> เครื่องซ่อม</h3>
             <?php require_once __DIR__ . '/includes/job_media_helpers.php'; $mn_jm_lim = mn_jm_limits(); ?>
             <?php for ($i = 1; $i <= 8; $i++) { ?>
             <div class="mn-ajf-item" id="r_mt<?php echo $i; ?>"<?php echo $i > 1 ? ' style="display:none"' : ''; ?>>

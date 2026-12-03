@@ -247,8 +247,78 @@
   var coTimer = null;
   var coKey = '';
   var coInfo = null;
+  var blKey = '';
+  var blTimer = null;
+  var blSeq = 0;
 
   function loadCompanySoon() { clearTimeout(coTimer); coTimer = setTimeout(loadCompany, 350); }
+
+  function suggestHasContent() {
+    if (coInfo && (coInfo.last_job || (coInfo.jobs && coInfo.jobs.length) || (coInfo.contacts && coInfo.contacts.length)
+      || (coInfo.addresses && coInfo.addresses.length) || (coInfo.spares && coInfo.spares.length))) {
+      return true;
+    }
+    var blEl = $('aj_co_blacklist');
+    return blEl && !blEl.hidden && blEl.innerHTML !== '';
+  }
+
+  function syncCoSuggestPanel() {
+    var pan = $('aj_co_suggest');
+    if (pan) { pan.hidden = !suggestHasContent(); }
+  }
+
+  function showBlacklist(bl) {
+    var el = $('aj_co_blacklist');
+    if (!el) { return; }
+    if (!bl || !bl.reason) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    var where = bl.matched === 'security' ? 'บริษัท รปภ.' : (bl.matched === 'enduser' ? 'End user / หน้างาน' : 'บริษัท');
+    el.hidden = false;
+    var partial = bl.partial ? ' <span class="mn-aj-bl-partial">(ชื่อตรงขึ้นต้นกับที่พิมพ์)</span>' : '';
+    el.innerHTML = '<div class="mn-aj-line is-bad mn-aj-bl" role="alert">'
+      + '<div class="mn-aj-bl__title"><i class="fa fa-ban" aria-hidden="true"></i><strong>Blacklist ลูกค้า</strong></div>'
+      + '<div class="mn-aj-bl__company">' + esc(bl.company || '') + '</div>'
+      + '<div class="mn-aj-bl__meta"><span class="mn-aj-bl-where">' + esc(where) + '</span>' + partial + '</div>'
+      + '<p class="mn-aj-bl-reason">' + esc(bl.reason) + '</p></div>';
+    syncCoSuggestPanel();
+  }
+
+  function loadBlacklistSoon() {
+    clearTimeout(blTimer);
+    blTimer = setTimeout(loadBlacklist, 320);
+  }
+
+  function loadBlacklist() {
+    var e = val('ts_enduser_com');
+    var s = val('ts_security_com');
+    var key = e + '|' + s;
+    if (key === blKey) { return; }
+    if (!e && !s) {
+      blKey = key;
+      showBlacklist(null);
+      syncCoSuggestPanel();
+      return;
+    }
+    var eLen = e.replace(/\s/g, '').length;
+    var sLen = s.replace(/\s/g, '').length;
+    if (eLen < 3 && sLen < 3) {
+      if (blKey !== '') {
+        blKey = '';
+        showBlacklist(null);
+        syncCoSuggestPanel();
+      }
+      return;
+    }
+    var my = ++blSeq;
+    getJson({ a: 'blacklist', enduser: e, security: s }).then(function (data) {
+      if (my !== blSeq) { return; }
+      blKey = key;
+      showBlacklist(data.blacklist || null);
+    }).catch(function () { /* ไม่รบกวนการพิมพ์ */ });
+  }
 
   function loadCompany() {
     var e = val('ts_enduser_com');
@@ -261,6 +331,7 @@
       coInfo = null;
       var pan = $('aj_co_suggest');
       if (pan) { pan.hidden = true; }
+      showBlacklist(null);
       show($('aj_co_actions'), '');
       show($('aj_company'), '');
       show($('aj_contacts'), '');
@@ -273,6 +344,7 @@
       coInfo = info;
       var pan = $('aj_co_suggest');
       if (pan) { pan.hidden = false; }
+      showBlacklist(info.blacklist || null);
       var act = '';
       if (info.last_job && info.last_job.name) {
         act = '<button type="button" class="mn-aj-btn is-sm" data-aj-last-job>'
@@ -283,9 +355,11 @@
       var html = '';
       if (info.jobs && info.jobs.length) {
         html += info.jobs.map(function (j, n) {
-          return '<div class="mn-aj-line is-info"><i class="fa fa-folder-open-o" aria-hidden="true"></i> ลูกค้ารายนี้มีงานที่ยังเพิ่มเครื่องได้ '
-            + '<a href="detail_job?ts_id=' + j.ts_id + '" target="_blank" rel="noopener">' + esc(j.mtn) + '</a> (รับ ' + esc(j.date) + ') '
-            + '<button type="button" class="mn-aj-btn is-sm" data-aj-job="' + n + '">เพิ่มเครื่องเข้างานนี้</button></div>';
+          return '<div class="mn-aj-line is-info mn-aj-line--stack">'
+            + '<div class="mn-aj-line__body"><i class="fa fa-folder-open-o" aria-hidden="true"></i> '
+            + 'ลูกค้ารายนี้มีงานที่ยังเพิ่มเครื่องได้ '
+            + '<a href="detail_job?ts_id=' + j.ts_id + '" target="_blank" rel="noopener">' + esc(j.mtn) + '</a> (รับ ' + esc(j.date) + ')</div>'
+            + '<div class="mn-aj-line__foot"><button type="button" class="mn-aj-btn is-sm" data-aj-job="' + n + '">เพิ่มเครื่องเข้างานนี้</button></div></div>';
         }).join('');
       }
       if (info.spares && info.spares.length) {
@@ -307,10 +381,12 @@
           + '<i class="fa fa-map-marker" aria-hidden="true"></i> ' + esc(a.name) + (a.tel ? ' ' + esc(a.tel) + ' · ' : ' ') + '<small>' + esc(a.address) + '</small></button>';
       }).join('');
       show($('aj_addr'), ad ? '<span class="mn-aj-note">ที่อยู่ส่งสำรองเคยใช้ — กดเพื่อเติมผู้รับ เบอร์ ที่อยู่:</span>' + ad : '');
+      syncCoSuggestPanel();
     }).catch(function () {
       coKey = '';
-      var pan = $('aj_co_suggest');
-      if (pan) { pan.hidden = true; }
+      blKey = '';
+      showBlacklist(null);
+      syncCoSuggestPanel();
     });
   }
 
@@ -605,6 +681,7 @@
     var f = d.f || {};
     if (f.ts_customer_group2) { $('ts_customer_group2').checked = true; window.add_hideCustomer('security'); }
     else if (f.ts_customer_group1) { $('ts_customer_group1').checked = true; window.add_hideCustomer('enduser'); }
+    else if (typeof window.mnAjSyncCustomerGate === 'function') { window.mnAjSyncCustomerGate(); }
     if (typeof window.mnAddJobShowRows === 'function') { window.mnAddJobShowRows(d.rows || 1); }
     var spares = {};
     formFields().forEach(function (el) {
@@ -700,7 +777,10 @@
     }
     ['ts_enduser_com', 'ts_security_com'].forEach(function (id) {
       var el = $(id);
-      if (el) { el.addEventListener('change', loadCompanySoon); el.addEventListener('blur', loadCompanySoon); }
+      if (!el) { return; }
+      el.addEventListener('change', loadCompanySoon);
+      el.addEventListener('blur', function () { loadCompanySoon(); loadBlacklistSoon(); });
+      el.addEventListener('input', loadBlacklistSoon);
     });
     bindMobile10('ts_report_tel');
     bindMobile10('ts_address_tel');
@@ -727,7 +807,12 @@
     doc.addEventListener('input', function (ev) { if (ev.target.classList) { ev.target.classList.remove('mn-aj-miss'); } saveDraftSoon(); });
     doc.addEventListener('change', function (ev) {
       if (ev.target.classList) { ev.target.classList.remove('mn-aj-miss'); }
-      if (ev.target.name === 'ts_customer_group') { $('ts_customer_group1').classList.remove('mn-aj-miss'); coKey = ''; loadCompanySoon(); }
+      if (ev.target.name === 'ts_customer_group') {
+        $('ts_customer_group1').classList.remove('mn-aj-miss');
+        coKey = '';
+        loadCompanySoon();
+        if (typeof window.mnAjSyncCustomerGate === 'function') { window.mnAjSyncCustomerGate(); }
+      }
       saveDraftSoon();
     });
 
@@ -746,6 +831,7 @@
     updateSummary();
 
     offerDraft();
+    if (typeof window.mnAjSyncCustomerGate === 'function') { window.mnAjSyncCustomerGate(); }
   }
 
   // ─ แถบสรุปด้านบน (แบบ B) ───────────────────────────────────────────────────

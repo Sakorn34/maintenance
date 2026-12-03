@@ -1,0 +1,132 @@
+/* customer_blacklist — ทะเบียน Blacklist ลูกค้า (scope กับ mn-page-settings.css) */
+
+.mn-cbl-page .mn-cbl-form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.mn-cbl-page .mn-cbl-form__f {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.mn-cbl-page .mn-cbl-form__f > span {
+  font-weight: 600;
+  color: #475569;
+  font-size: 13px;
+}
+.mn-cbl-page .mn-cbl-form__f input,
+.mn-cbl-page .mn-cbl-form__f textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+}
+.mn-cbl-page .mn-cbl-form__f textarea { min-height: 72px; resize: vertical; }
+.mn-cbl-page .mn-cbl-form__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #334155;
+  cursor: pointer;
+}
+.mn-cbl-page .mn-cbl-form__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.mn-cbl-page .mn-cbl-ell {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-cbl-page .mn-cbl-rows-head,
+.mn-cbl-page .mn-cbl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.5fr) 72px 76px;
+  gap: 10px 14px;
+  align-items: center;
+}
+.mn-cbl-page .mn-cbl-rows-head {
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 8px 8px 0 0;
+  border: 1px solid #e2e8f0;
+  border-bottom: 0;
+}
+.mn-cbl-page .mn-cbl-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+.mn-cbl-page .mn-cbl-row {
+  padding: 10px 12px;
+  font-size: 14px;
+  border-top: 1px solid #f1f5f9;
+  background: #fff;
+}
+.mn-cbl-page .mn-cbl-row:first-child { border-top: 0; }
+.mn-cbl-page .mn-cbl-row.is-off { opacity: 0.65; }
+.mn-cbl-page .mn-cbl-row__co {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mn-cbl-page .mn-cbl-row__co b { font-weight: 600; color: #0f172a; }
+.mn-cbl-page .mn-cbl-row__meta { font-size: 11.5px; color: #94a3b8; }
+.mn-cbl-page .mn-cbl-row__reason { color: #334155; }
+.mn-cbl-page .mn-cbl-row__st { justify-self: start; }
+.mn-cbl-page .mn-cbl-row__acts {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  justify-content: flex-end;
+  justify-self: end;
+}
+.mn-cbl-page .mn-cbl-row__acts .mn-cbl-del-form { margin: 0; }
+@media (max-width: 720px) {
+  .mn-cbl-page .mn-cbl-rows-head { display: none; }
+  .mn-cbl-page .mn-cbl-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "co acts"
+      "reason reason"
+      "st st";
+    gap: 6px 10px;
+  }
+  .mn-cbl-page .mn-cbl-row__co { grid-area: co; }
+  .mn-cbl-page .mn-cbl-row__reason { grid-area: reason; }
+  .mn-cbl-page .mn-cbl-row__st { grid-area: st; }
+  .mn-cbl-page .mn-cbl-row__acts { grid-area: acts; }
+}
+.mn-cbl-page .mn-cbl-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #64748b;
+}
+.mn-cbl-page .mn-cbl-badge.is-on {
+  background: #fef2f2;
+  color: #b91c1c;
+}

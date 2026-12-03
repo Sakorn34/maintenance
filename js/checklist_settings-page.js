@@ -13,7 +13,11 @@
     { key: 'number', label: 'ค่าตัวเลข' },
     { key: 'auto', label: 'อัตโนมัติ' }
   ];
-  var AUTO = { buy_date: 'วันที่ซื้อ (อายุเครื่องเกิน 2 ปีไหม)', last_ma: 'ประวัติ MA (MA ล่าสุดเกิน 2 ปีไหม)' };
+  var AUTO = {
+    buy_date: 'วันที่ซื้อ (อายุเครื่องเกิน 2 ปีไหม)',
+    buy_date_1y: 'วันที่ซื้อ (อายุเครื่องเกิน 1 ปีไหม)',
+    last_ma: 'ประวัติ MA (MA ล่าสุดเกิน 2 ปีไหม)'
+  };
   var MAX_OPTS = 6;
   var COLORS = {
     green: { name: 'เขียว', ink: '#15803d', soft: '#ecf8f0', line: '#9fd6b1' },
@@ -44,7 +48,8 @@
     draft: null,
     dirty: false,
     history: null,
-    bundleEdit: null
+    bundleEdit: null,
+    pick: {}
   };
 
   // ---------- utils ----------
@@ -210,6 +215,7 @@
       state.product = name;
       state.cat = 0;
       state.sel = null;
+      state.pick = {};
       state.history = null;
       state.bundleEdit = null;
       renderProducts();
@@ -256,6 +262,7 @@
     if (state.tab === 'setup') { renderSetupPane(); }
     if (state.tab === 'bundles') { renderBundlesPane(); }
     if (state.tab === 'reasons') { renderReasonsPane(); }
+    if (state.tab === 'doclabels') { renderDocLabelsPane(); }
     if (state.tab === 'history') { renderHistoryPane(); }
   }
 
@@ -313,6 +320,96 @@
     return it.rate_fail;
   }
 
+  function pickIds() {
+    return Object.keys(state.pick).map(function (k) { return parseInt(k, 10); }).filter(function (n) { return n > 0; });
+  }
+
+  function updatePickBar() {
+    var ids = pickIds();
+    var bar = $('mn_cls_pick_bar');
+    if (!bar) { return; }
+    var n = $('mn_cls_pick_n');
+    if (n) { n.textContent = ids.length ? 'เลือกแล้ว ' + ids.length + ' ข้อ' : ''; }
+    var btn = $('mn_cls_pick_copy');
+    if (btn) { btn.disabled = ids.length === 0; }
+  }
+
+  function closeCopyModal() {
+    var m = $('mn_cls_copy');
+    if (!m) { return; }
+    m.hidden = true;
+    m.setAttribute('aria-hidden', 'true');
+  }
+
+  function copyTargetProducts() {
+    var q = ($('mn_cls_copy_q') && $('mn_cls_copy_q').value || '').trim().toLowerCase();
+    return state.products.filter(function (p) {
+      if (p.name === state.product) { return false; }
+      if (q && p.name.toLowerCase().indexOf(q) < 0) { return false; }
+      return true;
+    });
+  }
+
+  function renderCopyProductList() {
+    var list = $('mn_cls_copy_list');
+    if (!list) { return; }
+    var rows = copyTargetProducts();
+    if (!rows.length) {
+      list.innerHTML = '<li class="mn-cls-muted mn-cls-pad">ไม่พบรุ่น</li>';
+      return;
+    }
+    list.innerHTML = rows.map(function (p) {
+      var dis = p.share_from ? ' disabled' : '';
+      var hint = p.share_from ? ' <small class="mn-cls-copy__hint">ใช้ร่วมกับ ' + esc(p.share_from) + '</small>' : '';
+      return '<li><label class="mn-cls-copy__row' + (dis ? ' is-off' : '') + '">'
+        + '<input type="checkbox" class="mn-cls-copy__chk" value="' + esc(p.name) + '"' + dis + ' />'
+        + '<span>' + esc(p.name) + hint + '</span></label></li>';
+    }).join('');
+  }
+
+  function openCopyModal(preselect) {
+    var ids = preselect > 0 ? [preselect] : pickIds();
+    if (!ids.length) {
+      alertMsg('เลือกอย่างน้อย 1 ข้อตรวจ (ติ๊กช่องหน้าข้อ)', 'warning');
+      return;
+    }
+    var names = state.data.items.filter(function (i) { return ids.indexOf(i.id) >= 0; }).map(function (i) { return i.question; });
+    $('mn_cls_copy_sel').textContent = 'จาก ' + state.product + ' → ' + ids.length + ' ข้อ: ' + names.slice(0, 4).join(', ')
+      + (names.length > 4 ? ' …' : '');
+    var m = $('mn_cls_copy');
+    m._copyIds = ids;
+    if ($('mn_cls_copy_q')) { $('mn_cls_copy_q').value = ''; }
+    renderCopyProductList();
+    m.hidden = false;
+    m.setAttribute('aria-hidden', 'false');
+  }
+
+  function submitCopyModal() {
+    var m = $('mn_cls_copy');
+    var ids = m._copyIds || pickIds();
+    var targets = [];
+    doc.querySelectorAll('.mn-cls-copy__chk:checked').forEach(function (el) {
+      if (!el.disabled && el.value) { targets.push(el.value); }
+    });
+    if (!targets.length) {
+      alertMsg('เลือกอย่างน้อย 1 รุ่นปลายทาง', 'warning');
+      return;
+    }
+    confirmMsg('คัดลอก ' + ids.length + ' ข้อไป ' + targets.length + ' รุ่น?\nรุ่นที่มีข้อชื่อเดียวกันอยู่แล้วจะถูกข้าม', function () {
+      apiPost({ action: 'copy_items', item_ids: ids, targets: targets }).then(function (res) {
+        closeCopyModal();
+        state.pick = {};
+        var msg = 'คัดลอกแล้ว ' + (res.copied || 0) + ' ข้อ';
+        if (res.skipped) { msg += ' (ข้าม ' + res.skipped + ')'; }
+        toast(msg);
+        if (res.warnings && res.warnings.length) {
+          alertMsg(res.warnings.join('\n'), 'info');
+        }
+        loadProducts().then(reload);
+      }).catch(fail);
+    }, { ok: 'คัดลอก' });
+  }
+
   function renderItemsPane() {
     var d = state.data;
     var pane = $('mn_cls_pane_items');
@@ -322,6 +419,13 @@
         + '<button type="button" class="mn-cls-btn" data-goto="' + esc(d.share_from) + '">ไปที่ ' + esc(d.share_from) + ' <i class="fa fa-angle-right" aria-hidden="true"></i></button></div></div>';
       return;
     }
+    var pickBar = '<div class="mn-cls-pickbar" id="mn_cls_pick_bar">'
+      + '<button type="button" class="mn-cls-btn mn-cls-btn--ghost" id="mn_cls_pick_cat"><i class="fa fa-check-square-o" aria-hidden="true"></i> เลือกทั้งหมดในหมวด</button>'
+      + '<button type="button" class="mn-cls-btn mn-cls-btn--ghost" id="mn_cls_pick_clear">ล้าง</button>'
+      + '<span class="mn-cls-sp"></span>'
+      + '<button type="button" class="mn-cls-btn mn-cls-btn--primary" id="mn_cls_pick_copy" disabled><i class="fa fa-clone" aria-hidden="true"></i> คัดลอกไปรุ่นอื่น…</button>'
+      + '<span class="mn-cls-muted" id="mn_cls_pick_n"></span></div>';
+
     var cats = [{ id: 0, name: 'ตรวจพื้นฐาน' }].concat(d.symptoms);
     var chips = cats.map(function (c) {
       var n = d.items.filter(function (i) { return i.symptom_id === c.id; }).length;
@@ -343,9 +447,12 @@
       body += '<div class="mn-cls-group"><div class="mn-cls-group__head">' + esc(g.name) + ' <small>' + gi.length + ' ข้อ</small></div>'
         + '<ul class="mn-cls-ilist" data-group="' + g.id + '">' + gi.map(function (it) {
           var rate = firstRate(it);
-          return '<li class="mn-cls-irow' + (state.sel === it.id ? ' is-on' : '') + (it.enabled ? '' : ' is-off') + '" draggable="true" data-id="' + it.id + '">'
+          var onPick = !!state.pick[it.id];
+          return '<li class="mn-cls-irow' + (state.sel === it.id ? ' is-on' : '') + (onPick ? ' is-pick' : '') + (it.enabled ? '' : ' is-off') + '" draggable="true" data-id="' + it.id + '">'
+            + '<input type="checkbox" class="mn-cls-irow__chk" data-pick="' + it.id + '" title="เลือกเพื่อคัดลอกไปรุ่นอื่น"' + (onPick ? ' checked' : '') + ' />'
             + '<span class="mn-cls-grip" aria-hidden="true"><i class="fa fa-ellipsis-v"></i><i class="fa fa-ellipsis-v"></i></span>'
             + '<span class="mn-cls-irow__q">' + esc(it.question) + (it.enabled ? '' : ' <em>ปิดใช้งาน</em>') + '</span>'
+            + '<button type="button" class="mn-cls-irow__dup" data-dup="' + it.id + '" title="คัดลอกข้อนี้ไปรุ่นอื่น"><i class="fa fa-clone" aria-hidden="true"></i></button>'
             + '<span class="mn-cls-pill">' + esc(typeLabel(it)) + '</span>'
             + (rate ? '<span class="mn-cls-pill mn-cls-pill--rate" title="' + esc(rate) + '">' + esc(rate) + '</span>' : '')
             + '</li>';
@@ -354,12 +461,43 @@
     if (!list.length) {
       body = '<div class="mn-cls-empty mn-cls-empty--inline"><i class="fa fa-inbox" aria-hidden="true"></i><p>ยังไม่มีข้อตรวจใน “' + esc(symName(state.cat)) + '”</p></div>';
     }
-    pane.innerHTML = '<div class="mn-cls-chips">' + chips + '</div>' + body
+    pane.innerHTML = pickBar + '<div class="mn-cls-chips">' + chips + '</div>' + body
       + '<button type="button" class="mn-cls-add" id="mn_cls_add_item"><i class="fa fa-plus" aria-hidden="true"></i> เพิ่มข้อตรวจใน “' + esc(symName(state.cat)) + '”</button>'
-      + (list.length > 1 ? '<p class="mn-cls-muted mn-cls-hint">ลากที่ <i class="fa fa-ellipsis-v"></i> เพื่อเรียงลำดับภายในกลุ่ม | เปลี่ยนกลุ่มได้ในแผงแก้ไข</p>' : '');
+      + (list.length > 1 ? '<p class="mn-cls-muted mn-cls-hint">ติ๊กหน้าข้อเพื่อคัดลอกไปรุ่นอื่น | ลากที่ <i class="fa fa-ellipsis-v"></i> เพื่อเรียงลำดับภายในกลุ่ม</p>' : '');
+    updatePickBar();
   }
 
   function onItemsPaneClick(e) {
+    var chk = e.target.closest('.mn-cls-irow__chk');
+    if (chk) {
+      e.stopPropagation();
+      var pid = parseInt(chk.getAttribute('data-pick'), 10);
+      if (chk.checked) { state.pick[pid] = true; } else { delete state.pick[pid]; }
+      var row = chk.closest('.mn-cls-irow');
+      if (row) { row.classList.toggle('is-pick', chk.checked); }
+      updatePickBar();
+      return;
+    }
+    var dup = e.target.closest('[data-dup]');
+    if (dup) {
+      e.stopPropagation();
+      openCopyModal(parseInt(dup.getAttribute('data-dup'), 10));
+      return;
+    }
+    if (e.target.closest('#mn_cls_pick_cat')) {
+      itemsInCat().forEach(function (i) { state.pick[i.id] = true; });
+      renderItemsPane();
+      return;
+    }
+    if (e.target.closest('#mn_cls_pick_clear')) {
+      state.pick = {};
+      renderItemsPane();
+      return;
+    }
+    if (e.target.closest('#mn_cls_pick_copy')) {
+      openCopyModal(0);
+      return;
+    }
     var go = e.target.closest('[data-goto]');
     if (go) { selectProduct(go.getAttribute('data-goto')); return; }
     if (e.target.closest('.mn-cls-chip--edit')) { return; }
@@ -681,6 +819,192 @@
     } else if (b === 'm' && e.type === 'change') {
       toggleMember(t.value, t.checked);
     }
+  }
+
+  // ---------- ชื่อในเอกสาร (ใบประเมิน / ใบเสนอราคา) ----------
+
+  var docLabelsAll = false;
+
+  function renderDocLabelsPane() {
+    var d = state.data;
+    var pane = $('mn_cls_pane_doclabels');
+    if (d.share_from) {
+      pane.innerHTML = '<div class="mn-cls-note"><i class="fa fa-link" aria-hidden="true"></i><div><b>รุ่นนี้ใช้รายการตรวจร่วมกับ ' + esc(d.share_from)
+        + '</b><p>ชื่อในเอกสารใช้ของรุ่นนั้นด้วย | ตั้งค่าที่รุ่น ' + esc(d.share_from) + '</p></div></div>';
+      return;
+    }
+    var labels = d.doc_labels || {};
+    var list = docLabelsAll ? (d.rates || []).slice() : usedRates();
+    (d.bundles || []).forEach(function (b) {
+      var bn = (b.bundle || '').trim();
+      if (bn && list.indexOf(bn) === -1) { list.push(bn); }
+    });
+    function bundleTag(rate) {
+      var hit = (d.bundles || []).some(function (b) { return (b.bundle || '').trim() === rate; });
+      return hit ? ' <span class="mn-cls-doc__tag">ชุด</span>' : '';
+    }
+    var html = '<div class="mn-cls-card mn-cls-doc"><div class="mn-cls-card__head"><h3>ชื่อรายการในเอกสาร</h3>'
+      + '<p class="mn-cls-muted">ว่าง = ใช้ชื่อในระบบ | คอลัมน์ QV ว่างจะใช้ชื่อใบประเมินแทนในหน้าใบเสนอราคา</p></div>'
+      + '<label class="mn-cls-check mn-cls-doc__all"><input type="checkbox" id="mn_cls_doc_all"' + (docLabelsAll ? ' checked' : '') + ' /> '
+      + 'แสดงรายการซ่อมทั้งหมดของรุ่น</label>';
+    if (!list.length) {
+      html += '<div class="mn-cls-bempty"><i class="fa fa-file-text-o" aria-hidden="true"></i> ยังไม่มีรายการซ่อมที่แนะนำ</div>';
+    }
+    html += '<ul class="mn-cls-dlist">' + list.map(function (r) {
+      var row = labels[r] || {};
+      var a = row.assess || '';
+      var q = row.qv || '';
+      var set = !!(a || q);
+      return '<li class="mn-cls-drow' + (set ? ' is-set' : '') + '" data-rate="' + esc(r) + '">'
+        + '<div class="mn-cls-drow__name"><i class="fa fa-wrench" aria-hidden="true"></i> ' + esc(r) + bundleTag(r)
+        + '<span class="mn-cls-drow__st" aria-live="polite"></span></div>'
+        + '<div class="mn-cls-drow__cols">'
+        + '<label class="mn-cls-drow__lab">ใบประเมิน<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-drow__a" maxlength="500" data-orig="' + esc(a) + '" value="' + esc(a) + '" /></label>'
+        + '<label class="mn-cls-drow__lab">ใบเสนอราคา<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-drow__q" maxlength="500" data-orig="' + esc(q) + '" value="' + esc(q) + '" /></label>'
+        + '</div></li>';
+    }).join('') + '</ul>';
+
+    var cdoc = d.checklist_doc || { groups: {}, items: {} };
+    html += '<div class="mn-cls-cdoc__head"><h4>ขั้นตอนตรวจในใบประเมิน</h4>'
+      + '<p class="mn-cls-muted">หัวข้อ · ชื่อข้อตรวจ · คำตอบต่อลูกค้า (ว่าง = ใช้จากหน้าตรวจ)</p></div>';
+    html += '<h5 class="mn-cls-cdoc__sub">หัวข้อ</h5><ul class="mn-cls-gdoc">';
+    (d.groups || []).forEach(function (g) {
+      var v = cdoc.groups[g.id] || '';
+      html += '<li class="mn-cls-gdoc-row" data-gid="' + g.id + '"><span class="mn-cls-gdoc-row__n">' + esc(g.name) + '</span>'
+        + '<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-gdoc-in" maxlength="500" value="' + esc(v) + '" data-orig="' + esc(v) + '" />'
+        + '<span class="mn-cls-drow__st" aria-live="polite"></span></li>';
+    });
+    var v0 = cdoc.groups[0] || '';
+    html += '<li class="mn-cls-gdoc-row" data-gid="0"><span class="mn-cls-gdoc-row__n">อื่น ๆ (ไม่มีกลุ่ม)</span>'
+      + '<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-gdoc-in" maxlength="500" value="' + esc(v0) + '" data-orig="' + esc(v0) + '" />'
+      + '<span class="mn-cls-drow__st" aria-live="polite"></span></li></ul>';
+
+    var itemsByG = {};
+    (d.items || []).forEach(function (it) {
+      if (!it.enabled) { return; }
+      var gid = it.group_id || 0;
+      if (!itemsByG[gid]) { itemsByG[gid] = []; }
+      itemsByG[gid].push(it);
+    });
+    html += '<h5 class="mn-cls-cdoc__sub">ข้อตรวจและคำตอบ</h5>';
+    Object.keys(itemsByG).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); }).forEach(function (gid) {
+      var gHit = (d.groups || []).filter(function (g) { return g.id === parseInt(gid, 10); })[0];
+      var gname = parseInt(gid, 10) === 0 ? 'อื่น ๆ' : ((gHit && gHit.name) ? gHit.name : 'กลุ่ม');
+      html += '<details class="mn-cls-idoc-grp" open><summary>' + esc(gname) + '</summary><ul class="mn-cls-idoc">';
+      itemsByG[gid].forEach(function (it) {
+        var row = cdoc.items[it.id] || {};
+        html += '<li class="mn-cls-idoc-row" data-ci="' + it.id + '"><div class="mn-cls-idoc-row__q">' + esc(it.question) + '</div>'
+          + '<label class="mn-cls-drow__lab">ชื่อในเอกสาร<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-idoc-title" maxlength="500" value="' + esc(row.title || '') + '" data-orig="' + esc(row.title || '') + '" /></label>';
+        if (it.type === 'options' && it.options && it.options.length) {
+          it.options.forEach(function (o, oi) {
+            var ov = (row.opts && row.opts[oi]) ? row.opts[oi] : '';
+            html += '<label class="mn-cls-drow__lab mn-cls-idoc-opt-lbl">คำตอบ: ' + esc(o.label)
+              + '<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-idoc-optin" data-oi="' + oi + '" maxlength="500" value="' + esc(ov) + '" data-orig="' + esc(ov) + '" /></label>';
+          });
+        } else if (it.type === 'passfail') {
+          html += '<label class="mn-cls-drow__lab">คำตอบผ่าน<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-idoc-pass" maxlength="500" value="' + esc(row.pass || '') + '" data-orig="' + esc(row.pass || '') + '" /></label>'
+            + '<label class="mn-cls-drow__lab">คำตอบไม่ผ่าน<input type="text" class="mn-cls-input mn-cls-input--sm mn-cls-idoc-fail" maxlength="500" value="' + esc(row.fail || '') + '" data-orig="' + esc(row.fail || '') + '" /></label>';
+        }
+        html += '<span class="mn-cls-drow__st" aria-live="polite"></span></li>';
+      });
+      html += '</ul></details>';
+    });
+    html += '</div>';
+    pane.innerHTML = html;
+  }
+
+  function saveGroupDocRow(row) {
+    var gid = parseInt(row.getAttribute('data-gid'), 10);
+    var inp = row.querySelector('.mn-cls-gdoc-in');
+    var val = (inp.value || '').trim();
+    if (val === (inp.getAttribute('data-orig') || '')) { return; }
+    var st = row.querySelector('.mn-cls-drow__st');
+    st.textContent = 'กำลังบันทึก…';
+    apiPost({ action: 'save_group_doc', group_id: gid, text: val }).then(function () {
+      inp.setAttribute('data-orig', val);
+      if (!state.data.checklist_doc) { state.data.checklist_doc = { groups: {}, items: {} }; }
+      if (val) { state.data.checklist_doc.groups[gid] = val; } else { delete state.data.checklist_doc.groups[gid]; }
+      st.textContent = 'บันทึกแล้ว';
+      setTimeout(function () { st.textContent = ''; }, 1600);
+    }).catch(function (err) { st.textContent = ''; fail(err); });
+  }
+
+  function saveItemDocRow(row) {
+    var ci = parseInt(row.getAttribute('data-ci'), 10);
+    var titleEl = row.querySelector('.mn-cls-idoc-title');
+    var title = titleEl ? titleEl.value.trim() : '';
+    var passEl = row.querySelector('.mn-cls-idoc-pass');
+    var failEl = row.querySelector('.mn-cls-idoc-fail');
+    var pass = passEl ? passEl.value.trim() : '';
+    var fail = failEl ? failEl.value.trim() : '';
+    var opts = [];
+    row.querySelectorAll('.mn-cls-idoc-optin').forEach(function (inp) {
+      opts.push((inp.value || '').trim());
+    });
+    var same = title === (titleEl ? titleEl.getAttribute('data-orig') || '' : '')
+      && pass === (passEl ? passEl.getAttribute('data-orig') || '' : '')
+      && fail === (failEl ? failEl.getAttribute('data-orig') || '' : '');
+    if (!same || row.querySelectorAll('.mn-cls-idoc-optin').length) {
+      var optSame = true;
+      row.querySelectorAll('.mn-cls-idoc-optin').forEach(function (inp) {
+        if ((inp.value || '').trim() !== (inp.getAttribute('data-orig') || '')) { optSame = false; }
+      });
+      same = same && optSame;
+    }
+    if (same) { return; }
+    var st = row.querySelector('.mn-cls-drow__st');
+    st.textContent = 'กำลังบันทึก…';
+    apiPost({ action: 'save_item_doc', ci_id: ci, doc: { title: title, pass: pass, fail: fail, opts: opts } }).then(function () {
+      if (titleEl) { titleEl.setAttribute('data-orig', title); }
+      if (passEl) { passEl.setAttribute('data-orig', pass); }
+      if (failEl) { failEl.setAttribute('data-orig', fail); }
+      row.querySelectorAll('.mn-cls-idoc-optin').forEach(function (inp, i) {
+        inp.setAttribute('data-orig', opts[i] || '');
+      });
+      if (!state.data.checklist_doc) { state.data.checklist_doc = { groups: {}, items: {} }; }
+      if (title || pass || fail || opts.some(function (x) { return x; })) {
+        state.data.checklist_doc.items[ci] = { title: title, pass: pass, fail: fail, opts: opts };
+      } else {
+        delete state.data.checklist_doc.items[ci];
+      }
+      st.textContent = 'บันทึกแล้ว';
+      setTimeout(function () { st.textContent = ''; }, 1600);
+    }).catch(function (err) { st.textContent = ''; fail(err); });
+  }
+
+  function onDocLabelsChange(e) {
+    var t = e.target;
+    if (t.id === 'mn_cls_doc_all') { docLabelsAll = t.checked; renderDocLabelsPane(); return; }
+    if (t.classList.contains('mn-cls-gdoc-in')) {
+      saveGroupDocRow(t.closest('.mn-cls-gdoc-row'));
+      return;
+    }
+    if (t.classList.contains('mn-cls-idoc-title') || t.classList.contains('mn-cls-idoc-optin')
+      || t.classList.contains('mn-cls-idoc-pass') || t.classList.contains('mn-cls-idoc-fail')) {
+      saveItemDocRow(t.closest('.mn-cls-idoc-row'));
+      return;
+    }
+    if (!t.classList.contains('mn-cls-drow__a') && !t.classList.contains('mn-cls-drow__q')) { return; }
+    var row = t.closest('.mn-cls-drow');
+    if (!row) { return; }
+    var rate = row.getAttribute('data-rate');
+    var aIn = row.querySelector('.mn-cls-drow__a');
+    var qIn = row.querySelector('.mn-cls-drow__q');
+    var assess = (aIn.value || '').trim();
+    var qv = (qIn.value || '').trim();
+    if (assess === (aIn.getAttribute('data-orig') || '') && qv === (qIn.getAttribute('data-orig') || '')) { return; }
+    var st = row.querySelector('.mn-cls-drow__st');
+    st.textContent = 'กำลังบันทึก…';
+    apiPost({ action: 'save_doc_labels', labels: (function () { var o = {}; o[rate] = { assess: assess, qv: qv }; return o; }()) }).then(function () {
+      aIn.setAttribute('data-orig', assess);
+      qIn.setAttribute('data-orig', qv);
+      if (!state.data.doc_labels || Array.isArray(state.data.doc_labels)) { state.data.doc_labels = {}; }
+      if (assess || qv) { state.data.doc_labels[rate] = { assess: assess, qv: qv }; }
+      else { delete state.data.doc_labels[rate]; }
+      row.classList.toggle('is-set', !!(assess || qv));
+      st.textContent = 'บันทึกแล้ว';
+      setTimeout(function () { st.textContent = ''; }, 1600);
+    }).catch(function (err) { st.textContent = ''; fail(err); });
   }
 
   // ---------- reasons pane (เหตุผลทางเทคนิคของการเปลี่ยนอะไหล่) ----------
@@ -1279,6 +1603,22 @@
     items.addEventListener('dragover', onDragOver);
     items.addEventListener('dragend', onDragEnd);
 
+    var copy = $('mn_cls_copy');
+    if (copy) {
+      copy.addEventListener('click', function (e) {
+        if (e.target === copy) { closeCopyModal(); }
+      });
+      $('mn_cls_copy_cancel').addEventListener('click', closeCopyModal);
+      $('mn_cls_copy_ok').addEventListener('click', submitCopyModal);
+      $('mn_cls_copy_q').addEventListener('input', renderCopyProductList);
+      $('mn_cls_copy_all').addEventListener('click', function () {
+        doc.querySelectorAll('.mn-cls-copy__chk:not(:disabled)').forEach(function (el) { el.checked = true; });
+      });
+      $('mn_cls_copy_none').addEventListener('click', function () {
+        doc.querySelectorAll('.mn-cls-copy__chk').forEach(function (el) { el.checked = false; });
+      });
+    }
+
     var setup = $('mn_cls_pane_setup');
     setup.addEventListener('click', onSetupClick);
     setup.addEventListener('change', onSetupChange);
@@ -1288,6 +1628,7 @@
     });
 
     $('mn_cls_pane_reasons').addEventListener('change', onReasonsChange);
+    $('mn_cls_pane_doclabels').addEventListener('change', onDocLabelsChange);
 
     var bundles = $('mn_cls_pane_bundles');
     bundles.addEventListener('click', onBundlesClick);

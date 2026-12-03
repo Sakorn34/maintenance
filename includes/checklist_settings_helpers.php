@@ -175,7 +175,128 @@ if (!function_exists('mn_cls_load')) {
             'rates'      => maintenance_update_rate_fetch_rate_options($connect, maintenance_update_rate_resolve_rate_product($product)),
             'bundles'    => maintenance_checklist_fetch_bundles($connect, $product),
             'reasons'    => (object) maintenance_checklist_fetch_rate_reasons($connect, $product),
+            'doc_labels' => (object) maintenance_checklist_fetch_rate_docs($connect, $product),
+            'checklist_doc' => maintenance_checklist_fetch_checklist_docs($connect, $product),
         );
+    }
+}
+
+/**
+ * บันทึกชื่อหัวข้อตรวจในใบประเมิน
+ */
+if (!function_exists('mn_cls_save_group_doc')) {
+    function mn_cls_save_group_doc($connect, $product, $group_id, $text)
+    {
+        $eff = maintenance_checklist_effective_product($connect, $product);
+        $group_id = (int) $group_id;
+        $text = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $text)), 0, 500, 'UTF-8');
+        if ($group_id > 0) {
+            $ex = mn_cls_query_all($connect, 'SELECT cg_id FROM cl_group WHERE cg_id = ? AND cg_product = ? LIMIT 1', 'is', array($group_id, $eff));
+            if (!$ex) { return array('ok' => false, 'error' => 'ไม่พบหัวข้อ'); }
+        }
+        if ($text === '') {
+            mn_cls_exec($connect, 'DELETE FROM cl_group_doc WHERE cgd_product = ? AND cgd_group_id = ?', 'si', array($eff, $group_id));
+            return array('ok' => true);
+        }
+        $row = mn_cls_query_all($connect, 'SELECT cgd_id FROM cl_group_doc WHERE cgd_product = ? AND cgd_group_id = ? LIMIT 1', 'si', array($eff, $group_id));
+        if ($row) {
+            $ok = mn_cls_exec($connect, 'UPDATE cl_group_doc SET cgd_text_assess = ? WHERE cgd_product = ? AND cgd_group_id = ?', 'ssi', array($text, $eff, $group_id));
+        } else {
+            $ok = mn_cls_exec($connect, 'INSERT INTO cl_group_doc (cgd_product, cgd_group_id, cgd_text_assess) VALUES (?, ?, ?)', 'sis', array($eff, $group_id, $text));
+        }
+
+        return $ok ? array('ok' => true) : array('ok' => false, 'error' => 'บันทึกไม่สำเร็จ');
+    }
+}
+
+/**
+ * บันทึกชื่อข้อตรวจและคำตอบในใบประเมิน
+ *
+ * @param array{title?: string, pass?: string, fail?: string, opts?: array} $doc
+ */
+if (!function_exists('mn_cls_save_item_doc')) {
+    function mn_cls_save_item_doc($connect, $product, $ci_id, array $doc)
+    {
+        $eff = maintenance_checklist_effective_product($connect, $product);
+        $ci_id = (int) $ci_id;
+        if ($ci_id < 1) { return array('ok' => false, 'error' => 'ไม่พบข้อตรวจ'); }
+        $belongs = mn_cls_query_all($connect, 'SELECT ci_id FROM cl_item WHERE ci_id = ? AND ci_product = ? LIMIT 1', 'is', array($ci_id, $eff));
+        if (!$belongs) { return array('ok' => false, 'error' => 'ไม่พบข้อตรวจ'); }
+        $title = mb_substr(trim((string) (isset($doc['title']) ? $doc['title'] : '')), 0, 500, 'UTF-8');
+        $pass = mb_substr(trim((string) (isset($doc['pass']) ? $doc['pass'] : '')), 0, 500, 'UTF-8');
+        $fail = mb_substr(trim((string) (isset($doc['fail']) ? $doc['fail'] : '')), 0, 500, 'UTF-8');
+        $opts = isset($doc['opts']) && is_array($doc['opts']) ? $doc['opts'] : array();
+        $optsJson = array();
+        foreach ($opts as $o) {
+            $optsJson[] = mb_substr(trim((string) $o), 0, 500, 'UTF-8');
+        }
+        $hasOpt = array_filter($optsJson);
+        $optsStr = ($hasOpt || $title !== '' || $pass !== '' || $fail !== '') ? json_encode($optsJson, JSON_UNESCAPED_UNICODE) : '';
+        if ($title === '' && $pass === '' && $fail === '' && $optsStr === '') {
+            mn_cls_exec($connect, 'DELETE FROM cl_item_doc WHERE cid_product = ? AND cid_ci_id = ?', 'si', array($eff, $ci_id));
+            return array('ok' => true);
+        }
+        $row = mn_cls_query_all($connect, 'SELECT cid_id FROM cl_item_doc WHERE cid_product = ? AND cid_ci_id = ? LIMIT 1', 'si', array($eff, $ci_id));
+        if ($row) {
+            $ok = mn_cls_exec($connect,
+                'UPDATE cl_item_doc SET cid_title_assess = ?, cid_pass_assess = ?, cid_fail_assess = ?, cid_opt_assess = ?'
+                . ' WHERE cid_product = ? AND cid_ci_id = ?',
+                'sssssi', array($title, $pass, $fail, $optsStr, $eff, $ci_id));
+        } else {
+            $ok = mn_cls_exec($connect,
+                'INSERT INTO cl_item_doc (cid_product, cid_ci_id, cid_title_assess, cid_pass_assess, cid_fail_assess, cid_opt_assess)'
+                . ' VALUES (?, ?, ?, ?, ?, ?)',
+                'sissss', array($eff, $ci_id, $title, $pass, $fail, $optsStr));
+        }
+
+        return $ok ? array('ok' => true) : array('ok' => false, 'error' => 'บันทึกไม่สำเร็จ');
+    }
+}
+
+/**
+ * บันทึกชื่อรายการซ่อมสำหรับเอกสาร (batch) — คีย์ = ชื่อรายการใน Rate
+ *
+ * @param array<string, array{assess?: string, qv?: string}> $labels
+ */
+if (!function_exists('mn_cls_save_doc_labels')) {
+    function mn_cls_save_doc_labels($connect, $product, array $labels)
+    {
+        $rates = maintenance_update_rate_fetch_rate_options($connect, maintenance_update_rate_resolve_rate_product($product));
+        $eff = $product;
+        if (function_exists('maintenance_checklist_effective_product')) {
+            $eff = maintenance_checklist_effective_product($connect, $product);
+        }
+        $allowed = array();
+        foreach ($rates as $r) { $allowed[trim((string) $r)] = true; }
+        foreach (maintenance_checklist_fetch_bundles($connect, $eff) as $b) {
+            $bn = isset($b['bundle']) ? trim((string) $b['bundle']) : '';
+            if ($bn !== '') { $allowed[$bn] = true; }
+        }
+        foreach ($labels as $rate => $row) {
+            if (!is_array($row)) { continue; }
+            $rate = trim((string) $rate);
+            if ($rate === '' || !isset($allowed[$rate])) { continue; }
+            $assess = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) (isset($row['assess']) ? $row['assess'] : ''))), 0, 500, 'UTF-8');
+            $qv = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) (isset($row['qv']) ? $row['qv'] : ''))), 0, 500, 'UTF-8');
+            if ($assess === '' && $qv === '') {
+                mn_cls_exec($connect, 'DELETE FROM cl_rate_doc WHERE crd_product = ? AND crd_rate = ?', 'ss', array($eff, $rate));
+                continue;
+            }
+            $ex = mn_cls_query_all($connect, 'SELECT crd_id FROM cl_rate_doc WHERE crd_product = ? AND crd_rate = ? LIMIT 1', 'ss', array($eff, $rate));
+            if ($ex) {
+                $ok = mn_cls_exec($connect,
+                    'UPDATE cl_rate_doc SET crd_text_assess = ?, crd_text_qv = ? WHERE crd_product = ? AND crd_rate = ?',
+                    'ssss', array($assess, $qv, $eff, $rate));
+                if (!$ok) { return array('ok' => false, 'error' => 'บันทึกชื่อเอกสารไม่สำเร็จ'); }
+            } else {
+                $ok = mn_cls_exec($connect,
+                    'INSERT INTO cl_rate_doc (crd_product, crd_rate, crd_text_assess, crd_text_qv) VALUES (?, ?, ?, ?)',
+                    'ssss', array($eff, $rate, $assess, $qv));
+                if (!$ok) { return array('ok' => false, 'error' => 'บันทึกชื่อเอกสารไม่สำเร็จ'); }
+            }
+        }
+
+        return array('ok' => true);
     }
 }
 
@@ -354,7 +475,7 @@ if (!function_exists('mn_cls_save_item')) {
             $opts = $extra !== '' ? $extra : null;
         } elseif ($type === 'auto') {
             $auto = isset($in['auto']) ? (string) $in['auto'] : '';
-            if (!in_array($auto, array('buy_date', 'last_ma'), true)) { return array('ok' => false, 'error' => 'เลือกแหล่งข้อมูลอัตโนมัติ'); }
+            if (!in_array($auto, array('buy_date', 'buy_date_1y', 'last_ma'), true)) { return array('ok' => false, 'error' => 'เลือกแหล่งข้อมูลอัตโนมัติ'); }
         }
 
         if ($type === 'passfail' || $type === 'number') {
@@ -474,6 +595,204 @@ if (!function_exists('mn_cls_delete_named')) {
         mn_cls_exec($connect, 'UPDATE cl_item SET ci_group_id = 0 WHERE ci_group_id = ? AND ci_product = ?', 'is', array((int) $id, $product));
         $ok = mn_cls_exec($connect, 'DELETE FROM cl_group WHERE cg_id = ? AND cg_product = ?', 'is', array((int) $id, $product));
         return array('ok' => (bool) $ok);
+    }
+}
+
+/**
+ * หาหรือสร้างอาการตามชื่อบนรุ่นปลายทาง — symptom_id 0 = ตรวจพื้นฐาน ไม่สร้างแถว
+ *
+ * @return int cs_id หรือ 0
+ */
+if (!function_exists('mn_cls_find_or_create_symptom')) {
+    function mn_cls_find_or_create_symptom($connect, $product, $symptom_id, $symptom_name)
+    {
+        if ((int) $symptom_id === 0) {
+            return 0;
+        }
+        $name = mn_cls_clip($symptom_name, 100);
+        if ($name === '') {
+            return 0;
+        }
+        $rows = mn_cls_query_all($connect,
+            'SELECT cs_id FROM cl_symptom WHERE cs_product = ? AND cs_name = ? LIMIT 1',
+            'ss', array($product, $name)
+        );
+        if ($rows) {
+            return (int) $rows[0]['cs_id'];
+        }
+        $r = mn_cls_save_named($connect, $product, 'symptom', array('id' => 0, 'name' => $name));
+
+        return $r['ok'] ? (int) $r['id'] : 0;
+    }
+}
+
+/**
+ * หาหรือสร้างกลุ่มชิ้นส่วนตามชื่อบนรุ่นปลายทาง — group_id 0 = ไม่ระบุกลุ่ม
+ */
+if (!function_exists('mn_cls_find_or_create_group')) {
+    function mn_cls_find_or_create_group($connect, $product, $group_id, $group_name, $group_note)
+    {
+        if ((int) $group_id === 0) {
+            return 0;
+        }
+        $name = mn_cls_clip($group_name, 100);
+        if ($name === '') {
+            return 0;
+        }
+        $rows = mn_cls_query_all($connect,
+            'SELECT cg_id FROM cl_group WHERE cg_product = ? AND cg_name = ? LIMIT 1',
+            'ss', array($product, $name)
+        );
+        if ($rows) {
+            return (int) $rows[0]['cg_id'];
+        }
+        $r = mn_cls_save_named($connect, $product, 'group', array('id' => 0, 'name' => $name, 'note' => $group_note));
+
+        return $r['ok'] ? (int) $r['id'] : 0;
+    }
+}
+
+/**
+ * คัดลอกข้อตรวจที่เลือกจากรุ่นต้นทางไปหลายรุ่น — สร้างอาการ/กลุ่มชื่อเดียวกันถ้ายังไม่มี ข้ามข้อซ้ำ (คำถาม+อาการ+กลุ่มเดียวกัน)
+ *
+ * @param array<int> $item_ids
+ * @param array<int, string> $targets รายชื่อรุ่นปลายทาง
+ * @return array{ok:bool,error?:string,copied?:int,skipped?:int,warnings?:array}
+ */
+if (!function_exists('mn_cls_copy_items')) {
+    function mn_cls_copy_items($connect, $source, array $item_ids, array $targets, $by)
+    {
+        $source = trim((string) $source);
+        if ($source === '' || !mn_cls_product_exists($connect, $source)) {
+            return array('ok' => false, 'error' => 'ไม่พบรุ่นต้นทาง');
+        }
+        $item_ids = array_values(array_unique(array_filter(array_map('intval', $item_ids), function ($v) { return $v > 0; })));
+        if ($item_ids === array()) {
+            return array('ok' => false, 'error' => 'เลือกอย่างน้อย 1 ข้อตรวจ');
+        }
+        $tgt = array();
+        foreach ($targets as $t) {
+            $t = trim((string) $t);
+            if ($t === '' || $t === $source) { continue; }
+            if (!mn_cls_product_exists($connect, $t)) { continue; }
+            $tgt[$t] = true;
+        }
+        $tgt = array_keys($tgt);
+        if ($tgt === array()) {
+            return array('ok' => false, 'error' => 'เลือกอย่างน้อย 1 รุ่นปลายทาง');
+        }
+
+        $sym_rows = mn_cls_query_all($connect,
+            'SELECT cs_id, cs_name FROM cl_symptom WHERE cs_product = ?',
+            's', array($source)
+        );
+        $sym_name = array();
+        foreach ($sym_rows as $r) { $sym_name[(int) $r['cs_id']] = (string) $r['cs_name']; }
+
+        $grp_rows = mn_cls_query_all($connect,
+            'SELECT cg_id, cg_name, cg_note FROM cl_group WHERE cg_product = ?',
+            's', array($source)
+        );
+        $grp_name = array();
+        $grp_note = array();
+        foreach ($grp_rows as $r) {
+            $gid = (int) $r['cg_id'];
+            $grp_name[$gid] = (string) $r['cg_name'];
+            $grp_note[$gid] = (string) $r['cg_note'];
+        }
+
+        $item_rows = array();
+        foreach ($item_ids as $id) {
+            if (!mn_cls_belongs($connect, 'item', $id, $source)) {
+                return array('ok' => false, 'error' => 'ไม่พบข้อตรวจ #' . $id . ' ในรุ่นนี้');
+            }
+            $rows = mn_cls_query_all($connect, 'SELECT * FROM cl_item WHERE ci_id = ? AND ci_product = ? LIMIT 1', 'is', array($id, $source));
+            if ($rows) { $item_rows[] = $rows[0]; }
+        }
+
+        $warnings = array();
+        $copied = 0;
+        $skipped = 0;
+        mysqli_begin_transaction($connect);
+        try {
+            foreach ($tgt as $product) {
+                $share = mn_cls_query_all($connect, 'SELECT cp_share_from FROM cl_product WHERE cp_product = ?', 's', array($product));
+                if ($share && trim((string) $share[0]['cp_share_from']) !== '') {
+                    $warnings[] = 'ข้าม ' . $product . ' (ใช้รายการตรวจร่วมกับรุ่นอื่นอยู่)';
+                    continue;
+                }
+                foreach ($item_rows as $row) {
+                    $src_sym = (int) $row['ci_symptom_id'];
+                    $src_grp = (int) $row['ci_group_id'];
+                    $sym_id = mn_cls_find_or_create_symptom(
+                        $connect,
+                        $product,
+                        $src_sym,
+                        isset($sym_name[$src_sym]) ? $sym_name[$src_sym] : ''
+                    );
+                    $grp_id = mn_cls_find_or_create_group(
+                        $connect,
+                        $product,
+                        $src_grp,
+                        isset($grp_name[$src_grp]) ? $grp_name[$src_grp] : '',
+                        isset($grp_note[$src_grp]) ? $grp_note[$src_grp] : ''
+                    );
+                    if ($src_sym > 0 && $sym_id === 0) {
+                        $warnings[] = 'ข้ามข้อ "' . mn_cls_clip($row['ci_question'], 80) . '" ที่ ' . $product . ' (สร้างอาการไม่สำเร็จ)';
+                        $skipped++;
+                        continue;
+                    }
+                    $question = (string) $row['ci_question'];
+                    $dup = mn_cls_query_all($connect,
+                        'SELECT ci_id FROM cl_item WHERE ci_product = ? AND ci_symptom_id = ? AND ci_group_id = ? AND ci_question = ? LIMIT 1',
+                        'siis', array($product, $sym_id, $grp_id, $question)
+                    );
+                    if ($dup) {
+                        $skipped++;
+                        continue;
+                    }
+                    $next = mn_cls_query_all($connect,
+                        'SELECT COALESCE(MAX(ci_step), 0) + 1 AS n FROM cl_item WHERE ci_product = ? AND ci_symptom_id = ?',
+                        'si', array($product, $sym_id)
+                    );
+                    $step = $next ? (int) $next[0]['n'] : 1;
+                    $ok = mn_cls_exec($connect,
+                        'INSERT INTO cl_item (ci_product, ci_symptom_id, ci_group_id, ci_step, ci_question, ci_hint, ci_rate_on_fail, ci_unit,'
+                        . ' ci_val_min, ci_val_max, ci_opts, ci_opt_rates, ci_opt_colors, ci_multi, ci_opt_notes, ci_opt_groups, ci_opt_photos, ci_opt_hides, ci_opt_oks, ci_photo_fail, ci_auto_source, ci_enabled)'
+                        . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)',
+                        'siiissssddsssissssiis',
+                        array(
+                            $product, $sym_id, $grp_id, $step,
+                            $row['ci_question'], $row['ci_hint'], $row['ci_rate_on_fail'], $row['ci_unit'],
+                            $row['ci_val_min'], $row['ci_val_max'], $row['ci_opts'], $row['ci_opt_rates'], $row['ci_opt_colors'],
+                            (int) $row['ci_multi'], $row['ci_opt_notes'], $row['ci_opt_groups'], $row['ci_opt_photos'],
+                            $row['ci_opt_oks'], (int) $row['ci_photo_fail'], $row['ci_auto_source'], (int) $row['ci_enabled'],
+                        )
+                    );
+                    if (!$ok) {
+                        throw new Exception('บันทึกข้อตรวจที่ ' . $product . ' ไม่สำเร็จ');
+                    }
+                    $copied++;
+                }
+                $now = date('Y-m-d H:i');
+                $by_s = mb_substr((string) $by, 0, 100, 'UTF-8');
+                mn_cls_exec($connect,
+                    'INSERT INTO cl_product (cp_product, cp_share_from, cp_updated_at, cp_updated_by) VALUES (?, \'\', ?, ?)'
+                    . ' ON DUPLICATE KEY UPDATE cp_updated_at = VALUES(cp_updated_at), cp_updated_by = VALUES(cp_updated_by)',
+                    'sss', array($product, $now, $by_s)
+                );
+            }
+            mysqli_commit($connect);
+        } catch (Exception $e) {
+            mysqli_rollback($connect);
+
+            return array('ok' => false, 'error' => $e->getMessage());
+        }
+        if ($copied === 0 && $skipped === 0 && $warnings !== array()) {
+            return array('ok' => false, 'error' => implode("\n", $warnings));
+        }
+
+        return array('ok' => true, 'copied' => $copied, 'skipped' => $skipped, 'warnings' => $warnings);
     }
 }
 

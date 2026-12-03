@@ -86,6 +86,27 @@
 .mn-addjob-form-page .mn-ajf-card__link { margin-left: auto; font-size: 0.8rem; font-weight: 400; text-decoration: none; }
 .mn-addjob-form-page .mn-ajf-hint { margin: 0; font-size: 0.82rem; color: var(--mn-text-muted, #64748b); }
 
+/* ยังไม่เลือกประเภทลูกค้า — เบลอส่วนที่เหลือของการ์ดซ้าย */
+.mn-addjob-form-page .mn-ajf-gated {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+.mn-addjob-form-page .mn-ajf-gated.is-locked {
+  filter: blur(4px);
+  opacity: 0.42;
+  pointer-events: none;
+  user-select: none;
+}
+.mn-addjob-form-page .mn-ajf-gated.is-locked .mn-ajf-band {
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-addjob-form-page .mn-ajf-gated { transition: none; }
+}
+
 /* ─ การ์ดรวมซ้าย (ลูกค้า + ส่งสำรอง + หมายเหตุ) แบบ B: แถบหัวข้อพื้นฟ้าอ่อน ─ */
 .mn-addjob-form-page .mn-ajf-card--unified {
   padding: 0; gap: 0; overflow: hidden;
@@ -151,6 +172,11 @@
 .mn-addjob-form-page .mn-ajf .result p:hover,
 .mn-addjob-form-page .mn-ajf .result_sec p:hover,
 .mn-addjob-form-page .mn-ajf .result_tambon p:hover { background: var(--mn-accent-soft, #e0f2fe); }
+.mn-addjob-form-page .mn-ajf .mn-aj-cus-suggest { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mn-addjob-form-page .mn-ajf .mn-aj-cus-suggest__name { flex: 1; min-width: 0; line-height: 1.35; }
+.mn-addjob-form-page .mn-ajf .mn-aj-cus-suggest__bl { flex-shrink: 0; color: var(--mn-danger-text, #991b1b); line-height: 1.35; padding-top: 1px; }
+.mn-addjob-form-page .mn-ajf .mn-aj-cus-suggest[data-blacklist="1"] { background: var(--mn-danger-bg, #fef2f2); }
+.mn-addjob-form-page .mn-ajf .mn-aj-cus-suggest[data-blacklist="1"]:hover { background: #fee2e2; }
 
 /* ─ เครื่องซ่อม: กรอบต่อเครื่อง ─ */
 .mn-addjob-form-page .mn-ajf-item {

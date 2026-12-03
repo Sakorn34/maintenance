@@ -58,7 +58,7 @@ if (!function_exists('mn_cl_sync_ensure')) {
 if (!function_exists('mn_cl_sync_tables')) {
     function mn_cl_sync_tables()
     {
-        return array('cl_product', 'cl_symptom', 'cl_group', 'cl_item', 'cl_rate_bundle', 'cl_rate_reason');
+        return array('cl_product', 'cl_symptom', 'cl_group', 'cl_item', 'cl_rate_bundle', 'cl_rate_reason', 'cl_rate_doc', 'cl_group_doc', 'cl_item_doc');
     }
 }
 

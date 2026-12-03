@@ -20,6 +20,7 @@ require_once __DIR__ . '/includes/assess_pdf_helpers.php';
 require_once __DIR__ . '/includes/bootstrap_logistic_recorder.php';
 require_once __DIR__ . '/includes/checklist_helpers.php';
 require_once __DIR__ . '/includes/assess_side_panels.php';
+require_once __DIR__ . '/includes/staff_profile_helpers.php';
 require_once __DIR__ . '/includes/checklist_photo_helpers.php';
 require_once __DIR__ . '/includes/checklist_photo_link_helpers.php';
 
@@ -35,6 +36,8 @@ $supported    = false;
 $symptoms     = array();
 $bundles      = array();
 $reasons      = array();
+$doc_labels   = array();
+$checklist_doc = array('groups' => (object) array(), 'items' => (object) array());
 $history      = array();
 $photos       = array();
 $pdf_edit     = null; // ฉบับแก้ไขของใบประเมิน PDF ที่บันทึกไว้
@@ -47,6 +50,16 @@ if ($trp_id > 0) {
     if (is_array($ar_row)) {
         $locked_ts_id = (int) (isset($ar_row['trp_ts_id']) ? $ar_row['trp_ts_id'] : 0);
         $history      = mn_ar_fetch_history($connect, isset($ar_row['trp_sn']) ? $ar_row['trp_sn'] : '', $locked_ts_id);
+        mn_staff_display_map_load($connect);
+        foreach ($history as &$h_disp) {
+            if (!empty($h_disp['rater'])) {
+                $h_disp['rater'] = mn_staff_display_name($h_disp['rater']);
+            }
+            if (!empty($h_disp['by'])) {
+                $h_disp['by'] = mn_staff_display_name($h_disp['by']);
+            }
+        }
+        unset($h_disp);
         $photos       = mn_photo_list($connect, $trp_id);
         $pdf_edit     = mn_assess_pdf_fetch($connect, $trp_id);
         // รูปของงานซ่อมครั้งก่อน (แสดงในแผงประวัติ)
@@ -90,6 +103,8 @@ if ($trp_id > 0) {
             $symptoms = maintenance_checklist_fetch_symptoms($connect, $product);
             $bundles  = maintenance_checklist_fetch_bundles($connect, $product);
             $reasons  = maintenance_checklist_fetch_rate_reasons($connect, $product);
+            $doc_labels = maintenance_checklist_fetch_rate_docs($connect, $product);
+            $checklist_doc = maintenance_checklist_fetch_checklist_docs($connect, $product);
             // ลิงก์ QR มือถือที่ยังเปิดอยู่ (รีโหลดหน้าแล้วรับรูปจากมือถือต่อได้)
             $active_link = mn_plink_active($connect, $trp_id);
             $photo_link  = $active_link ? mn_plink_out($active_link) : null;
@@ -107,14 +122,20 @@ if ($trp_id > 0) {
 }
 
 // ผู้ประเมินบนใบประเมิน (PDF): ชื่อจริงไม่เอานามสกุล + ลายเซ็น จากโปรไฟล์พนักงาน (ไม่มีโปรไฟล์ = ชื่อในระบบเหมือนเดิม)
-require_once __DIR__ . '/includes/staff_profile_helpers.php';
 $rater_login = trim(mn_ar_f($ar_row, 'trp_user_rate'));
 if ($rater_login === '') { $rater_login = (string) $mn_logistic_recorder_value; }
 $rater = $rater_login !== '' ? mn_staff_signer($connect, $rater_login) : array('first' => '', 'sign' => '');
 
-maintenance_db_odbc_close($connect);
+// ผู้ตรวจสอบบน PDF = ผู้ที่เปิดหน้านี้ (ชื่อแสดงจากโปรไฟล์) + วันที่ปัจจุบัน
+$viewer_login = trim((string) $mn_logistic_recorder_value);
+mn_staff_display_map_load($connect);
+$viewer_pdf_name = $viewer_login !== '' ? mn_staff_pdf_name_by_login($connect, $viewer_login) : '';
+$ar_viewer = array(
+    'name' => $viewer_pdf_name !== '' ? $viewer_pdf_name : ($viewer_login !== '' ? mn_staff_display_name($viewer_login, $connect) : ''),
+    'date' => date('d/m/Y'),
+);
 
-$missing =($trp_id < 1 || !is_array($ar_row));
+$missing = ($trp_id < 1 || !is_array($ar_row));
 
 function mn_ar_h($v)
 {
@@ -196,6 +217,10 @@ $user_rate = trim(mn_ar_f($ar_row, 'trp_user_rate'));
 if ($user_rate === '') {
     $user_rate = (string) $mn_logistic_recorder_value;
 }
+$assessor_display = mn_staff_pdf_name_by_login($connect, $user_rate);
+if ($assessor_display === '' && $rater['first'] !== '') {
+    $assessor_display = (string) $rater['first'];
+}
 $saved_parts = array();
 for ($i = 1; $i <= 10; $i++) {
     $v = maintenance_update_rate_repair_no_selected($ar_row, $i);
@@ -215,6 +240,8 @@ $boot = array(
     'rateOptions'    => array_values($rate_options),
     'bundles'        => $bundles,
     'rateReasons'    => (object) $reasons,
+    'docLabels'      => (object) $doc_labels,
+    'checklistDoc'   => $checklist_doc,
     'photos'         => $photos,
     'photoLink'      => $photo_link,
     'saved'          => array(
@@ -228,13 +255,17 @@ $boot = array(
     ),
     'userRate'       => $user_rate,
     'rater'          => $rater,
+    'viewer'         => $ar_viewer,
     'insurance'      => $insurance,
     'statusJob'      => mn_ar_f($ar_row, 'trp_status_job'),
     'qvEdit'         => $qv_edit,
     'pdfOnly'        => $pdf_only,
     'pdfEdit'        => $pdf_edit,
     'backUrl'        => $locked_ts_id > 0 ? 'detail_job?ts_id=' . $locked_ts_id : 'status_rate',
+    'assessorDisplay'=> $assessor_display,
 );
+maintenance_db_odbc_close($connect);
+
 $sn = mn_ar_f($ar_row, 'trp_sn');
 ?>
   <div class="header">
@@ -420,7 +451,7 @@ $sn = mn_ar_f($ar_row, 'trp_sn');
             </div>
           </details>
 
-          <p class="mn-ar-assessor">ผู้ประเมิน <strong><?php echo mn_ar_h($user_rate !== '' ? $user_rate : '—'); ?></strong></p>
+          <p class="mn-ar-assessor">ผู้ประเมิน <strong><?php echo mn_ar_h($assessor_display !== '' ? $assessor_display : '—'); ?></strong></p>
         </section>
 
       </div>

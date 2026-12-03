@@ -12,6 +12,7 @@
   // โหมดทดลอง: ไม่มีใบงานให้คำนวณ จึงให้กดเลือกผลของข้ออัตโนมัติเอง
   var DEMO_AUTO = {
     buy_date: { pass: 'อายุไม่เกิน 2 ปี', fail: 'อายุเกิน 2 ปี' },
+    buy_date_1y: { pass: 'อายุไม่เกิน 1 ปี', fail: 'อายุเกิน 1 ปี' },
     last_ma: { pass: 'MA ล่าสุดไม่เกิน 2 ปี', fail: 'MA เกิน 2 ปี / ไม่พบ MA', na: 'N/A (เครื่องไม่ถึง 2 ปี)' }
   };
 
@@ -46,6 +47,72 @@
   // ชุดอะไหล่: ชื่อรายการชุด → รายการย่อยที่รวมอยู่แล้ว (ถ้ามีรายการชุดในใบงาน ไม่ต้องส่งรายการย่อยแยก)
   var BUNDLES = {};
   (B.bundles || []).forEach(function (b) { BUNDLES[b.bundle] = b.members || []; });
+
+  var DOC_LABELS = B.docLabels || {};
+
+  function normDocKey(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  function docPartLabel(name, which) {
+    var k = normDocKey(name);
+    if (!k) { return ''; }
+    which = which === 'qv' ? 'qv' : 'assess';
+    var row = DOC_LABELS[k] || DOC_LABELS[name];
+    if (row) {
+      if (which === 'qv') {
+        return (row.qv && String(row.qv).trim()) ? String(row.qv).trim() : ((row.assess && String(row.assess).trim()) ? String(row.assess).trim() : k);
+      }
+      return (row.assess && String(row.assess).trim()) ? String(row.assess).trim() : k;
+    }
+    return k;
+  }
+
+  function docPartLabelsJoin(arr) {
+    return (arr || []).map(function (n) { return docPartLabel(n, 'assess'); }).join(', ');
+  }
+
+  var CHECKLIST_DOC = B.checklistDoc || { groups: {}, items: {} };
+
+  function checklistDocGroup(gid) {
+    var g = CHECKLIST_DOC.groups || {};
+    return g[gid] || g[String(gid)] || '';
+  }
+
+  function checklistDocItem(ciId) {
+    var it = CHECKLIST_DOC.items || {};
+    return it[ciId] || it[String(ciId)] || null;
+  }
+
+  function docGroupTitle(gid, fallback) {
+    var t = String(checklistDocGroup(gid) || '').trim();
+    return t || fallback;
+  }
+
+  function formalItemLine(it, res, tone) {
+    var line = itemLine(it, res, tone);
+    var doc = checklistDocItem(it.ci_id);
+    if (doc && String(doc.title || '').trim()) { line.label = String(doc.title).trim(); }
+    if (!doc) { return line; }
+    var note = (res.note || '').trim();
+    if (it.ci_opts && it.ci_opts.length && Array.isArray(doc.opts)) {
+      var labels = picked(it, res);
+      if (tone !== 'good') { labels = labels.filter(function (l) { return !isOkLabel(it, l); }); }
+      var formal = labels.map(function (lbl) {
+        var i = optIndex(it, lbl);
+        if (i >= 0 && doc.opts[i] && String(doc.opts[i]).trim()) { return String(doc.opts[i]).trim(); }
+        return lbl;
+      });
+      line.text = formal.join(' และ ') + (note ? ' — ' + note : '');
+      return line;
+    }
+    if (!it.ci_auto_source && !it.ci_unit && !it.ci_opts) {
+      if (res.result === 'pass' && String(doc.pass || '').trim()) {
+        line.text = String(doc.pass).trim() + (note ? ' — ' + note : '');
+      } else if (res.result === 'fail' && String(doc.fail || '').trim()) {
+        line.text = String(doc.fail).trim() + (note ? ' — ' + note : '');
+      }
+    }
+    return line;
+  }
 
   // ---------- utils ----------
 
@@ -869,6 +936,7 @@
   // วลีของข้อมูลอัตโนมัติ ให้อ่านเหมือนที่ช่างเขียน
   var AUTO_PHRASE = {
     buy_date: { pass: 'ยังไม่เกิน 2 ปี', near: 'ใกล้ครบ 2 ปี', fail: 'เกิน 2 ปี' },
+    buy_date_1y: { pass: 'ยังไม่เกิน 1 ปี', near: 'ใกล้ครบ 1 ปี', fail: 'เกิน 1 ปี' },
     last_ma: { pass: 'เคยเปลี่ยนอะไหล่พื้นฐานไปยังไม่เกิน 2 ปี', near: 'เปลี่ยนอะไหล่พื้นฐานล่าสุดใกล้ครบ 2 ปี', fail: 'เคยเปลี่ยนอะไหล่พื้นฐานเกิน 2 ปี' }
   };
 
@@ -960,11 +1028,13 @@
       var key = it.group_id ? 'g' + it.group_id : 'none';
       var g = byKey[key];
       if (!g) {
-        g = byKey[key] = { name: it.group_id ? (it.group_name || 'อื่น ๆ') : 'อื่น ๆ', bad: [], good: [], parts: [], seen: {} };
+        var gname = it.group_id ? (it.group_name || 'อื่น ๆ') : 'อื่น ๆ';
+        gname = docGroupTitle(it.group_id || 0, gname);
+        g = byKey[key] = { name: gname, bad: [], good: [], parts: [], seen: {} };
         groups.push(g);
       }
       var tone = it.ci_auto_source ? autoTone(it, res) : itemTone(it, res);
-      var line = itemLine(it, res, tone);
+      var line = formalItemLine(it, res, tone);
       line.ci = it.ci_id;
       if (!line.text) { return; }
       var k = line.label + '|' + line.text;
@@ -988,7 +1058,7 @@
   }
 
   function partLine(p) {
-    return p.name
+    return docPartLabel(p.name, 'assess')
       + (p.from.length ? ' (จาก ' + p.from.join(', ') + ')' : ' (ช่างเพิ่มเอง)');
   }
 
@@ -997,7 +1067,7 @@
     rep.groups.forEach(function (g, i) {
       out.push((i + 1) + ') ' + g.name);
       g.lines.forEach(function (l) { out.push(SUB + l.label + ': ' + l.text); });
-      if (g.parts.length) { out.push('   แนวทางการแก้ไข: ' + g.parts.join(', ')); }
+      if (g.parts.length) { out.push('   แนวทางการแก้ไข: ' + docPartLabelsJoin(g.parts)); }
     });
     out.push('');
     if (rep.parts.length) {
@@ -1026,7 +1096,7 @@
           return '<li style="--rc:' + l.color + '"' + (l.bad ? ' class="is-bad"' : '') + '><span>' + esc(l.label) + ':</span> ' + esc(l.text)
             + (pics ? ' <button type="button" class="mn-ar-report__pic" data-ci="' + l.ci + '" aria-label="ดูรูป ' + pics + ' รูป"><i class="fa fa-camera" aria-hidden="true"></i> ' + pics + '</button>' : '') + '</li>';
         }).join('') + '</ul>'
-        + (g.parts.length ? '<div class="mn-ar-report__prop"><i class="fa fa-wrench" aria-hidden="true"></i> แนวทางการแก้ไข: ' + esc(g.parts.join(', ')) + '</div>' : '')
+        + (g.parts.length ? '<div class="mn-ar-report__prop"><i class="fa fa-wrench" aria-hidden="true"></i> แนวทางการแก้ไข: ' + esc(docPartLabelsJoin(g.parts)) + '</div>' : '')
         + '</li>';
     }).join('') + '</ol>';
     html += '<div class="mn-ar-report__sum"><b>' + (rep.parts.length ? 'สรุปรายการที่เสนอเปลี่ยน/ซ่อม ' + rep.parts.length + ' รายการ' : 'สรุป: ไม่เสนอเปลี่ยนอะไหล่') + '</b>'
@@ -1182,9 +1252,11 @@
       + '}'
       + '@media print{#x{display:none!important}.hot{outline:0}}';
 
-    // ผู้ประเมิน: ชื่อจริงไม่เอานามสกุลจากโปรไฟล์พนักงาน + ลายเซ็น (ไม่มีโปรไฟล์ = ชื่อในระบบ)
-    var raterName = (B.rater && B.rater.first) || B.userRate || '';
+    // ผู้ประเมิน: ชื่อจริงภาษาไทยจากโปรไฟล์ (ไม่แสดงชื่อล็อกอิน)
+    var raterName = (B.rater && B.rater.first) || B.assessorDisplay || '';
     var raterSign = (B.rater && B.rater.sign) || '';
+    var viewerName = (B.viewer && B.viewer.name) || (B.rater && B.rater.first) || '—';
+    var viewerDate = (B.viewer && B.viewer.date) || (printed.split(' ')[0] || '..........');
 
     var html = '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">'
       + '<title>' + esc(pdfName()) + '</title>'
@@ -1234,7 +1306,7 @@
           html += '<tr><td class="q">' + esc(l.label) + '</td><td' + (l.bad ? ' style="color:' + l.color + ';font-weight:600"' : '') + '>' + esc(l.text) + '</td>'
             + '<td class="s"><span class="st">' + pdfIcon(PDF_TONE[l.tone] ? l.tone : 'na') + t.t + '</span></td></tr>';
         });
-        if (g.parts.length) { html += '<tr class="p"><td colspan="3">แนวทางการแก้ไข: ' + esc(g.parts.join(', ')) + '</td></tr>'; }
+        if (g.parts.length) { html += '<tr class="p"><td colspan="3">แนวทางการแก้ไข: ' + esc(docPartLabelsJoin(g.parts)) + '</td></tr>'; }
         html += '</tbody>';
       });
       html += '</table></section>';
@@ -1245,8 +1317,8 @@
     if (rep.parts.length) {
       html += '<table class="parts"><thead><tr><th style="text-align:center">ลำดับ</th><th>รายการ</th>' + (noCl ? '' : '<th>ที่มา</th>') + '</tr></thead><tbody>'
         + rep.parts.map(function (p, pi) {
-          return '<tr><td class="n">' + (pi + 1) + '</td><td>' + esc(p.name)
-            + (p.members && p.members.length ? '<div style="font-size:9pt;color:#64748b">รวม ' + esc(p.members.join(', ')) + '</div>' : '') + '</td>'
+          return '<tr><td class="n">' + (pi + 1) + '</td><td>' + esc(docPartLabel(p.name, 'assess'))
+            + (p.members && p.members.length ? '<div style="font-size:9pt;color:#64748b">รวม ' + esc(p.members.map(function (m) { return docPartLabel(m, 'assess'); }).join(', ')) + '</div>' : '') + '</td>'
             + (noCl ? '' : '<td class="f">' + esc(p.from.length ? 'จากผลตรวจ ' + p.from.join(', ') : 'ช่างเพิ่มเอง') + '</td>') + '</tr>';
         }).join('') + '</tbody></table>';
     } else {
@@ -1282,7 +1354,7 @@
 
     html += '<div class="sign">'
       + '<div><div class="ln">' + (raterSign ? '<img src="' + esc(raterSign) + '" alt="ลายเซ็น">' : '') + '</div>ผู้ประเมิน <b>' + esc(raterName) + '</b><br>วันที่ ' + esc(rateDate || '..........') + '</div>'
-      + '<div><div class="ln"></div>ผู้ตรวจสอบ<br>วันที่ ..........</div>'
+      + '<div><div class="ln"></div>ผู้ตรวจสอบ <b>' + esc(viewerName) + '</b><br>วันที่ ' + esc(viewerDate) + '</div>'
       + '</div>';
     html += '<div class="ft"><span>' + esc(info.product + (info.sn ? '  S/N ' + info.sn : '')) + '</span><span>พิมพ์เมื่อ <span class="pt">' + printed + '</span></span></div>';
     return html + '</div><button type="button" id="x" contenteditable="false" title="ลบออกจากไฟล์นี้" aria-label="ลบ">&times;</button></body></html>';
@@ -1640,6 +1712,7 @@
   // วลีสั้นของข้อมูลอัตโนมัติ แบบที่ช่างเขียน
   var AUTO_SHORT = {
     buy_date: { fail: 'เครื่องอายุเกิน 2 ปี', near: 'เครื่องอายุใกล้ครบ 2 ปี', pass: 'เครื่องอายุยังไม่เกิน 2 ปี' },
+    buy_date_1y: { fail: 'เครื่องอายุเกิน 1 ปี', near: 'เครื่องอายุใกล้ครบ 1 ปี', pass: 'เครื่องอายุยังไม่เกิน 1 ปี' },
     last_ma: { fail: 'เปลี่ยนอะไหล่พื้นฐานล่าสุดเกิน 2 ปี', near: 'เปลี่ยนอะไหล่พื้นฐานล่าสุดใกล้ครบ 2 ปี', pass: 'เปลี่ยนอะไหล่พื้นฐานล่าสุดยังไม่เกิน 2 ปี' }
   };
 

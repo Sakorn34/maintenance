@@ -129,3 +129,25 @@
 .mn-addjob-page.mn-edit-offer-price-page .mn-edit-offer-price-toolbar .mn-edit-offer-price-toolbar__save {
   color: var(--mn-accent, #04aa6d);
 }
+
+.mn-addjob-page.mn-edit-offer-price-page .mn-edit-offer-price-toolbar button,
+.mn-addjob-page.mn-edit-offer-price-page .mn-edit-offer-price-toolbar .mn-edit-offer-price-toolbar__qvpdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--mn-border, #cbd5e1);
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  color: #0f4c81;
+}
+
+.mn-addjob-page.mn-edit-offer-price-page .mn-edit-offer-price-toolbar .mn-edit-offer-price-toolbar__qvpdf .fa {
+  color: #b91c1c;
+}
+
+body.mn-eop-qv-pdf-open {
+  overflow: hidden;
+}

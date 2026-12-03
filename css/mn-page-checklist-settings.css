@@ -178,7 +178,96 @@
 .mn-checklist-settings-page .mn-cls-irow.is-drag { opacity: 0.45; }
 .mn-checklist-settings-page .mn-cls-irow.is-flash { animation: mnClsFlash 1s ease; }
 .mn-checklist-settings-page .mn-cls-grip { color: #c0c9d6; cursor: grab; display: inline-flex; gap: 1px; padding: 0 3px; font-size: 12px; }
+.mn-checklist-settings-page .mn-cls-irow__chk {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0 2px 0 0;
+  cursor: pointer;
+  accent-color: var(--cls-accent);
+}
+.mn-checklist-settings-page .mn-cls-irow.is-pick { border-color: #9fcbe8; background: #f8fbff; }
+.mn-checklist-settings-page .mn-cls-irow__dup {
+  flex-shrink: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--cls-ink-3);
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+.mn-checklist-settings-page .mn-cls-irow:hover .mn-cls-irow__dup,
+.mn-checklist-settings-page .mn-cls-irow:focus-within .mn-cls-irow__dup { opacity: 1; }
+.mn-checklist-settings-page .mn-cls-irow__dup:hover { color: var(--cls-accent); background: var(--cls-accent-soft); }
+.mn-checklist-settings-page .mn-cls-pickbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--cls-line);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.mn-checklist-settings-page .mn-cls-sp { flex: 1; min-width: 8px; }
 .mn-checklist-settings-page .mn-cls-irow__q { flex: 1; min-width: 0; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mn-checklist-settings-page .mn-cls-copy {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.mn-checklist-settings-page .mn-cls-copy[hidden] { display: none !important; }
+.mn-checklist-settings-page .mn-cls-copy__box {
+  width: min(480px, 100%);
+  max-height: min(82vh, 640px);
+  overflow: auto;
+  padding: 18px 18px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+.mn-checklist-settings-page .mn-cls-copy__title { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.mn-checklist-settings-page .mn-cls-copy__sel { margin: 0 0 12px; font-size: 13px; font-weight: 500; color: var(--cls-ink); }
+.mn-checklist-settings-page .mn-cls-copy__search { margin-bottom: 8px; }
+.mn-checklist-settings-page .mn-cls-copy__acts { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.mn-checklist-settings-page .mn-cls-copy__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 38vh;
+  overflow: auto;
+  border: 1px solid var(--cls-line);
+  border-radius: 10px;
+}
+.mn-checklist-settings-page .mn-cls-copy__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--cls-line);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.mn-checklist-settings-page .mn-cls-copy__list li:first-child .mn-cls-copy__row { border-top: 0; }
+.mn-checklist-settings-page .mn-cls-copy__row.is-off { opacity: 0.55; cursor: not-allowed; }
+.mn-checklist-settings-page .mn-cls-copy__hint { display: block; font-size: 11.5px; color: var(--cls-ink-3); font-weight: 400; }
+.mn-checklist-settings-page .mn-cls-copy__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
 
 .mn-checklist-settings-page .mn-cls-pill {
   flex-shrink: 0;
@@ -598,6 +687,32 @@
 .mn-checklist-settings-page .mn-cls-rrow.is-set .mn-cls-rrow__name .fa { color: var(--cls-good); }
 .mn-checklist-settings-page .mn-cls-rrow__st { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--cls-good); }
 .mn-checklist-settings-page .mn-cls-rrow__in { width: 100%; resize: vertical; line-height: 1.55; }
+
+.mn-checklist-settings-page .mn-cls-doc { display: flex; flex-direction: column; gap: 10px; }
+.mn-checklist-settings-page .mn-cls-doc__all { white-space: normal; }
+.mn-checklist-settings-page .mn-cls-dlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mn-checklist-settings-page .mn-cls-drow { border: 1px solid var(--cls-line); border-radius: 10px; padding: 10px 12px; }
+.mn-checklist-settings-page .mn-cls-drow.is-set { border-color: #9fd6b1; background: #fbfefc; }
+.mn-checklist-settings-page .mn-cls-drow__name { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; margin-bottom: 8px; }
+.mn-checklist-settings-page .mn-cls-drow__st { margin-left: auto; font-size: 12px; color: var(--cls-good); }
+.mn-checklist-settings-page .mn-cls-doc__tag { font-size: 11px; font-weight: 500; color: #6d28d9; background: #f2ecfd; padding: 1px 6px; border-radius: 4px; }
+.mn-checklist-settings-page .mn-cls-drow__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 720px) {
+  .mn-checklist-settings-page .mn-cls-drow__cols { grid-template-columns: 1fr; }
+}
+.mn-checklist-settings-page .mn-cls-drow__lab { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--cls-ink-3); }
+
+.mn-checklist-settings-page .mn-cls-cdoc__head { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--cls-line); }
+.mn-checklist-settings-page .mn-cls-cdoc__head h4 { margin: 0 0 4px; font-size: 14px; }
+.mn-checklist-settings-page .mn-cls-cdoc__sub { margin: 12px 0 6px; font-size: 13px; color: var(--cls-ink-3); font-weight: 600; }
+.mn-checklist-settings-page .mn-cls-gdoc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mn-checklist-settings-page .mn-cls-gdoc-row { display: grid; grid-template-columns: minmax(120px, 28%) 1fr auto; gap: 8px; align-items: center; }
+.mn-checklist-settings-page .mn-cls-gdoc-row__n { font-weight: 600; font-size: 13px; }
+.mn-checklist-settings-page .mn-cls-idoc-grp { margin: 8px 0; border: 1px solid var(--cls-line); border-radius: 10px; padding: 6px 10px; }
+.mn-checklist-settings-page .mn-cls-idoc-grp summary { cursor: pointer; font-weight: 600; font-size: 13.5px; padding: 4px 0; }
+.mn-checklist-settings-page .mn-cls-idoc { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mn-checklist-settings-page .mn-cls-idoc-row { border: 1px solid var(--cls-line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.mn-checklist-settings-page .mn-cls-idoc-row__q { font-weight: 600; font-size: 13px; color: var(--cls-ink); }
 
 /* การแนบรูปต่อคำตอบ */
 .mn-checklist-settings-page .mn-cls-photosel.is-m0 { color: var(--cls-ink-3); }

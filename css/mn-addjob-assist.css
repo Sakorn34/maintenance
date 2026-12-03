@@ -19,11 +19,23 @@
 }
 
 /* แนะนำจากประวัติบริษัท (add_job) */
+.mn-aj-co-blacklist { margin-bottom: 8px; }
+.mn-aj-bl .mn-aj-bl__title { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.mn-aj-bl .mn-aj-bl__title .fa { margin-right: 0; }
+.mn-aj-bl .mn-aj-bl__company { font-weight: 600; line-height: 1.45; word-break: break-word; margin-bottom: 4px; }
+.mn-aj-bl .mn-aj-bl__meta { font-size: 0.92em; line-height: 1.4; color: inherit; opacity: 0.92; }
+.mn-aj-bl-reason { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid rgba(153, 27, 27, 0.12); font-weight: 500; line-height: 1.45; }
+.mn-aj-bl-where { display: inline-block; font-weight: 500; }
+.mn-aj-bl-partial { display: block; margin-top: 4px; font-weight: 500; font-size: 0.88em; color: #b91c1c; opacity: 0.85; }
 .mn-aj-co-suggest {
   margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px;
   background: linear-gradient(180deg, #f0f9ff, #f8fafc);
   border: 1px solid #bae6fd;
 }
+.mn-aj-co-suggest .mn-aj-line--stack { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.mn-aj-co-suggest .mn-aj-line__body { line-height: 1.5; word-break: break-word; }
+.mn-aj-co-suggest .mn-aj-line__foot .mn-aj-btn { white-space: normal; text-align: left; max-width: 100%; }
+.mn-aj-co-actions:not([hidden]) .mn-aj-btn { white-space: normal; text-align: left; max-width: 100%; }
 .mn-aj-co-suggest__head {
   display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
   font-size: 0.88rem; font-weight: 600; color: #075985;

@@ -255,6 +255,17 @@ if (!function_exists('mn_aj_company_info')) {
             $out['spares'][] = array('sn' => trim((string) $r['tsp_sn']), 'mtn' => trim((string) $r['ts_mtn_number']), 'sent' => mn_spare_dmy(mn_spare_ymd($r['tsp_datesend'])),
                 'state' => mn_spare_state_meta($st)[0]);
         }
+        if (!function_exists('mn_customer_blacklist_lookup')) {
+            require_once __DIR__ . '/customer_blacklist_helpers.php';
+        }
+        $bl = mn_customer_blacklist_lookup($connect, $enduser, $security);
+        if ($bl) {
+            $out['blacklist'] = array(
+                'company' => $bl['company'],
+                'reason' => $bl['reason'],
+                'matched' => $bl['matched'],
+            );
+        }
         return $out;
     }
 }

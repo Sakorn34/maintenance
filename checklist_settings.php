@@ -85,6 +85,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
                 <button type="button" class="mn-cls-tab" data-tab="setup" role="tab">อาการ / กลุ่ม</button>
                 <button type="button" class="mn-cls-tab" data-tab="bundles" role="tab">ชุดอะไหล่</button>
                 <button type="button" class="mn-cls-tab" data-tab="reasons" role="tab">เหตุผลเปลี่ยนอะไหล่</button>
+                <button type="button" class="mn-cls-tab" data-tab="doclabels" role="tab">ชื่อในเอกสาร</button>
                 <button type="button" class="mn-cls-tab" data-tab="history" role="tab">ประวัติซ่อม</button>
               </div>
               <a class="mn-cls-btn mn-cls-btn--try" id="mn_cls_try" href="checklist_try" target="_blank" rel="noopener" title="เปิดหน้าที่ช่างใช้ประเมินเครื่อง (ไม่บันทึกข้อมูล)"><i class="fa fa-play-circle" aria-hidden="true"></i> ทดลองใช้งาน</a>
@@ -95,6 +96,7 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
           <div class="mn-cls-pane" data-pane="setup" id="mn_cls_pane_setup" hidden></div>
           <div class="mn-cls-pane" data-pane="bundles" id="mn_cls_pane_bundles" hidden></div>
           <div class="mn-cls-pane" data-pane="reasons" id="mn_cls_pane_reasons" hidden></div>
+          <div class="mn-cls-pane" data-pane="doclabels" id="mn_cls_pane_doclabels" hidden></div>
           <div class="mn-cls-pane" data-pane="history" id="mn_cls_pane_history" hidden></div>
         </div>
       </section>
@@ -109,6 +111,26 @@ require_once __DIR__ . '/includes/mn_modal_assets.php';
     </main>
   </div>
   <div class="mn-cls-toast" id="mn_cls_toast" role="status" aria-live="polite"></div>
+  <div class="mn-cls-copy" id="mn_cls_copy" hidden aria-hidden="true">
+    <div class="mn-cls-copy__box" role="dialog" aria-labelledby="mn_cls_copy_title">
+      <h3 class="mn-cls-copy__title" id="mn_cls_copy_title"><i class="fa fa-clone" aria-hidden="true"></i> คัดลอกข้อตรวจไปรุ่นอื่น</h3>
+      <p class="mn-cls-muted">คัดลอกข้อที่เลือกไปวางในรุ่นปลายทาง (สร้างอาการ/กลุ่มชื่อเดียวกันอัตโนมัติ) — ถ้ามีข้อเดิมชื่อเดียวกันในอาการและกลุ่มเดียวกันแล้วจะข้าม</p>
+      <p class="mn-cls-copy__sel" id="mn_cls_copy_sel"></p>
+      <div class="mn-cls-search mn-cls-copy__search">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input type="search" id="mn_cls_copy_q" class="mn-cls-input" placeholder="ค้นหารุ่นปลายทาง" autocomplete="off" />
+      </div>
+      <div class="mn-cls-copy__acts">
+        <button type="button" class="mn-cls-btn mn-cls-btn--ghost" id="mn_cls_copy_all">เลือกทั้งหมดที่แสดง</button>
+        <button type="button" class="mn-cls-btn mn-cls-btn--ghost" id="mn_cls_copy_none">ล้างการเลือกรุ่น</button>
+      </div>
+      <ul class="mn-cls-copy__list" id="mn_cls_copy_list"></ul>
+      <footer class="mn-cls-copy__foot">
+        <button type="button" class="mn-cls-btn mn-cls-btn--ghost" id="mn_cls_copy_cancel">ยกเลิก</button>
+        <button type="button" class="mn-cls-btn mn-cls-btn--primary" id="mn_cls_copy_ok">คัดลอก</button>
+      </footer>
+    </div>
+  </div>
 <script type="text/javascript">
 window.mnClsInitial = <?php echo json_encode($initial, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 </script>

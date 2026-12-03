@@ -39,7 +39,8 @@ if (!function_exists('maintenance_checklist_age_ref_date')) {
 if (!function_exists('maintenance_checklist_auto_result')) {
     /**
      * คำนวณผลอัตโนมัติสำหรับ auto_source items (นับอายุตามปฏิทินถึงวันที่รับซ่อม)
-     * - buy_date: อายุเครื่องจากวันที่ซื้อ
+     * - buy_date: อายุเครื่องจากวันที่ซื้อ (เกิน 2 ปี = ไม่ผ่าน)
+     * - buy_date_1y: อายุเครื่องจากวันที่ซื้อ (เกิน 1 ปี = ไม่ผ่าน)
      * - last_ma:  ระยะห่างจาก MA เปลี่ยนอะไหล่พื้นฐานครั้งล่าสุด (เฉพาะงานที่ลูกค้าอนุมัติซ่อม) — เครื่องอายุไม่ถึง 2 ปี = N/A
      * Return: array{ result: 'pass'|'fail'|'na', label, detail, near: bool }
      * near = ตั้งแต่เกณฑ์ในหน้า settings (ค่าเริ่มต้น 1 ปี 10 เดือน) ถึงก่อนครบ 2 ปี (ผลยังเป็น pass — หน้าประเมินแสดงสีส้มและแนะนำพิจารณา MA)
@@ -70,6 +71,15 @@ if (!function_exists('maintenance_checklist_auto_result')) {
             if ($buy_age['y'] >= 2) { return array('result' => 'fail', 'label' => 'เกิน 2 ปี', 'detail' => $detail); }
             $near = $buy_age['y'] * 12 + $buy_age['m'] >= $near_months;
             return array('result' => 'pass', 'label' => $near ? 'ใกล้ครบ 2 ปี' : 'น้อยกว่า 2 ปี', 'detail' => $detail, 'near' => $near);
+        }
+
+        if ($auto_source === 'buy_date_1y') {
+            if ($buy_date === '') { return array('result' => 'na', 'label' => 'ไม่ทราบวันที่ซื้อ', 'detail' => ''); }
+            if (!$buy_age) { return array('result' => 'na', 'label' => 'รูปแบบวันที่ไม่ถูกต้อง', 'detail' => $buy_date); }
+            $detail = 'อายุ ' . $buy_age['text'] . ' (ซื้อ ' . date('d/m/Y', strtotime($buy_date)) . ')';
+            if ($buy_age['y'] >= 1) { return array('result' => 'fail', 'label' => 'เกิน 1 ปี', 'detail' => $detail); }
+            $near = $buy_age['y'] === 0 && $buy_age['m'] >= 10;
+            return array('result' => 'pass', 'label' => $near ? 'ใกล้ครบ 1 ปี' : 'น้อยกว่า 1 ปี', 'detail' => $detail, 'near' => $near);
         }
 
         if ($auto_source === 'last_ma') {
@@ -368,6 +378,46 @@ if (!function_exists('maintenance_checklist_ensure_tables')) {
             . $tbl
         );
 
+        // ชื่อรายการซ่อมสำหรับเอกสาร (ใบประเมิน / ใบเสนอราคา) — ไม่แตะชื่อในฟอร์มใบงาน
+        mysqli_query($connect,
+            'CREATE TABLE IF NOT EXISTS `cl_rate_doc` ('
+            . '`crd_id` INT NOT NULL AUTO_INCREMENT,'
+            . '`crd_product` VARCHAR(100) ' . $col . ' NOT NULL,'
+            . '`crd_rate` VARCHAR(255) ' . $col . ' NOT NULL,'
+            . '`crd_text_assess` VARCHAR(500) ' . $col . ' NOT NULL DEFAULT \'\','
+            . '`crd_text_qv` VARCHAR(500) ' . $col . ' NOT NULL DEFAULT \'\','
+            . 'PRIMARY KEY (`crd_id`),'
+            . 'UNIQUE KEY `uk_crd_product_rate` (`crd_product`, `crd_rate`(191))'
+            . $tbl
+        );
+
+        // ชื่อหัวข้อตรวจในใบประเมิน (cgd_group_id = 0 สำหรับข้อที่ไม่มีกลุ่ม)
+        mysqli_query($connect,
+            'CREATE TABLE IF NOT EXISTS `cl_group_doc` ('
+            . '`cgd_id` INT NOT NULL AUTO_INCREMENT,'
+            . '`cgd_product` VARCHAR(100) ' . $col . ' NOT NULL,'
+            . '`cgd_group_id` INT NOT NULL DEFAULT 0,'
+            . '`cgd_text_assess` VARCHAR(500) ' . $col . ' NOT NULL DEFAULT \'\','
+            . 'PRIMARY KEY (`cgd_id`),'
+            . 'UNIQUE KEY `uk_cgd_product_group` (`cgd_product`, `cgd_group_id`)'
+            . $tbl
+        );
+
+        // ชื่อข้อตรวจและคำตอบในใบประเมิน (cid_opt_assess = JSON array ต่อลำดับตัวเลือก)
+        mysqli_query($connect,
+            'CREATE TABLE IF NOT EXISTS `cl_item_doc` ('
+            . '`cid_id` INT NOT NULL AUTO_INCREMENT,'
+            . '`cid_product` VARCHAR(100) ' . $col . ' NOT NULL,'
+            . '`cid_ci_id` INT NOT NULL,'
+            . '`cid_title_assess` VARCHAR(500) ' . $col . ' NOT NULL DEFAULT \'\','
+            . '`cid_pass_assess` VARCHAR(500) ' . $col . ' NOT NULL DEFAULT \'\','
+            . '`cid_fail_assess` VARCHAR(500) ' . $col . ' NOT NULL DEFAULT \'\','
+            . '`cid_opt_assess` TEXT ' . $col . ' NULL DEFAULT NULL,'
+            . 'PRIMARY KEY (`cid_id`),'
+            . 'UNIQUE KEY `uk_cid_product_item` (`cid_product`, `cid_ci_id`)'
+            . $tbl
+        );
+
         // migrate: สีของแต่ละตัวเลือก + ตัวเลือกแบบเลือกได้หลายค่า
         if (!maintenance_checklist_column_exists($connect, 'cl_item', 'ci_opt_colors')) {
             mysqli_query($connect, 'ALTER TABLE cl_item ADD COLUMN ci_opt_colors VARCHAR(200) ' . $col . ' NULL DEFAULT NULL AFTER ci_opt_rates');
@@ -491,6 +541,101 @@ if (!function_exists('maintenance_checklist_fetch_rate_reasons')) {
         }
         mysqli_stmt_close($stmt);
         return $out;
+    }
+}
+
+/**
+ * ชื่อรายการซ่อมในเอกสาร (ใบประเมิน / QV) ต่อรุ่น → array( ชื่อระบบ => array('assess' =>, 'qv' =>) )
+ */
+if (!function_exists('maintenance_checklist_fetch_rate_docs')) {
+    function maintenance_checklist_fetch_rate_docs($connect, $product)
+    {
+        $eff = maintenance_checklist_effective_product($connect, $product);
+        $stmt = mysqli_prepare($connect, 'SELECT crd_rate, crd_text_assess, crd_text_qv FROM cl_rate_doc WHERE crd_product = ? ORDER BY crd_id');
+        if (!$stmt) { return array(); }
+        mysqli_stmt_bind_param($stmt, 's', $eff);
+        mysqli_stmt_execute($stmt);
+        $res = mysqli_stmt_get_result($stmt);
+        $out = array();
+        while ($res && ($row = mysqli_fetch_assoc($res))) {
+            $key = (string) $row['crd_rate'];
+            $a = trim((string) $row['crd_text_assess']);
+            $q = trim((string) $row['crd_text_qv']);
+            if ($a === '' && $q === '') { continue; }
+            $out[$key] = array('assess' => $a, 'qv' => $q);
+        }
+        mysqli_stmt_close($stmt);
+        return $out;
+    }
+}
+
+/**
+ * ชื่อหัวข้อตรวจในใบประเมิน → array( group_id => ข้อความ )
+ */
+if (!function_exists('maintenance_checklist_fetch_group_docs')) {
+    function maintenance_checklist_fetch_group_docs($connect, $product)
+    {
+        $eff = maintenance_checklist_effective_product($connect, $product);
+        $stmt = mysqli_prepare($connect, 'SELECT cgd_group_id, cgd_text_assess FROM cl_group_doc WHERE cgd_product = ?');
+        if (!$stmt) { return array(); }
+        mysqli_stmt_bind_param($stmt, 's', $eff);
+        mysqli_stmt_execute($stmt);
+        $res = mysqli_stmt_get_result($stmt);
+        $out = array();
+        while ($res && ($row = mysqli_fetch_assoc($res))) {
+            $t = trim((string) $row['cgd_text_assess']);
+            if ($t === '') { continue; }
+            $out[(int) $row['cgd_group_id']] = $t;
+        }
+        mysqli_stmt_close($stmt);
+        return $out;
+    }
+}
+
+/**
+ * ชื่อข้อตรวจและคำตอบในใบประเมิน → array( ci_id => array{title, pass, fail, opts} )
+ */
+if (!function_exists('maintenance_checklist_fetch_item_docs')) {
+    function maintenance_checklist_fetch_item_docs($connect, $product)
+    {
+        $eff = maintenance_checklist_effective_product($connect, $product);
+        $stmt = mysqli_prepare($connect,
+            'SELECT cid_ci_id, cid_title_assess, cid_pass_assess, cid_fail_assess, cid_opt_assess FROM cl_item_doc WHERE cid_product = ?');
+        if (!$stmt) { return array(); }
+        mysqli_stmt_bind_param($stmt, 's', $eff);
+        mysqli_stmt_execute($stmt);
+        $res = mysqli_stmt_get_result($stmt);
+        $out = array();
+        while ($res && ($row = mysqli_fetch_assoc($res))) {
+            $title = trim((string) $row['cid_title_assess']);
+            $pass = trim((string) $row['cid_pass_assess']);
+            $fail = trim((string) $row['cid_fail_assess']);
+            $opts = json_decode((string) $row['cid_opt_assess'], true);
+            if (!is_array($opts)) { $opts = array(); }
+            $opts = array_values(array_map(function ($x) { return trim((string) $x); }, $opts));
+            if ($title === '' && $pass === '' && $fail === '' && !array_filter($opts)) { continue; }
+            $out[(int) $row['cid_ci_id']] = array(
+                'title' => $title,
+                'pass'  => $pass,
+                'fail'  => $fail,
+                'opts'  => $opts,
+            );
+        }
+        mysqli_stmt_close($stmt);
+        return $out;
+    }
+}
+
+/**
+ * รวมชื่อเอกสารขั้นตอนตรวจสำหรับ boot หน้าประเมิน
+ */
+if (!function_exists('maintenance_checklist_fetch_checklist_docs')) {
+    function maintenance_checklist_fetch_checklist_docs($connect, $product)
+    {
+        return array(
+            'groups' => (object) maintenance_checklist_fetch_group_docs($connect, $product),
+            'items'  => (object) maintenance_checklist_fetch_item_docs($connect, $product),
+        );
     }
 }
 

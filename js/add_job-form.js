@@ -136,6 +136,12 @@
 		return params;
 	}
 
+	/** ชื่อบริษัทจากแถว autocomplete (ไม่รวมไอคอน Blacklist) */
+	function mnCusSuggestPickLabel($p) {
+		var $n = $p.find('.mn-aj-cus-suggest__name');
+		return $.trim($n.length ? $n.text() : $p.text());
+	}
+
 	function urlSearchCusname() {
 		return EP.searchCusname || 'search_cusname';
 	}
@@ -547,7 +553,7 @@
 		});
 		$(document).on('click', '.result p', function () {
 			var $inp = $(this).parents('.search-box-user').find('input[type="text"]');
-			$inp.val($(this).text());
+			$inp.val(mnCusSuggestPickLabel($(this)));
 			$inp.trigger('change');
 			$(this).parent('.result').empty();
 		});
@@ -567,7 +573,7 @@
 		});
 		$(document).on('click', '.result_sec p', function () {
 			var $inp = $(this).parents('.search-box-sec').find('input[type="text"]');
-			$inp.val($(this).text());
+			$inp.val(mnCusSuggestPickLabel($(this)));
 			$inp.trigger('change');
 			$(this).parent('.result_sec').empty();
 		});
@@ -627,6 +633,21 @@
 	 * Return value:
 	 * - undefined
 	 */
+	/**
+	 * ล็อก/ปลดเบลอส่วนกรอกลูกค้า–ที่อยู่ จนกว่าจะเลือก End user หรือ มีบริษัท รปภ.
+	 */
+	window.mnAjSyncCustomerGate = function () {
+		var gate = document.getElementById('mn_aj_customer_gated');
+		if (!gate) {
+			return;
+		}
+		var g1 = document.getElementById('ts_customer_group1');
+		var g2 = document.getElementById('ts_customer_group2');
+		var on = (g1 && g1.checked) || (g2 && g2.checked);
+		gate.classList.toggle('is-locked', !on);
+		gate.setAttribute('aria-hidden', on ? 'false' : 'true');
+	};
+
 	window.add_hideCustomer = function (mode) {
 		if (mode === 'enduser') {
 			document.getElementById('ts_enduser_com').value = '';
@@ -653,9 +674,19 @@
 			document.getElementById('ts_radio_address1').checked = false;
 			document.getElementById('ts_radio_address2').checked = false;
 		}
+		if (typeof window.mnAjSyncCustomerGate === 'function') {
+			window.mnAjSyncCustomerGate();
+		}
 	};
 
 	$(document).ready(function () {
+		if (typeof window.mnAjSyncCustomerGate === 'function') {
+			window.mnAjSyncCustomerGate();
+		}
+		var cg1 = document.getElementById('ts_customer_group1');
+		var cg2 = document.getElementById('ts_customer_group2');
+		if (cg1) { cg1.addEventListener('change', window.mnAjSyncCustomerGate); }
+		if (cg2) { cg2.addEventListener('change', window.mnAjSyncCustomerGate); }
 		var max_fields = 10;
 		var wrapper = $('.container_maintenance');
 		var add_button = $('.add_form_field');

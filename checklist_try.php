@@ -14,6 +14,7 @@ require_once __DIR__ . '/includes/update_rate_helpers.php';
 require_once __DIR__ . '/includes/bootstrap_logistic_recorder.php';
 require_once __DIR__ . '/includes/checklist_helpers.php';
 require_once __DIR__ . '/includes/assess_side_panels.php';
+require_once __DIR__ . '/includes/staff_profile_helpers.php';
 
 maintenance_checklist_ensure_tables($connect);
 
@@ -71,6 +72,8 @@ $symptoms = array();
 $rate_options = array();
 $bundles = array();
 $reasons = array();
+$doc_labels = array();
+$checklist_doc = array('groups' => (object) array(), 'items' => (object) array());
 if ($product !== '') {
     foreach (maintenance_checklist_fetch_symptoms($connect, $product) as $s) {
         $symptoms[] = array('id' => (int) $s['cs_id'], 'name' => (string) $s['cs_name']);
@@ -78,10 +81,24 @@ if ($product !== '') {
     $rate_options = maintenance_update_rate_fetch_rate_options($connect, maintenance_update_rate_resolve_rate_product($product));
     $bundles = maintenance_checklist_fetch_bundles($connect, $product);
     $reasons = maintenance_checklist_fetch_rate_reasons($connect, $product);
+    $doc_labels = maintenance_checklist_fetch_rate_docs($connect, $product);
+    $checklist_doc = maintenance_checklist_fetch_checklist_docs($connect, $product);
+}
+$viewer_login = trim((string) $mn_logistic_recorder_value);
+mn_staff_display_map_load($connect);
+$viewer_pdf_name = $viewer_login !== '' ? mn_staff_pdf_name_by_login($connect, $viewer_login) : '';
+$ar_try_viewer = array(
+    'name' => $viewer_pdf_name !== '' ? $viewer_pdf_name : ($viewer_login !== '' ? mn_staff_display_name($viewer_login, $connect) : ''),
+    'date' => date('d/m/Y'),
+);
+$user_rate = (string) $mn_logistic_recorder_value;
+$rater_login = trim($user_rate);
+$rater = $rater_login !== '' ? mn_staff_signer($connect, $rater_login) : array('first' => '', 'sign' => '');
+$assessor_display = mn_staff_pdf_name_by_login($connect, $rater_login);
+if ($assessor_display === '' && $rater['first'] !== '') {
+    $assessor_display = (string) $rater['first'];
 }
 maintenance_db_odbc_close($connect);
-
-$user_rate = (string) $mn_logistic_recorder_value;
 $boot = array(
     'demo'           => true,
     'trpId'          => 0,
@@ -94,9 +111,14 @@ $boot = array(
     'rateOptions'    => array_values($rate_options),
     'bundles'        => $bundles,
     'rateReasons'    => (object) $reasons,
+    'docLabels'      => (object) $doc_labels,
+    'checklistDoc'   => $checklist_doc,
     'photos'         => array(),
     'saved'          => array(),
     'userRate'       => $user_rate,
+    'rater'          => $rater,
+    'assessorDisplay'=> $assessor_display,
+    'viewer'         => $ar_try_viewer,
 );
 
 function mn_try_h($v)

@@ -18,7 +18,7 @@ require_once $root . '/includes/checklist_helpers.php';
 require_once $root . '/includes/checklist_sync_helpers.php';
 
 // ค่าตั้งที่ย้าย (logistics_carrier ไม่ย้าย — ฐานจริงมีข้อมูลขนส่งของตัวเองอยู่แล้ว)
-$tables = array('cl_product', 'cl_symptom', 'cl_group', 'cl_item', 'cl_rate_bundle', 'cl_rate_reason', 'cl_setting', 'product_warranty');
+$tables = array('cl_product', 'cl_symptom', 'cl_group', 'cl_item', 'cl_rate_bundle', 'cl_rate_reason', 'cl_rate_doc', 'cl_group_doc', 'cl_item_doc', 'cl_setting', 'product_warranty');
 
 $from_local = in_array('--from-local', $argv, true);
 if ($from_local) {

@@ -27,6 +27,7 @@ require_once __DIR__ . '/includes/repair_warranty_helpers.php';
 require_once __DIR__ . '/includes/job_reported_symptom_helpers.php';
 require_once __DIR__ . '/includes/job_media_helpers.php';
 require_once __DIR__ . '/includes/bootstrap_logistic_recorder.php';
+require_once __DIR__ . '/includes/staff_profile_helpers.php';
 
 $ts_id = isset($_GET['ts_id']) ? (int) $_GET['ts_id'] : 0;
 if ($ts_id <= 0) {
@@ -60,6 +61,8 @@ foreach ($array1 as $pn_raw) {
 require_once __DIR__ . '/includes/logistics_helpers.php';
 $dj_logistics_utf8 = maintenance_detail_job_list_logistics_utf8($connect);
 $dj_logistics_tracking_map = maintenance_logistics_fetch_tracking_url_map($connect);
+mn_staff_display_map_load($connect);
+$dj_can_force_close_job = mn_staff_may_force_close_job($connect);
 
 $dj_header_edit_locked = maintenance_detail_job_header_locked($connect, $ts_id);
 
@@ -119,6 +122,7 @@ while ($outer = maintenance_db_odbc_fetch_array($exe_main)) {
         $dj_trp_repair_inform_current = maintenance_flow_db_text_to_utf8($row('trp_repair_inform'));
         $dj_rate_has_data = maintenance_detail_job_group_has_rate_data($inner);
         $dj_assess_pdf = $trp_id_inner > 0 && $dj_rate_has_data && maintenance_checklist_product_supported($connect, $trp_product_inner);
+        $dj_close_info = mn_dj_close_info($connect, $trp_id_inner, $dj_trp_status_job);
 
         $mc = array(
             'i' => $i, 'n' => $n, 'trp_id' => $trp_id_inner, 'row' => $inner,
@@ -127,7 +131,11 @@ while ($outer = maintenance_db_odbc_fetch_array($exe_main)) {
             // อาการที่แจ้ง: ตัดบรรทัดว่างซ้อนออกตอนแสดง
             'inform_view' => trim(preg_replace('/\n[ \t]*\n+/u', "\n", str_replace("\r", '', $dj_trp_repair_inform_current))),
             'locked' => $dj_repair_row_edit_locked,
-            'steps' => mn_dj_steps(array_merge($inner, array('ts_date' => maintenance_status_logistic_row($outer, 'ts_date')))),
+            'close_info' => $dj_close_info,
+            'steps' => mn_dj_steps(array_merge($inner, array(
+                'ts_date' => maintenance_status_logistic_row($outer, 'ts_date'),
+                '_close_kind' => $dj_close_info && $dj_close_info['kind'] === 'force' ? 'force' : '',
+            ))),
             'report' => mn_dj_parse_report(maintenance_flow_db_text_to_utf8($row('trp_repair_technician'))),
             'tones' => mn_dj_tone_map($connect, $trp_id_inner),
             'history' => mn_dj_history($connect, $dj_trp_sn_current, $ts_id),
@@ -248,6 +256,9 @@ while ($outer = maintenance_db_odbc_fetch_array($exe_main)) {
             $mc['spare_add_href'] = 'edit_spare?' . $dj_edit_spare_base_q;
         }
         $mc['rw_cur'] = mn_rw_current($connect, $trp_id_inner); // ประกันงานซ่อมที่บันทึกไว้ (อ่านก่อนปิดการเชื่อมต่อ)
+        $mc['spare_left'] = mn_spare_outstanding_count($connect, $trp_id_inner);
+        // Admin/Manager: ปุ่มปิดงานทันทีทุกสถานะที่ยังไม่ «เสร็จสิ้น» (ไม่จำกัดเฉพาะรอเครื่องซ่อม)
+        $mc['can_force_close'] = $dj_can_force_close_job && !$dj_repair_row_edit_locked;
         $machines[] = $mc;
     }
 }
@@ -292,6 +303,12 @@ function dj_h($v)
     return maintenance_status_logistic_h((string) $v);
 }
 
+/** ชื่อผู้บันทึกบนหน้าเว็บ → nick_en จากโปรไฟล์พนักงาน */
+function dj_who($v)
+{
+    return dj_h(mn_staff_display_name((string) $v));
+}
+
 function dj_hdr($k)
 {
     global $hdr;
@@ -311,6 +328,24 @@ function dj_hfield($id, $value, $attrs = '')
         . '<input ' . $attrs . ' name="' . dj_h($id) . '" id="' . dj_h($id) . '" class="mn-dj-header-field mn-dj2-input" value="' . dj_h($value) . '" readonly="readonly" />';
 }
 
+/** ช่อง Line — ถ้ามีลิงก์ OA ในค่าที่เก็บ แสดงชื่อเป็นลิงก์เปิดแชท */
+function dj_hfield_line($id, $stored, $attrs = '')
+{
+    $raw = mn_dj_txt((string) $stored);
+    $parts = mn_dj_unpack_stored_line($stored);
+    if (mn_dj_line_chat_url_ok($parts['url'])) {
+        $label = $parts['name'] !== '' ? $parts['name'] : $parts['url'];
+        $disp = '<a class="mn-dj2-line-link" href="' . dj_h($parts['url']) . '" target="_blank" rel="noopener noreferrer"'
+            . ' title="เปิดแชท Line OA"><i class="fa fa-commenting-o" aria-hidden="true"></i> ' . dj_h($label) . '</a>';
+    } else {
+        $show = $parts['name'] !== '' ? $parts['name'] : $raw;
+        $disp = dj_val($show);
+    }
+
+    return '<span class="mn-dj2-val">' . $disp . '</span>'
+        . '<input ' . $attrs . ' name="' . dj_h($id) . '" id="' . dj_h($id) . '" class="mn-dj-header-field mn-dj2-input" value="' . dj_h($raw) . '" readonly="readonly" />';
+}
+
 function dj_kv($label, $value_html, $cls = '')
 {
     return '<div class="mn-dj2-kv' . ($cls !== '' ? ' ' . $cls : '') . '"><small>' . dj_h($label) . '</small><b>' . $value_html . '</b></div>';
@@ -326,10 +361,54 @@ function dj_steps_html(array $steps)
 {
     $html = '<ol class="mn-dj2-vsteps">';
     foreach ($steps as $k => $s) {
-        $ic = $s['state'] === 'done' ? '<i class="fa fa-check"></i>' : ($s['state'] === 'no' ? '<i class="fa fa-times"></i>' : '<i>' . ($k + 1) . '</i>');
+        if ($s['state'] === 'done') {
+            $ic = '<i class="fa fa-check"></i>';
+        } elseif ($s['state'] === 'no') {
+            $ic = '<i class="fa fa-times"></i>';
+        } elseif ($s['state'] === 'skip') {
+            $ic = '<i class="fa fa-minus"></i>';
+        } else {
+            $ic = '<i>' . ($k + 1) . '</i>';
+        }
         $html .= '<li class="is-' . $s['state'] . '">' . $ic . '<span>' . dj_h($s['label']) . '</span><small>' . dj_h($s['sub']) . '</small></li>';
     }
     return $html . '</ol>';
+}
+
+/** กล่องอธิบายวิธีปิดงานเมื่อสถานะเสร็จสิ้น */
+function dj_close_info_html(array $ci)
+{
+    $kind = isset($ci['kind']) ? (string) $ci['kind'] : '';
+    $html = '<div class="mn-dj2-close-note is-' . dj_h($kind) . '">';
+    $html .= '<div class="mn-dj2-close-note__hd"><i class="fa ' . ($kind === 'force' ? 'fa-bolt' : ($kind === 'spare' ? 'fa-exchange' : 'fa-flag-checkered'))
+        . '" aria-hidden="true"></i> <b>' . dj_h(isset($ci['title']) ? $ci['title'] : '') . '</b></div>';
+    if ($kind === 'force' || $kind === 'spare') {
+        $html .= '<div class="mn-dj2-close-note__lbl">หมายเหตุตอนปิดงาน</div>';
+    }
+    if (!empty($ci['reason'])) {
+        $html .= '<p class="mn-dj2-close-note__reason">' . dj_h($ci['reason']) . '</p>';
+    } elseif ($kind === 'force' && !empty($ci['can_edit_reason'])) {
+        $html .= '<p class="mn-dj2-close-note__reason is-miss"><i class="fa fa-pencil" aria-hidden="true"></i> ยังไม่บันทึกหมายเหตุตอนกดปิดงาน</p>';
+        $html .= '<button type="button" class="mn-dj2-btn is-close-job mn-dj2-close-note__edit" data-dj-close-reason="' . (int) $ci['trp_id'] . '">'
+            . '<i class="fa fa-edit" aria-hidden="true"></i> บันทึกหมายเหตุตอนปิดงาน</button>';
+    }
+    $meta = array();
+    if (!empty($ci['status_before'])) {
+        $meta[] = 'สถานะก่อนปิด: <b>' . dj_h($ci['status_before']) . '</b>';
+    }
+    if (!empty($ci['spare_left'])) {
+        $meta[] = 'เครื่องสำรองค้างตอนปิด: <b>' . (int) $ci['spare_left'] . '</b>';
+    }
+    if (!empty($ci['at']) || !empty($ci['by'])) {
+        $who = !empty($ci['by']) ? ' โดย ' . dj_h($ci['by']) : '';
+        $meta[] = 'บันทึกเมื่อ: <b>' . dj_h($ci['at'] !== '' ? $ci['at'] : '-') . '</b>' . $who;
+    }
+    if ($meta) {
+        $html .= '<p class="mn-dj2-close-note__meta">' . implode(' · ', $meta) . '</p>';
+    }
+    $html .= '</div>';
+
+    return $html;
 }
 
 /** สถานะกรอบ: done = มีข้อมูล, cur = ขั้นปัจจุบัน, pend = ยังไม่ถึง */
@@ -359,7 +438,7 @@ function dj_meta(array $items)
         }
         $html .= '<span class="mn-dj2-meta"><i class="fa fa-calendar" aria-hidden="true"></i> ' . dj_h(($lbl !== '' ? $lbl . ' ' : '') . $d) . '</span>';
         if ($who !== '' && $who !== '-') {
-            $html .= '<span class="mn-dj2-meta"><i class="fa fa-user" aria-hidden="true"></i> ' . dj_h($who) . '</span>';
+            $html .= '<span class="mn-dj2-meta"><i class="fa fa-user" aria-hidden="true"></i> ' . dj_who($who) . '</span>';
         } else {
             $html .= '<span class="mn-dj2-meta is-none"><i class="fa fa-user" aria-hidden="true"></i> ' . ($who_kept ? 'ไม่ระบุชื่อ' : 'ไม่ได้เก็บชื่อผู้บันทึก') . '</span>';
         }
@@ -386,6 +465,10 @@ foreach ($machines as $mc) {
     }
 }
 $spare_text = $spare_total === 0 ? 'ไม่มี' : ($spare_out > 0 ? 'อยู่กับลูกค้า ' . $spare_out . ' เครื่อง' : $spare_total . ' เครื่อง ไม่ได้อยู่กับลูกค้า');
+$dj_job_customer = trim(dj_hdr('ts_enduser_com'));
+if ($dj_job_customer === '' || $dj_job_customer === '-') {
+    $dj_job_customer = trim(dj_hdr('ts_security_com'));
+}
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -419,6 +502,7 @@ window.MN_DETAIL_JOB = <?php echo json_encode(
         'flashMessage' => (isset($_GET['mn_flash']) && $_GET['mn_flash'] === 'spare_sn_saved')
             ? 'บันทึก S/N เครื่องสำรองแล้ว — บันทึกวันที่ส่ง/ขนส่งได้ภายหลังจากปุ่มในกรอบเครื่องสำรอง'
             : '',
+        'canForceCloseJob' => $dj_can_force_close_job,
     ),
     JSON_UNESCAPED_UNICODE
 ); ?>;
@@ -448,8 +532,11 @@ jQuery(document).ready(function ($) {
 		}
 	});
 	$(document).on("click", ".result p", function () {
-		$(this).parents(".search-box-user").find('input[type="text"]').val($(this).text());
-		$(this).parent(".result").empty();
+		var $p = $(this);
+		var $n = $p.find(".mn-aj-cus-suggest__name");
+		var name = $.trim($n.length ? $n.text() : $p.text());
+		$p.parents(".search-box-user").find('input[type="text"]').val(name);
+		$p.parent(".result").empty();
 	});
 	$('.search-box-sec input[type="text"]').on("keyup input", function () {
 		var inputVal = $(this).val();
@@ -463,8 +550,11 @@ jQuery(document).ready(function ($) {
 		}
 	});
 	$(document).on("click", ".result_sec p", function () {
-		$(this).parents(".search-box-sec").find('input[type="text"]').val($(this).text());
-		$(this).parent(".result_sec").empty();
+		var $p = $(this);
+		var $n = $p.find(".mn-aj-cus-suggest__name");
+		var name = $.trim($n.length ? $n.text() : $p.text());
+		$p.parents(".search-box-sec").find('input[type="text"]').val(name);
+		$p.parent(".result_sec").empty();
 	});
 	$('.search-box-tambon input').on("keyup input", function () {
 		var inputVal = $(this).val();
@@ -508,9 +598,12 @@ jQuery(document).ready(function ($) {
               <span class="mn-dj2-status is-<?php echo mn_dj_status_tone($mc['status']); ?>" data-dj-m="<?php echo (int) $k; ?>"<?php echo $k > 0 ? ' hidden' : ''; ?>><i class="fa <?php echo $mc['status'] === 'เสร็จสิ้น' ? 'fa-check' : 'fa-hourglass-half'; ?>" aria-hidden="true"></i> <?php echo dj_h($mc['status'] !== '' ? $mc['status'] : 'ไม่ระบุสถานะ'); ?></span>
               <?php } ?>
             </div>
+            <?php if ($dj_job_customer !== '' && $dj_job_customer !== '-') { ?>
+            <div class="mn-dj2-job-co" title="บริษัทลูกค้า"><i class="fa fa-building-o" aria-hidden="true"></i> <?php echo dj_h($dj_job_customer); ?></div>
+            <?php } ?>
           </div>
           <div class="mn-dj2-job-rows">
-            <div class="mn-dj2-row"><span>รับเรื่อง</span><b><?php echo dj_hfield('ts_date', dj_hdr('ts_date'), 'type="date"'); ?><span class="mn-dj2-by"> โดย <?php echo dj_val(dj_hdr('ts_user_recive')); ?></span></b></div>
+            <div class="mn-dj2-row"><span>รับเรื่อง</span><b><?php echo dj_hfield('ts_date', dj_hdr('ts_date'), 'type="date"'); ?><span class="mn-dj2-by"> โดย <?php echo dj_who(dj_hdr('ts_user_recive')); ?></span></b></div>
             <div class="mn-dj2-row"><span>เครื่องในงาน</span><b><?php echo count($machines); ?> เครื่อง</b></div>
             <div class="mn-dj2-row"><span>เครื่องสำรอง</span><b><?php echo dj_h($spare_text); ?></b></div>
           </div>
@@ -518,6 +611,7 @@ jQuery(document).ready(function ($) {
           <div class="mn-dj2-job-prog" data-dj-m="<?php echo (int) $k; ?>"<?php echo $k > 0 ? ' hidden' : ''; ?>>
             <div class="mn-dj2-prog-t"><i class="fa fa-tasks" aria-hidden="true"></i> ความคืบหน้า <small>เครื่อง <?php echo (int) ($k + 1); ?> <?php echo dj_h($mc['product']); ?></small></div>
             <?php echo dj_steps_html($mc['steps']); ?>
+            <?php if (!empty($mc['close_info'])) { echo dj_close_info_html($mc['close_info']); } ?>
           </div>
           <?php } ?>
         </div>
@@ -552,7 +646,7 @@ jQuery(document).ready(function ($) {
             <div class="mn-dj2-fields mn-dj2-fields--2">
               <div class="mn-dj2-f"><small>ชื่อ</small><?php echo dj_hfield('ts_' . $pk . '_name', dj_hdr('ts_' . $pk . '_name'), 'type="text"'); ?></div>
               <div class="mn-dj2-f"><small>โทร</small><?php echo dj_hfield('ts_' . $pk . '_tel', dj_hdr('ts_' . $pk . '_tel'), 'type="text"'); ?></div>
-              <div class="mn-dj2-f"><small>Line</small><?php echo dj_hfield('ts_' . $pk . '_line', dj_hdr('ts_' . $pk . '_line'), 'type="text"'); ?></div>
+              <div class="mn-dj2-f"><small>Line</small><?php echo dj_hfield_line('ts_' . $pk . '_line', dj_hdr('ts_' . $pk . '_line'), 'type="text"'); ?></div>
               <div class="mn-dj2-f"><small>Email</small><?php echo dj_hfield('ts_' . $pk . '_email', dj_hdr('ts_' . $pk . '_email'), 'type="text"'); ?></div>
             </div>
           </div>
@@ -593,8 +687,18 @@ jQuery(document).ready(function ($) {
             <span class="mn-dj2-sp"></span>
             <button type="button" class="mn-dj2-btn is-hist" data-dj-hist="<?php echo (int) $k; ?>"<?php echo $hist ? '' : ' disabled="disabled" title="ไม่พบประวัติซ่อมของ S/N นี้"'; ?>><i class="fa fa-history" aria-hidden="true"></i> ประวัติซ่อม <b><?php echo count($hist); ?></b></button>
             <a class="mn-dj2-btn is-blue mn-dj-process-link" href="job_process?trp_id=<?php echo (int) $mc['trp_id']; ?>" title="ดูความคืบหน้าแนวตั้ง"><i class="fa fa-list-ol" aria-hidden="true"></i> ความคืบหน้า</a>
+            <?php if (!empty($mc['can_force_close'])) { ?>
+            <button type="button" class="mn-dj2-btn is-close-job" data-dj-close="1"
+              data-trp-id="<?php echo (int) $mc['trp_id']; ?>"
+              data-status="<?php echo dj_h($mc['status'] !== '' ? $mc['status'] : 'ไม่ระบุ'); ?>"
+              data-spare-left="<?php echo (int) $mc['spare_left']; ?>"
+              title="ปิดใบงานทันที — ใช้ได้ทุกสถานะที่ยังไม่เสร็จสิ้น (Admin/Manager)">
+              <i class="fa fa-check-circle" aria-hidden="true"></i> ปิดใบงาน
+            </button>
+            <?php } ?>
             <?php if ($mc['pdf']) { ?><a class="mn-dj2-btn is-pdf" href="assess_repair?trp_id=<?php echo (int) $mc['trp_id']; ?>&amp;pdf=1" title="เปิดใบประเมินสภาพเครื่อง แก้ข้อความได้ก่อนบันทึกเป็น PDF"><i class="fa fa-file-pdf-o" aria-hidden="true"></i> ใบประเมิน PDF</a><?php } ?>
           </div>
+          <?php if (!empty($mc['close_info']) && $mc['close_info']['kind'] !== 'normal') { echo dj_close_info_html($mc['close_info']); } ?>
 
           <div class="mn-dj2-sets">
             <?php
@@ -690,7 +794,7 @@ jQuery(document).ready(function ($) {
                                     . dj_h(json_encode($it['logistics'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)) . ');" title="คลิกเพื่อ copy และเปิดหน้า track ขนส่ง" readonly="readonly" />';
                             }
                             echo '<li class="is-' . dj_h($it['tone']) . '"><b>' . dj_h($it['title']) . '</b> ' . $txt
-                                . (($it['date'] !== '' || $it['by'] !== '') ? ' <span class="mn-sp-w">' . dj_h(trim($it['date'] . ' ' . $it['by'])) . '</span>' : '') . '</li>';
+                                . (($it['date'] !== '' || $it['by'] !== '') ? ' <span class="mn-sp-w">' . dj_h(trim($it['date'] . ' ' . mn_staff_display_name_loose($it['by']))) . '</span>' : '') . '</li>';
                         }
                         echo '</ul>';
                     } else {
@@ -776,15 +880,20 @@ jQuery(document).ready(function ($) {
             echo '</div></section>';
 
             // 3) ใบเสนอราคา / อนุมัติ
+            $qv_no = $f('trp_qv_number');
+            $qv_has = $qv_no !== '' || mn_dj_date($f('trp_qv_date')) !== '';
             $btns = '';
+            if ($qv_has && (int) $mc['trp_id'] > 0) {
+                $btns .= '<a class="mn-dj2-btn is-pdf" target="_blank" rel="noopener" href="edit_offer_price?trp_id=' . (int) $mc['trp_id']
+                    . '&amp;qv_pdf=1&amp;return=' . rawurlencode('detail_job?ts_id=' . (int) $ts_id) . '"'
+                    . ' title="เปิดตัวอย่างใบเสนอราคา แก้ข้อความได้ก่อนบันทึกเป็น PDF"><i class="fa fa-file-pdf-o" aria-hidden="true"></i> ใบเสนอราคา PDF</a>';
+            }
             if ($mc['can_qv']) {
                 $btns .= '<button type="button" class="mn-dj-repair-qv-edit-btn" data-ts-id="' . (int) $ts_id . '" data-trp-id="' . (int) $mc['trp_id'] . '"'
                     . ' data-qv-number="' . dj_h($f('trp_qv_number')) . '" data-qv-date="' . dj_h($mc['qv_date_input']) . '" data-qv-date-display="' . dj_h($f('trp_qv_date')) . '"'
                     . ' data-qv-price="' . dj_h($f('trp_qv_price')) . '" data-qv-send="' . dj_h($f('trp_qv_send')) . '"'
                     . ' data-firm-qv-date="' . dj_h($mc['firm_input']) . '" data-firm-qv-date-display="' . dj_h($f('trp_firm_qv_date')) . '"><i class="fa fa-edit"></i> แก้ไขใบเสนอราคา</button>';
             }
-            $qv_no = $f('trp_qv_number');
-            $qv_has = $qv_no !== '' || mn_dj_date($f('trp_qv_date')) !== '';
             $firm = $mc['firm'];
             $firm_html = $firm === '' ? dj_val('') : '<span class="mn-dj2-chip ' . ($firm === 'อนุมัติซ่อม' ? 'is-ok' : 'is-no') . '">' . dj_h($firm) . '</span>';
             echo dj_set_open(dj_set_state($mc, array('qv', 'firm'), $qv_has), 'fa-file-text-o', 'ใบเสนอราคา / อนุมัติ', dj_meta(array(
@@ -870,7 +979,7 @@ jQuery(document).ready(function ($) {
             $rw_can = !$send_has || $mc['can_return'];
             if ($rw_cur) {
                 $rw_html = '<div class="mn-dj2-rw' . ($rw_cur['rw_months'] < 1 ? ' is-none' : '') . '"><i class="fa fa-shield" aria-hidden="true"></i> <span><b>ประกันงานซ่อม</b> ' . dj_h(mn_rw_summary($rw_cur))
-                    . ' <span class="mn-sp-w">' . dj_h($rw_cur['rw_by'] . ' ' . date('d/m/Y', strtotime($rw_cur['rw_at']))) . '</span></span>'
+                    . ' <span class="mn-sp-w">' . dj_h(mn_staff_display_name($rw_cur['rw_by']) . ' ' . date('d/m/Y', strtotime($rw_cur['rw_at']))) . '</span></span>'
                     . ($rw_can ? ' <button type="button" class="mn-rw-badge" data-rw-open="' . (int) $mc['trp_id'] . '"><i class="fa fa-edit" aria-hidden="true"></i> แก้ประกัน</button>' : '') . '</div>';
             } elseif ($rw_need && !$send_has) {
                 $rw_html = '<div class="mn-dj2-rw is-need"><i class="fa fa-shield" aria-hidden="true"></i> <span><b>ประกันงานซ่อม</b> ยังไม่บันทึก (ต้องบันทึกก่อนส่งคืน)</span>'
@@ -966,6 +1075,7 @@ jQuery(document).ready(function ($) {
 <script type="text/javascript" src="js/detail_job-layout.js?v=<?php echo filemtime(__DIR__ . '/js/detail_job-layout.js'); ?>"></script>
 <script type="text/javascript" src="js/mn-photo-lightbox.js?v=<?php echo filemtime(__DIR__ . '/js/mn-photo-lightbox.js'); ?>"></script>
 <script type="text/javascript" src="js/detail_job-spare.js?v=<?php echo filemtime(__DIR__ . '/js/detail_job-spare.js'); ?>"></script>
+<script type="text/javascript" src="js/detail_job-close.js?v=<?php echo filemtime(__DIR__ . '/js/detail_job-close.js'); ?>"></script>
 <script type="text/javascript" src="js/mn-repair-warranty.js?v=<?php echo filemtime(__DIR__ . '/js/mn-repair-warranty.js'); ?>"></script>
 </body>
 </html>

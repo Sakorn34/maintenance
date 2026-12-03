@@ -238,6 +238,18 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  function reviewDd(label, text) {
+    var t = text ? String(text).trim() : '';
+    if (t === '') { return ''; }
+    return '<dt>' + esc(label) + '</dt><dd>' + esc(t) + '</dd>';
+  }
+
+  function mediaTileCount(idx) {
+    var box = $('ajm_tiles' + idx);
+    if (!box) { return 0; }
+    return box.querySelectorAll('.mn-ajm__tile').length;
+  }
+
   function renderReview() {
     var host = $('mn_aj_review');
     if (!host) { return; }
@@ -246,26 +258,43 @@
       parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">ข้อมูลลูกค้า <button type="button" class="mn-aj-review-edit" data-aj-goto="1">แก้ไข</button></div><dl class="mn-aj-review-dl">');
       var g2 = $('ts_customer_group2') && $('ts_customer_group2').checked;
       parts.push('<dt>ประเภท</dt><dd>' + esc(g2 ? 'มีบริษัท รปภ.' : 'End user') + '</dd>');
-      parts.push('<dt>บริษัท</dt><dd>' + esc(val('ts_enduser_com')) + '</dd>');
-      if (g2) { parts.push('<dt>รปภ.</dt><dd>' + esc(val('ts_security_com')) + '</dd>'); }
-      parts.push('<dt>ผู้แจ้ง</dt><dd>' + esc(val('ts_report_name')) + '</dd>');
-      parts.push('<dt>เบอร์</dt><dd>' + esc(val('ts_report_tel') || '—') + '</dd></dl></section>');
+      parts.push(reviewDd('บริษัท', val('ts_enduser_com')));
+      if (g2) { parts.push(reviewDd('บริษัท รปภ.', val('ts_security_com'))); }
+      parts.push(reviewDd('ผู้แจ้ง', val('ts_report_name')));
+      parts.push(reviewDd('เบอร์โทร', val('ts_report_tel')));
+      parts.push(reviewDd('ชื่อใน LINE', val('ts_report_line')));
+      parts.push(reviewDd('ลิงก์ LINE OA', val('ts_report_line_url')));
+      parts.push(reviewDd('อีเมล', val('ts_report_email')));
+      parts.push('</dl></section>');
     }
     parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">รายการเครื่องซ่อม <button type="button" class="mn-aj-review-edit" data-aj-goto="2">แก้ไข</button></div><ul class="mn-aj-review-list">');
     var n = rowCount();
     for (var i = 1; i <= n; i++) {
+      var mc = mediaTileCount(i);
+      var spare = val('sn_sp' + i);
       parts.push('<li><strong>เครื่องที่ ' + i + '</strong> — ' + esc(val('pd_mtn' + i) || '—')
         + (val('sn_mtn' + i) ? ' · S/N ' + esc(val('sn_mtn' + i)) : '')
-        + '<br><span class="mn-aj-review-cause">' + esc(val('cause_mtn' + i)) + '</span></li>');
+        + (spare ? ' · สำรอง ' + esc(spare) : '')
+        + (mc ? ' · แนบไฟล์ ' + mc + ' รายการ' : '')
+        + '<br><span class="mn-aj-review-cause">' + esc(val('cause_mtn' + i) || '—') + '</span></li>');
     }
     parts.push('</ul></section>');
     if (isNewMode() && spareWanted()) {
-      parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">ส่งเครื่องสำรอง <button type="button" class="mn-aj-review-edit" data-aj-goto="3">แก้ไข</button></div><dl class="mn-aj-review-dl">');
-      parts.push('<dt>ผู้รับ</dt><dd>' + esc(val('ts_address_name')) + '</dd>');
-      parts.push('<dt>ที่อยู่</dt><dd>' + esc(val('ts_address1') + ' ' + val('ts_address2')) + '</dd></dl></section>');
+      parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">จัดส่งเครื่องสำรอง <button type="button" class="mn-aj-review-edit" data-aj-goto="3">แก้ไข</button></div><dl class="mn-aj-review-dl">');
+      var dest = '';
+      var r1 = $('ts_radio_address1');
+      var r2 = $('ts_radio_address2');
+      if (r1 && r1.checked) { dest = 'หน้างาน'; }
+      else if (r2 && r2.checked) { dest = 'บริษัท รปภ.'; }
+      parts.push(reviewDd('ส่งไปที่', dest));
+      parts.push(reviewDd('ผู้รับ', val('ts_address_name')));
+      parts.push(reviewDd('เบอร์ผู้รับ', val('ts_address_tel')));
+      parts.push(reviewDd('ที่อยู่', val('ts_address1')));
+      parts.push(reviewDd('ตำบล อำเภอ จังหวัด', val('ts_address2')));
+      parts.push('</dl></section>');
     }
     if (isNewMode() && val('ts_remarks')) {
-      parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">หมายเหตุ</div><p>' + esc(val('ts_remarks')) + '</p></section>');
+      parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">หมายเหตุ</div><p class="mn-aj-review-cause">' + esc(val('ts_remarks')) + '</p></section>');
     }
     var missNote = $('mn_aj_review_warn');
     var canSave = validateStep1(true) && validateStep2(true) && validateStep3(true);

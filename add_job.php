@@ -111,9 +111,9 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
 
       <div class="mn-ajf-workflow">
         <div class="mn-aj-step-pane" data-aj-step-panel="1" id="mn-addjob-transac-block">
-          <section class="mn-ajf-card">
-            <h3 class="mn-ajf-card__head"><i class="fa fa-building-o" aria-hidden="true"></i> ข้อมูลลูกค้า</h3>
-            <div class="mn-ajf-band__body">
+          <section class="mn-ajf-card mn-ajf-pane">
+            <h3 class="mn-ajf-pane__title"><i class="fa fa-building-o" aria-hidden="true"></i> ข้อมูลลูกค้า</h3>
+            <div class="mn-ajf-pane__body">
               <div class="mn-ajf-seg" role="radiogroup" aria-label="ประเภทลูกค้า">
                 <label><input name="ts_customer_group" id="ts_customer_group1" type="radio" value="" onclick="javascript: add_hideCustomer('enduser');" /><span>End user</span></label>
                 <label><input name="ts_customer_group" id="ts_customer_group2" type="radio" value="" onclick="javascript: add_hideCustomer('security');" /><span>มีบริษัท รปภ.</span></label>
@@ -121,8 +121,8 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
               <p class="mn-ajf-hint" id="aj_cus_hint">เลือกประเภทลูกค้าก่อน แล้วค้นชื่อบริษัท</p>
             </div>
             <div class="mn-ajf-gated" id="mn_aj_customer_gated">
-            <div class="mn-ajf-band__body">
-              <div class="mn-ajf-f search-box-user">
+            <div class="mn-ajf-pane__body">
+              <div class="mn-ajf-f search-box-user mn-ajf-f--company">
                 <label for="ts_enduser_com"><span id="lb_enduser1" style="display:none;">บริษัท End user *</span><span id="lb_enduser2" style="display:none;">ผู้ว่าจ้าง (หน้างาน) *</span></label>
                 <input type="text" autocomplete="off" placeholder="พิมพ์เพื่อค้นชื่อบริษัท" name="ts_enduser_com" id="ts_enduser_com" style="display:none;" />
                 <div class="result"></div>
@@ -139,9 +139,10 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
                 <div id="aj_company" class="mn-aj-box" hidden></div>
                 <div id="aj_contacts" class="mn-aj-pick" hidden></div>
               </div>
-              <div class="mn-ajf-sub mn-ajf-sub--in-band"><i class="fa fa-user" aria-hidden="true"></i> ผู้แจ้ง</div>
+              <hr class="mn-ajf-divider" />
+              <p class="mn-ajf-pane__group-label"><i class="fa fa-user" aria-hidden="true"></i> ข้อมูลผู้แจ้ง</p>
               <div class="mn-ajf-f">
-                <label for="ts_report_name">ชื่อ *</label>
+                <label for="ts_report_name">ชื่อผู้แจ้ง *</label>
                 <input type="text" name="ts_report_name" id="ts_report_name" placeholder="คุณสมชาย" onchange="javascript: autochangeAdd_name(this.value);" />
               </div>
               <div class="mn-ajf-grid2">
@@ -165,21 +166,21 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
         </div>
 
         <div class="mn-aj-step-pane" data-aj-step-panel="2" id="mn_aj_machine_section">
-          <section class="mn-ajf-card">
-            <h3 class="mn-ajf-card__head"><i class="fa fa-wrench" aria-hidden="true"></i> ข้อมูลเครื่องซ่อม</h3>
-            <p class="mn-ajf-hint">กรอกรุ่น อาการ และแนบรูป/วิดีโอ (ถ้ามี) — สูงสุด 8 เครื่อง</p>
+          <section class="mn-ajf-card mn-ajf-pane">
+            <h3 class="mn-ajf-pane__title"><i class="fa fa-wrench" aria-hidden="true"></i> ข้อมูลเครื่องซ่อม</h3>
+            <p class="mn-ajf-hint mn-ajf-hint--lead">กรอกรุ่น อาการ และแนบรูป/วิดีโอ (ถ้ามี) — สูงสุด 8 เครื่อง</p>
             <?php require_once __DIR__ . '/includes/job_media_helpers.php'; $mn_jm_lim = mn_jm_limits(); ?>
             <?php for ($i = 1; $i <= 8; $i++) { ?>
             <div class="mn-ajf-item" id="r_mt<?php echo $i; ?>"<?php echo $i > 1 ? ' style="display:none"' : ''; ?>>
               <div class="mn-ajf-item__head">เครื่องที่ <?php echo $i; ?></div>
-              <div class="mn-ajf-grid2">
-                <div class="mn-ajf-f"><label for="sn_mtn<?php echo $i; ?>">S/N</label>
-                  <input type="text" name="sn_mtn<?php echo $i; ?>" id="sn_mtn<?php echo $i; ?>" placeholder="ระบุภายหลังได้" onkeypress="checkInputFirst_Vowel(event);" /></div>
-                <div class="mn-ajf-f"><label for="pd_mtn<?php echo $i; ?>">รุ่น *</label>
+              <div class="mn-ajf-grid2 mn-ajf-grid2--model-sn">
+                <div class="mn-ajf-f"><label for="pd_mtn<?php echo $i; ?>">รุ่นเครื่อง *</label>
                   <select class="custom-select" id="pd_mtn<?php echo $i; ?>" name="pd_mtn<?php echo $i; ?>">
                     <option value="">เลือกรุ่น</option>
                     <?php foreach ($productNames as $pn) { ?><option value="<?php echo $mn_ajf_h($pn); ?>"><?php echo $mn_ajf_h($pn); ?></option><?php } ?>
                   </select></div>
+                <div class="mn-ajf-f"><label for="sn_mtn<?php echo $i; ?>">Serial Number</label>
+                  <input type="text" name="sn_mtn<?php echo $i; ?>" id="sn_mtn<?php echo $i; ?>" placeholder="ระบุภายหลังได้" onkeypress="checkInputFirst_Vowel(event);" /></div>
               </div>
               <div id="aj_sn<?php echo $i; ?>" class="mn-aj-sn" hidden></div>
               <div class="mn-ajf-f"<?php echo $i > 1 ? ' id="r_mt2' . $i . '"' : ''; ?>><label for="cause_mtn<?php echo $i; ?>">อาการที่แจ้ง *</label>
@@ -211,14 +212,17 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
         </div>
 
         <div class="mn-aj-step-pane" data-aj-step-panel="3" id="mn-addjob-spare-block">
-          <section class="mn-ajf-card">
-            <h3 class="mn-ajf-card__head"><i class="fa fa-truck" aria-hidden="true"></i> เครื่องสำรองและที่จัดส่ง</h3>
+          <section class="mn-ajf-card mn-ajf-pane">
+            <h3 class="mn-ajf-pane__title"><i class="fa fa-truck" aria-hidden="true"></i> เครื่องสำรองและที่จัดส่ง</h3>
+            <div class="mn-ajf-pane__body">
             <div class="mn-ajf-seg mn-ajf-seg--spare-want" role="radiogroup" aria-label="ต้องการเครื่องสำรอง">
               <label><input type="radio" name="mn_aj_spare_want" value="yes" checked="checked" /><span>เตรียมส่งเครื่องสำรอง</span></label>
               <label><input type="radio" name="mn_aj_spare_want" value="no" /><span>ไม่ระบุ S/N สำรอง</span></label>
             </div>
-            <p class="mn-ajf-hint">ที่อยู่จัดส่งยังต้องกรอกตามขั้นตอนระบบเดิม — เลือก S/N สำรองได้ด้านล่างเมื่อเลือกรุ่นที่รองรับ</p>
-            <div class="mn-ajf-band__body" id="mn-addjob-spare-fields">
+            <p class="mn-ajf-hint mn-ajf-hint--lead">เลือก S/N สำรองในแต่ละรายการเครื่อง — ที่อยู่จัดส่งกรอกด้านล่าง</p>
+            <hr class="mn-ajf-divider" />
+            <p class="mn-ajf-pane__group-label">ที่อยู่จัดส่งเครื่องสำรอง</p>
+            <div class="mn-ajf-pane__body" id="mn-addjob-spare-fields">
               <div id="aj_addr" class="mn-aj-pick mn-aj-pick--addr" hidden></div>
               <div class="mn-ajf-seg" role="radiogroup" aria-label="ส่งสำรองไปที่">
                 <label id="at_site" style="display:none;"><input name="ts_radio_address" id="ts_radio_address1" type="radio" value="" onclick="javascript: radio_address('enduser');" /><span>หน้างาน</span></label>
@@ -235,18 +239,20 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
                 <div class="result_tambon"></div>
               </div>
             </div>
+            <hr class="mn-ajf-divider" />
             <div id="mn-addjob-remarks-block" class="mn-ajf-remarks">
-              <h4 class="mn-ajf-card__head mn-ajf-card__head--sub"><i class="fa fa-sticky-note-o" aria-hidden="true"></i> หมายเหตุ <span class="mn-ajf-tag mn-ajf-tag--opt">ไม่บังคับ</span></h4>
+              <p class="mn-ajf-pane__group-label"><i class="fa fa-sticky-note-o" aria-hidden="true"></i> หมายเหตุ <span class="mn-ajf-tag mn-ajf-tag--opt">ไม่บังคับ</span></p>
               <textarea name="ts_remarks" id="ts_remarks" rows="3" placeholder="รายละเอียดเพิ่มเติม"></textarea>
             </div>
-            <p class="mn-ajf-hint mn-ajf-hint--spare-sn">S/N เครื่องสำรอง — กรอกในแต่ละรายการด้านล่าง (แสดงเฉพาะรุ่นที่มีเครื่องสำรองว่าง)</p>
+            </div>
+            <p class="mn-ajf-hint mn-ajf-hint--spare-sn">S/N เครื่องสำรอง — กรอกในขั้นเครื่องซ่อม / แถวแสดงเมื่อเลือกรุ่นที่รองรับ</p>
           </section>
         </div>
 
         <div class="mn-aj-step-pane" data-aj-step-panel="4">
-          <section class="mn-ajf-card mn-ajf-card--review">
-            <h3 class="mn-ajf-card__head"><i class="fa fa-check-square-o" aria-hidden="true"></i> ตรวจสอบก่อนบันทึก</h3>
-            <p class="mn-ajf-hint">ตรวจสอบความถูกต้องของข้อมูลก่อนบันทึก — กดแก้ไขในแต่ละหมวดได้</p>
+          <section class="mn-ajf-card mn-ajf-pane mn-ajf-pane--review">
+            <h3 class="mn-ajf-pane__title"><i class="fa fa-check-square-o" aria-hidden="true"></i> ตรวจสอบก่อนบันทึก</h3>
+            <p class="mn-ajf-hint mn-ajf-hint--lead">ตรวจสอบความถูกต้องก่อนบันทึก — กดแก้ไขในแต่ละหมวดได้</p>
             <div id="mn_aj_review" class="mn-aj-review"></div>
             <p class="mn-ajf-side__note" id="mn_aj_review_warn"></p>
             <a href="javascript: save_job();" class="mn-ajf-save mn-ajf-save--main" id="mn_aj_step_save" style="display:none;"><i class="fa fa-floppy-o" aria-hidden="true"></i> บันทึกใบซ่อม</a>

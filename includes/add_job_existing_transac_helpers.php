@@ -1,10 +1,10 @@
 <?php
 /**
  * วัตถุประสงค์และขอบเขต:
- * Helper โหมด «เพิ่มอุปกรณ์งานซ่อมเดิม» บนหน้า add_job — คัดเลือก Transac ที่ยังไม่มีแถว Transac_repair ในสถานะที่ปิดงานแล้ว
+ * Helper โหมด «เพิ่มอุปกรณ์งานซ่อมเดิม» บนหน้า add_job — คัดเลือกเฉพาะ Transac ที่มีแถว Transac_repair อย่างน้อยหนึ่งรายการ และไม่มีเครื่องในสถานะที่ห้ามเพิ่ม
  *
  * Flow:
- * `maintenance_add_job_existing_transac_blocked_statuses()` → `maintenance_add_job_existing_transac_is_eligible()` / `maintenance_add_job_existing_transac_list()`
+ * `maintenance_add_job_existing_transac_blocked_statuses()` → `has_repair_rows` / `is_eligible` / `list()`
  */
 
 // ─────────────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ if (!defined('MAINTENANCE_ADD_JOB_EXISTING_LIST_LIMIT')) {
 if (!function_exists('maintenance_add_job_existing_transac_blocked_statuses')) {
     /**
      * Purpose:
-     * รายการ `trp_status_job` ที่ถ้ามีอย่างน้อยหนึ่งแถวต่อ `ts_id` แล้วงานนั้นไม่ให้เพิ่มเครื่องผ่านโหมดนี้
+     * รายการ `trp_status_job` ที่ถ้ามีอย่างน้อยหนึ่งแถวต่อ `ts_id` แล้วงานนั้นไม่ให้เพิ่มเครื่องผ่านโหมดนี้ (รวมรอเสนอราคา — ขอบเขต QV ต้องไม่เพิ่มเครื่องใหม่)
      *
      * Parameters สำคัญ:
      * - ไม่มี
@@ -34,6 +34,7 @@ if (!function_exists('maintenance_add_job_existing_transac_blocked_statuses')) {
     function maintenance_add_job_existing_transac_blocked_statuses()
     {
         return array(
+            'รอเสนอราคา',
             'รออนุมัติซ่อม',
             'รอซ่อม',
             'รอส่งคืนเครื่องซ่อม',
@@ -64,10 +65,38 @@ if (!function_exists('maintenance_add_job_existing_transac_blocked_sql_in')) {
     }
 }
 
+if (!function_exists('maintenance_add_job_existing_transac_has_repair_rows')) {
+    /**
+     * Purpose:
+     * ตรวจว่าใบงานมีรายการเครื่องซ่อมใน `transac_repair` อย่างน้อยหนึ่งแถว (หัวใบอย่างเดียวไม่นับ)
+     *
+     * Parameters สำคัญ:
+     * - mysqli $connect: connection
+     * - int $ts_id: รหัส Transac
+     *
+     * Return value:
+     * - bool true เมื่อมีอย่างน้อยหนึ่งแถว repair
+     */
+    function maintenance_add_job_existing_transac_has_repair_rows($connect, $ts_id)
+    {
+        $ts_id = (int) $ts_id;
+        if ($ts_id <= 0 || !$connect) {
+            return false;
+        }
+        $sql = 'SELECT 1 AS ok FROM transac_repair WHERE trp_ts_id = ' . $ts_id . ' LIMIT 1';
+        $exe = maintenance_db_odbc_exec($connect, $sql);
+        if (!$exe) {
+            return false;
+        }
+        $row = maintenance_db_odbc_fetch_array($exe);
+        return is_array($row) && isset($row['ok']);
+    }
+}
+
 if (!function_exists('maintenance_add_job_existing_transac_is_eligible')) {
     /**
      * Purpose:
-     * ตรวจว่า `ts_id` ยังเพิ่มเครื่องซ่อมได้ (ไม่มีแถว repair ในสถานะที่บล็อก)
+     * ตรวจว่า `ts_id` ยังเพิ่มเครื่องซ่อมได้ — ต้องมี repair อย่างน้อยหนึ่งแถว และไม่มีแถวใดในสถานะที่บล็อก
      *
      * Parameters สำคัญ:
      * - mysqli $connect: connection
@@ -80,6 +109,9 @@ if (!function_exists('maintenance_add_job_existing_transac_is_eligible')) {
     {
         $ts_id = (int) $ts_id;
         if ($ts_id <= 0 || !$connect) {
+            return false;
+        }
+        if (!maintenance_add_job_existing_transac_has_repair_rows($connect, $ts_id)) {
             return false;
         }
         $in = maintenance_add_job_existing_transac_blocked_sql_in($connect);
@@ -126,7 +158,7 @@ if (!function_exists('maintenance_add_job_existing_transac_fetch_one')) {
 if (!function_exists('maintenance_add_job_existing_transac_list')) {
     /**
      * Purpose:
-     * รายการ Transac ที่เลือกเพิ่มเครื่องได้ — ไม่มี repair ในสถานะที่บล็อก; รองรับค้นหาเลขที่ซ่อม/บริษัท
+     * รายการ Transac ที่เลือกเพิ่มเครื่องได้ — มี repair อย่างน้อยหนึ่งแถว และไม่มี repair ในสถานะที่บล็อก; รองรับค้นหาเลขที่ซ่อม/บริษัท
      *
      * Parameters สำคัญ:
      * - mysqli $connect: connection
@@ -142,6 +174,7 @@ if (!function_exists('maintenance_add_job_existing_transac_list')) {
         }
         $in = maintenance_add_job_existing_transac_blocked_sql_in($connect);
         $conds = array(
+            'EXISTS (SELECT 1 FROM transac_repair r0 WHERE r0.trp_ts_id = t.ts_id)',
             'NOT EXISTS (SELECT 1 FROM transac_repair r WHERE r.trp_ts_id = t.ts_id AND r.trp_status_job IN (' . $in . '))',
         );
         $term = trim((string) $term);

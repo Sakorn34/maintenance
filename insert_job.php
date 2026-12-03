@@ -162,8 +162,11 @@ mnModalAlert(<?php echo json_encode($message, JSON_UNESCAPED_UNICODE); ?>, {
 	$mtn_number = '';
 
 	if ($is_existing_add) {
+		if (!maintenance_add_job_existing_transac_has_repair_rows($connect, $existing_ts_id)) {
+			$mn_insert_job_fail_modal('ใบงานนี้ไม่มีรายการเครื่องซ่อม ไม่สามารถใช้เพิ่มอุปกรณ์ได้', 'warning');
+		}
 		if (!maintenance_add_job_existing_transac_is_eligible($connect, $existing_ts_id)) {
-			$mn_insert_job_fail_modal('งานที่เลือกมีเครื่องซ่อมในสถานะที่ไม่สามารถเพิ่มอุปกรณ์ได้ กรุณาเลือกงานอื่น', 'warning');
+			$mn_insert_job_fail_modal('งานที่เลือกมีเครื่องซ่อมอยู่ในสถานะที่ไม่สามารถเพิ่มอุปกรณ์ได้ กรุณาเลือกงานอื่น', 'warning');
 		}
 		$existing_row = maintenance_add_job_existing_transac_fetch_one($connect, $existing_ts_id);
 		if (!$existing_row) {

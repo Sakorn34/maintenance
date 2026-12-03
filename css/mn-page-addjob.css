@@ -320,8 +320,7 @@
   min-width: 0;
 }
 
-.mn-addjob-pick-search-btn,
-.mn-addjob-pick-select-btn {
+.mn-addjob-pick-search-btn {
   padding: 0.35rem 0.85rem;
   border-radius: 4px;
   border: 1px solid #cbd5e1;
@@ -330,8 +329,7 @@
   white-space: nowrap;
 }
 
-.mn-addjob-pick-search-btn:hover,
-.mn-addjob-pick-select-btn:hover {
+.mn-addjob-pick-search-btn:hover {
   background: #e2e8f0;
 }
 
@@ -343,6 +341,7 @@
 .mn-addjob-pick-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .mn-addjob-pick-table th,
@@ -351,11 +350,60 @@
   border-bottom: 1px solid #e2e8f0;
   text-align: left;
   font-size: 0.9rem;
+  vertical-align: middle;
 }
 
 .mn-addjob-pick-table thead th {
   background: #f1f5f9;
   font-weight: 600;
+}
+
+.mn-addjob-pick-table .mn-addjob-pick-col-mtn {
+  width: 5.75rem;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.mn-addjob-pick-table .mn-addjob-pick-col-date {
+  width: 6.75rem;
+  white-space: nowrap;
+}
+
+.mn-addjob-pick-table .mn-addjob-pick-col-status {
+  width: 8.25rem;
+  line-height: 1.35;
+  font-size: 0.85rem;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mn-addjob-pick-table .mn-addjob-pick-col-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mn-addjob-pick-table .mn-addjob-pick-loading {
+  text-align: center;
+  color: #64748b;
+  padding: 0.75rem;
+}
+
+.mn-addjob-pick-table tbody .mn-addjob-pick-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.mn-addjob-pick-table tbody .mn-addjob-pick-row:hover,
+.mn-addjob-pick-table tbody .mn-addjob-pick-row:focus {
+  background: #eff6ff;
+  outline: none;
+}
+
+.mn-addjob-pick-table tbody .mn-addjob-pick-row:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.45);
 }
 
 .mn-addjob-pick-empty {

@@ -184,7 +184,9 @@ if (!function_exists('maintenance_add_job_existing_transac_list')) {
         }
         $where = ' WHERE ' . implode(' AND ', $conds);
         $limit = (int) MAINTENANCE_ADD_JOB_EXISTING_LIST_LIMIT;
-        $sql = 'SELECT t.ts_id, t.ts_mtn_number, t.ts_enduser_com, t.ts_security_com, t.ts_date'
+        $sql = 'SELECT t.ts_id, t.ts_mtn_number, t.ts_enduser_com, t.ts_security_com, t.ts_date,'
+            . ' (SELECT GROUP_CONCAT(DISTINCT rsum.trp_status_job ORDER BY rsum.trp_status_job SEPARATOR \', \')'
+            . ' FROM transac_repair rsum WHERE rsum.trp_ts_id = t.ts_id) AS status_summary'
             . ' FROM transac t' . $where
             . ' ORDER BY t.ts_id DESC LIMIT ' . $limit;
         $exe = maintenance_db_odbc_exec($connect, $sql);

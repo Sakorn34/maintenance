@@ -298,8 +298,8 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
               <th>เลขที่ซ่อม</th>
               <th>บริษัท End user</th>
               <th>บริษัท รปภ.</th>
+              <th>สถานะงาน</th>
               <th>วันที่รับเรื่อง</th>
-              <th></th>
             </tr>
           </thead>
           <tbody id="mn-addjob-pick-tbody"></tbody>

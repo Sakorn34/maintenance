@@ -23,6 +23,7 @@ foreach ($rows as $row) {
         'ts_enduser_com' => isset($row['ts_enduser_com']) ? (string) $row['ts_enduser_com'] : '',
         'ts_security_com' => isset($row['ts_security_com']) ? (string) $row['ts_security_com'] : '',
         'ts_date' => isset($row['ts_date']) ? (string) $row['ts_date'] : '',
+        'status_summary' => isset($row['status_summary']) ? (string) $row['status_summary'] : '',
     );
 }
 maintenance_db_odbc_close($connect);

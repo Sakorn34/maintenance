@@ -279,17 +279,28 @@
 	 * Return value:
 	 * - undefined
 	 */
+	var mnAddJobPickListXhr = null;
+	var mnAddJobPickSearchTimer = null;
+
+	/**
+	 * Purpose:
+	 * โหลดรายการใบงานเดิม — ยกเลิก request ก่อนหน้าถ้ายังไม่เสร็จ (กันพิมพ์ค้นหาแล้วสะดุด)
+	 */
 	function loadExistingTransacList(term) {
 		var tbody = document.getElementById('mn-addjob-pick-tbody');
 		var emptyEl = document.getElementById('mn-addjob-pick-empty');
 		if (!tbody) {
 			return;
 		}
-		tbody.innerHTML = '<tr><td colspan="5">กำลังโหลด...</td></tr>';
+		if (mnAddJobPickListXhr && typeof mnAddJobPickListXhr.abort === 'function') {
+			mnAddJobPickListXhr.abort();
+			mnAddJobPickListXhr = null;
+		}
+		tbody.innerHTML = '<tr><td colspan="5" class="mn-addjob-pick-loading">กำลังโหลด...</td></tr>';
 		if (emptyEl) {
 			emptyEl.style.display = 'none';
 		}
-		$.getJSON(urlListExistingTransac(), { term: term || '' })
+		mnAddJobPickListXhr = $.getJSON(urlListExistingTransac(), { term: term || '' })
 			.done(function (data) {
 				var items = data && data.items ? data.items : [];
 				if (!items.length) {
@@ -302,22 +313,46 @@
 				var html = '';
 				for (var i = 0; i < items.length; i++) {
 					var it = items[i];
-					html += '<tr>' +
-						'<td>' + escapeHtml(it.ts_mtn_number || '') + '</td>' +
-						'<td>' + escapeHtml(it.ts_enduser_com || '') + '</td>' +
-						'<td>' + escapeHtml(it.ts_security_com || '') + '</td>' +
-						'<td>' + escapeHtml(it.ts_date || '') + '</td>' +
-						'<td><button type="button" class="mn-addjob-pick-select-btn" data-ts-id="' + escapeHtml(String(it.ts_id)) + '"' +
+					html += '<tr class="mn-addjob-pick-row" tabindex="0" role="button"' +
+						' data-ts-id="' + escapeHtml(String(it.ts_id)) + '"' +
 						' data-mtn="' + escapeHtml(it.ts_mtn_number || '') + '"' +
 						' data-enduser="' + escapeHtml(it.ts_enduser_com || '') + '"' +
-						' data-security="' + escapeHtml(it.ts_security_com || '') + '">เลือก</button></td></tr>';
+						' data-security="' + escapeHtml(it.ts_security_com || '') + '"' +
+						' title="คลิกเพื่อเลือกใบงานนี้">' +
+						'<td class="mn-addjob-pick-col-mtn">' + escapeHtml(it.ts_mtn_number || '') + '</td>' +
+						'<td class="mn-addjob-pick-col-ellipsis" title="' + escapeHtml(it.ts_enduser_com || '') + '">' + escapeHtml(it.ts_enduser_com || '') + '</td>' +
+						'<td class="mn-addjob-pick-col-ellipsis" title="' + escapeHtml(it.ts_security_com || '') + '">' + escapeHtml(it.ts_security_com || '') + '</td>' +
+						'<td class="mn-addjob-pick-col-status" title="' + escapeHtml(it.status_summary || '') + '">' + escapeHtml(it.status_summary || '—') + '</td>' +
+						'<td class="mn-addjob-pick-col-date">' + escapeHtml(it.ts_date || '') + '</td></tr>';
 				}
 				tbody.innerHTML = html;
 			})
-			.fail(function () {
+			.fail(function (_xhr, textStatus) {
+				if (textStatus === 'abort') {
+					return;
+				}
 				tbody.innerHTML = '';
 				mnAlert('โหลดรายการงานไม่สำเร็จ', 'danger');
+			})
+			.always(function () {
+				mnAddJobPickListXhr = null;
 			});
+	}
+
+	/** เลือกแถวจาก modal งานซ่อมเดิม */
+	function mnAddJobPickSelectRow(row) {
+		if (!row) {
+			return;
+		}
+		var tsId = row.getAttribute('data-ts-id');
+		document.getElementById('existing_ts_id').value = tsId || '';
+		updateExistingSummary({
+			ts_mtn_number: row.getAttribute('data-mtn') || '',
+			ts_enduser_com: row.getAttribute('data-enduser') || '',
+			ts_security_com: row.getAttribute('data-security') || ''
+		});
+		applyAddJobModeUi('existing');
+		closePickTransacModal(false);
 	}
 
 	/**
@@ -882,25 +917,40 @@
 		});
 		$('#mn-addjob-pick-search-btn').on('click', function () {
 			var termEl = document.getElementById('mn-addjob-pick-term');
+			if (mnAddJobPickSearchTimer) {
+				clearTimeout(mnAddJobPickSearchTimer);
+				mnAddJobPickSearchTimer = null;
+			}
 			loadExistingTransacList(termEl ? termEl.value : '');
+		});
+		$('#mn-addjob-pick-term').on('input', function () {
+			var el = this;
+			if (mnAddJobPickSearchTimer) {
+				clearTimeout(mnAddJobPickSearchTimer);
+			}
+			mnAddJobPickSearchTimer = setTimeout(function () {
+				mnAddJobPickSearchTimer = null;
+				loadExistingTransacList(el.value);
+			}, 320);
 		});
 		$('#mn-addjob-pick-term').on('keypress', function (e) {
 			if (e.which === 13) {
 				e.preventDefault();
+				if (mnAddJobPickSearchTimer) {
+					clearTimeout(mnAddJobPickSearchTimer);
+					mnAddJobPickSearchTimer = null;
+				}
 				loadExistingTransacList(this.value);
 			}
 		});
-		$(document).on('click', '.mn-addjob-pick-select-btn', function () {
-			var btn = this;
-			var tsId = btn.getAttribute('data-ts-id');
-			document.getElementById('existing_ts_id').value = tsId || '';
-			updateExistingSummary({
-				ts_mtn_number: btn.getAttribute('data-mtn') || '',
-				ts_enduser_com: btn.getAttribute('data-enduser') || '',
-				ts_security_com: btn.getAttribute('data-security') || ''
-			});
-			applyAddJobModeUi('existing');
-			closePickTransacModal(false);
+		$(document).on('click', '.mn-addjob-pick-row', function () {
+			mnAddJobPickSelectRow(this);
+		});
+		$(document).on('keydown', '.mn-addjob-pick-row', function (e) {
+			if (e.which === 13 || e.which === 32) {
+				e.preventDefault();
+				mnAddJobPickSelectRow(this);
+			}
 		});
 		$('#mn-addjob-change-existing').on('click', function (e) {
 			e.preventDefault();

@@ -103,8 +103,11 @@
     return true;
   }
 
-  /** ตรวจขั้น 3: ที่อยู่ส่งสำรอง (สอดคล้อง spareShipComplete ใน assist + radio เดิม) */
+  /** ตรวจขั้น 3: ที่อยู่ส่งสำรอง (สอดคล้อง sparePrepareWanted / spareShipComplete ใน assist) */
   function spareWanted() {
+    if (window.mnAddJobAssist && typeof window.mnAddJobAssist.sparePrepareWanted === 'function') {
+      return window.mnAddJobAssist.sparePrepareWanted();
+    }
     var no = doc.querySelector('input[name="mn_aj_spare_want"][value="no"]');
     return !(no && no.checked);
   }
@@ -118,6 +121,7 @@
 
   function validateStep3(silent) {
     if (!isNewMode()) { return true; }
+    if (!spareWanted()) { return true; }
     if (!silent) { clearMiss(); }
     var first = null;
     var miss = [];
@@ -286,22 +290,24 @@
         + '<br><span class="mn-aj-review-cause">' + esc(val('cause_mtn' + i) || '—') + '</span></li>');
     }
     parts.push('</ul></section>');
-    if (isNewMode() && customerGroupSelected()) {
-      parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">จัดส่งเครื่องสำรอง <button type="button" class="mn-aj-review-edit" data-aj-goto="3">แก้ไข</button></div><dl class="mn-aj-review-dl">');
-      if (!spareWanted()) {
-        parts.push('<dt>S/N สำรอง</dt><dd>ไม่ระบุ (ยังส่งตามที่อยู่ด้านล่าง)</dd>');
+    if (isNewMode()) {
+      if (spareWanted() && customerGroupSelected()) {
+        parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">จัดส่งเครื่องสำรอง <button type="button" class="mn-aj-review-edit" data-aj-goto="3">แก้ไข</button></div><dl class="mn-aj-review-dl">');
+        var dest = '';
+        var r1 = $('ts_radio_address1');
+        var r2 = $('ts_radio_address2');
+        if (r1 && r1.checked) { dest = 'หน้างาน'; }
+        else if (r2 && r2.checked) { dest = 'บริษัท รปภ.'; }
+        parts.push(reviewDd('ส่งไปที่', dest));
+        parts.push(reviewDd('ผู้รับ', val('ts_address_name')));
+        parts.push(reviewDd('เบอร์ผู้รับ', val('ts_address_tel')));
+        parts.push(reviewDd('ที่อยู่', val('ts_address1')));
+        parts.push(reviewDd('ตำบล อำเภอ จังหวัด', val('ts_address2')));
+        parts.push('</dl></section>');
+      } else if (!spareWanted()) {
+        parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">เครื่องสำรอง <button type="button" class="mn-aj-review-edit" data-aj-goto="3">แก้ไข</button></div>'
+          + '<p class="mn-aj-review-cause">ไม่ได้เตรียมเครื่องสำรอง — ไม่จัดส่งเครื่องสำรอง</p></section>');
       }
-      var dest = '';
-      var r1 = $('ts_radio_address1');
-      var r2 = $('ts_radio_address2');
-      if (r1 && r1.checked) { dest = 'หน้างาน'; }
-      else if (r2 && r2.checked) { dest = 'บริษัท รปภ.'; }
-      parts.push(reviewDd('ส่งไปที่', dest));
-      parts.push(reviewDd('ผู้รับ', val('ts_address_name')));
-      parts.push(reviewDd('เบอร์ผู้รับ', val('ts_address_tel')));
-      parts.push(reviewDd('ที่อยู่', val('ts_address1')));
-      parts.push(reviewDd('ตำบล อำเภอ จังหวัด', val('ts_address2')));
-      parts.push('</dl></section>');
     }
     if (isNewMode() && val('ts_remarks')) {
       parts.push('<section class="mn-aj-review-block"><div class="mn-aj-review-block__head">หมายเหตุ</div><p class="mn-aj-review-cause">' + esc(val('ts_remarks')) + '</p></section>');
@@ -332,6 +338,17 @@
     var wanted = spareWanted();
     var mach = $('mn_aj_machine_section');
     if (mach) { mach.classList.toggle('is-step-spare-skip', !wanted); }
+    var sparePane = $('mn-addjob-spare-block');
+    if (sparePane) { sparePane.classList.toggle('is-spare-ship-off', !wanted); }
+    if (!wanted) {
+      if (window.mnAddJobAssist && typeof window.mnAddJobAssist.clearSparePrepareData === 'function') {
+        window.mnAddJobAssist.clearSparePrepareData();
+      }
+    }
+    if (window.mnAddJobAssist && typeof window.mnAddJobAssist.bumpSummary === 'function') {
+      window.mnAddJobAssist.bumpSummary();
+    }
+    if (state.step === STEP_MAX) { renderReview(); }
   }
 
   function hookModeChange() {

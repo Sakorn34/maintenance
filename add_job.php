@@ -226,7 +226,7 @@ window.MN_ADDJOB = <?php echo json_encode(maintenance_new_add_job_client_config(
             <div class="mn-ajf-pane__body">
             <div class="mn-ajf-seg mn-ajf-seg--compact mn-ajf-seg--spare-want" role="radiogroup" aria-label="ต้องการเครื่องสำรอง">
               <label><input type="radio" name="mn_aj_spare_want" value="yes" checked="checked" /><span>เตรียมส่งเครื่องสำรอง</span></label>
-              <label><input type="radio" name="mn_aj_spare_want" value="no" /><span>ไม่ระบุ S/N สำรอง</span></label>
+              <label><input type="radio" name="mn_aj_spare_want" value="no" /><span>ไม่เตรียมเครื่องสำรอง</span></label>
             </div>
             <p class="mn-ajf-hint mn-ajf-hint--lead">เลือก S/N สำรองในแต่ละรายการเครื่อง — ที่อยู่จัดส่งกรอกด้านล่าง</p>
             <hr class="mn-ajf-divider" />

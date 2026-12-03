@@ -134,6 +134,14 @@
 .mn-addjob-form-page.mn-ajf-step-3 #mn_aj_machine_section.is-step-spare-only .mn-ajf-item__head { display: flex; }
 .mn-addjob-form-page.mn-ajf-step-3 #mn_aj_machine_section.is-step-spare-skip .mn-ajf-sparewrap { display: none !important; }
 
+/* ไม่เตรียมเครื่องสำรอง — ซ่อนช่องจัดส่ง คงปุ่มเลือกโหมด + หมายเหตุ */
+.mn-addjob-form-page #mn-addjob-spare-block.is-spare-ship-off .mn-ajf-hint--lead,
+.mn-addjob-form-page #mn-addjob-spare-block.is-spare-ship-off .mn-ajf-pane__group-label,
+.mn-addjob-form-page #mn-addjob-spare-block.is-spare-ship-off #mn-addjob-spare-fields,
+.mn-addjob-form-page #mn-addjob-spare-block.is-spare-ship-off .mn-ajf-hint--spare-sn,
+.mn-addjob-form-page #mn-addjob-spare-block.is-spare-ship-off .mn-ajf-divider { display: none !important; }
+.mn-addjob-form-page #mn-addjob-spare-block.is-spare-ship-off .mn-ajf-pane__body > .mn-ajf-seg--spare-want { margin-bottom: 0; }
+
 .mn-addjob-form-page .mn-ajf-stepnav {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px;
   margin: 4px 0 10px; padding: 12px 14px; border-radius: 12px;

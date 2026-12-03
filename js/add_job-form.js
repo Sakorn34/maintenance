@@ -124,12 +124,26 @@
 	 * Return value:
 	 * - object
 	 */
+	/**
+	 * งานใหม่: อ่านจาก mn_aj_spare_want; โหมดเพิ่มเครื่อง — ไม่ผูก (ยังส่ง ts_sp ตามฟอร์มเดิม)
+	 */
+	function mnAddJobSparePrepareWanted() {
+		if (getAddJobMode() === 'existing') {
+			return true;
+		}
+		if (window.mnAddJobAssist && typeof window.mnAddJobAssist.sparePrepareWanted === 'function') {
+			return window.mnAddJobAssist.sparePrepareWanted();
+		}
+		return true;
+	}
+
 	function buildEquipmentParams() {
 		var params = {};
 		var i;
+		var spareOn = mnAddJobSparePrepareWanted();
 		for (i = 1; i <= 8; i++) {
 			params['ts_mtn' + i] = mtnParam(i);
-			params['ts_sp' + i] = spParam(i);
+			params['ts_sp' + i] = spareOn ? spParam(i) : '@';
 			// อาการที่เลือกจากปุ่ม (id คั่น ,) — js/add_job-assist.js
 			params['ts_sym' + i] = fieldValue('sym_mtn' + i);
 		}
@@ -453,7 +467,8 @@
 			document.getElementById('cause_mtn1').focus();
 			return;
 		}
-		if (!isExistingMode && document.getElementById('ts_radio_address1').checked === false && document.getElementById('ts_radio_address2').checked === false) {
+		var spareShipRequired = mnAddJobSparePrepareWanted();
+		if (!isExistingMode && spareShipRequired && document.getElementById('ts_radio_address1').checked === false && document.getElementById('ts_radio_address2').checked === false) {
 			mnAlert('กรุณาระบุ หน่วยงานที่จัดส่ง', 'warning');
 			document.getElementById('ts_radio_address1').focus();
 			return;
@@ -478,17 +493,22 @@
 			return;
 		}
 
-		var nameSend = '';
-		if (document.getElementById('ts_radio_address1').checked === true) {
-			nameSend = str_replace(fieldValue('ts_enduser_com'));
-			if (fieldValue('ts_security_com') !== '') {
-				nameSend = nameSend + ' (' + str_replace(fieldValue('ts_security_com')) + ')';
+		var tsAddress = '';
+		if (spareShipRequired) {
+			var nameSend = '';
+			if (document.getElementById('ts_radio_address1').checked === true) {
+				nameSend = str_replace(fieldValue('ts_enduser_com'));
+				if (fieldValue('ts_security_com') !== '') {
+					nameSend = nameSend + ' (' + str_replace(fieldValue('ts_security_com')) + ')';
+				}
+			} else if (document.getElementById('ts_radio_address2').checked === true) {
+				nameSend = str_replace(fieldValue('ts_security_com'));
+				if (fieldValue('ts_enduser_com') !== '') {
+					nameSend = nameSend + ' (หน่วยงาน ' + str_replace(fieldValue('ts_enduser_com')) + ')';
+				}
 			}
-		} else if (document.getElementById('ts_radio_address2').checked === true) {
-			nameSend = str_replace(fieldValue('ts_security_com'));
-			if (fieldValue('ts_enduser_com') !== '') {
-				nameSend = nameSend + ' (หน่วยงาน ' + str_replace(fieldValue('ts_enduser_com')) + ')';
-			}
+			tsAddress = 'ผู้รับ ' + fieldValue('ts_address_name') + ' ' + fieldValue('ts_address_tel') + ' ' +
+				nameSend + ' ' + fieldValue('ts_address1') + fieldValue('ts_address2');
 		}
 
 		var insertParams = {
@@ -505,8 +525,7 @@
 				? window.mnAddJobAssist.packReportLine(fieldValue('ts_report_line'), fieldValue('ts_report_line_url'))
 				: fieldValue('ts_report_line'),
 			ts_report_email: fieldValue('ts_report_email'),
-			ts_address: 'ผู้รับ ' + fieldValue('ts_address_name') + ' ' + fieldValue('ts_address_tel') + ' ' +
-				nameSend + ' ' + fieldValue('ts_address1') + fieldValue('ts_address2'),
+			ts_address: tsAddress,
 			ts_approve_name: fieldValue('ts_approve_name'),
 			ts_approve_tel: fieldValue('ts_approve_tel'),
 			ts_approve_line: fieldValue('ts_approve_line'),
@@ -518,6 +537,13 @@
 		for (pk in equipmentParams) {
 			if (Object.prototype.hasOwnProperty.call(equipmentParams, pk)) {
 				insertParams[pk] = equipmentParams[pk];
+			}
+		}
+		if (!spareShipRequired) {
+			insertParams.ts_address = '';
+			var spIx;
+			for (spIx = 1; spIx <= 8; spIx++) {
+				insertParams['ts_sp' + spIx] = '@';
 			}
 		}
 		mnAddJobSubmitInsertJob(insertParams);

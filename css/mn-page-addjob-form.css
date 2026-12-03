@@ -94,14 +94,12 @@
   min-height: 0;
   transition: filter 0.25s ease, opacity 0.25s ease;
 }
+/* ไม่เบลอ/ไม่บล็อกการคลิก — ใช้คำใบ้ aj_cus_hint แทน */
 .mn-addjob-form-page .mn-ajf-gated.is-locked {
-  filter: blur(4px);
-  opacity: 0.42;
-  pointer-events: none;
-  user-select: none;
-}
-.mn-addjob-form-page .mn-ajf-gated.is-locked .mn-ajf-band {
-  opacity: 0.85;
+  filter: none;
+  opacity: 1;
+  pointer-events: auto;
+  user-select: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .mn-addjob-form-page .mn-ajf-gated { transition: none; }

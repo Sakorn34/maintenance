@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ตัวอย่าง — การ์ดรวม ข้อมูลใบงาน + Step (add_job)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.min.css" />
+  <style>
+    :root {
+      --accent: #0369a1;
+      --accent-soft: #e0f2fe;
+      --accent-deep: #075985;
+      --done: #16a34a;
+      --todo: #94a3b8;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --surface: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 18px 20px 56px;
+      font-family: "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif;
+      background: #c5d9ea;
+      color: var(--ink);
+      font-size: 14px;
+    }
+    h1 { font-size: 1.15rem; margin: 0 0 6px; }
+  .intro {
+    max-width: 1040px; line-height: 1.55; color: var(--muted); font-size: 0.9rem; margin-bottom: 18px;
+  }
+  .intro code { background: #fff; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); }
+  .toolbar {
+    max-width: 1040px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 10px 14px; background: #fff; border-radius: 12px; border: 1px solid var(--line);
+  }
+  .toolbar label { font-size: 0.85rem; color: var(--muted); margin-right: 6px; }
+  .toolbar select, .toolbar button {
+    font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer;
+  }
+  .toolbar button.is-on { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .samples { max-width: 1040px; display: flex; flex-direction: column; gap: 28px; }
+  .sample-wrap { display: none; }
+  .sample-wrap.is-visible { display: block; }
+  .sample-label {
+    margin-bottom: 10px; padding: 0 4px;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px;
+  }
+  .sample-label strong { color: var(--accent-deep); font-size: 1rem; }
+  .sample-label span { color: var(--muted); font-size: 0.82rem; max-width: 58ch; line-height: 1.45; }
+
+  .page-dim {
+    padding: 16px;
+    background: linear-gradient(180deg, #bfddf0 0%, #d8e8f4 100%);
+    border-radius: 14px;
+    border: 1px solid #a8c4dc;
+  }
+  .page-dim.page-dim--flat {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  .page-inner { max-width: 920px; margin: 0 auto; }
+  .fake-form-hint {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,0.65);
+    border: 1px dashed #94a3b8; color: var(--muted); font-size: 0.82rem; text-align: center;
+  }
+  .fake-form-hint--lite {
+    margin-top: 10px; padding: 0; border: 0; background: transparent; text-align: left; max-width: 920px; margin-left: auto; margin-right: auto;
+  }
+
+  /* ── atoms ── */
+  .seg {
+    display: inline-flex; border: 1px solid #bae6fd; border-radius: 9px; overflow: hidden; background: #fff;
+  }
+  .seg span { display: inline-block; padding: 6px 14px; font-size: 0.88rem; color: var(--accent); white-space: nowrap; }
+  .seg .on span { background: var(--accent); color: #fff; font-weight: 600; }
+  .save {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9px;
+    background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; font-size: 0.88rem;
+  }
+  .save.is-hidden { display: none; }
+  .chip-lbl { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+  .chip-val { font-size: 0.92rem; color: var(--ink); }
+  .chip-val b.jobno { font-size: 1.15rem; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+  .chip-val input[type="date"] {
+    width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 0.86rem;
+  }
+
+  .stepnav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; }
+  .stepnav__item {
+    display: inline-flex; flex-direction: column; align-items: center; gap: 4px; min-width: 70px; padding: 4px 6px;
+    border: 0; background: transparent; cursor: pointer; font: inherit; color: var(--todo);
+  }
+  .stepnav__item.is-current { color: var(--accent); }
+  .stepnav__item.is-done { color: var(--done); }
+  .stepnav__num {
+    width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.88rem; font-weight: 700; border: 2px solid currentColor; background: #fff;
+  }
+  .stepnav__item.is-current .stepnav__num { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .stepnav__item.is-done .stepnav__num { background: var(--done); color: #fff; border-color: var(--done); font-size: 0; }
+  .stepnav__item.is-done .stepnav__num::before { content: '\f00c'; font-family: FontAwesome; font-size: 0.82rem; }
+  .stepnav__lbl { font-size: 0.72rem; font-weight: 600; text-align: center; line-height: 1.2; }
+  .stepnav__line { flex: 1 1 20px; max-width: 40px; height: 2px; background: #e2e8f0; border-radius: 1px; }
+
+  /* ═══ A: Classic — เหมือนโครงปัจจุบันแต่กรอบเดียว ═══ */
+  .uhc-a {
+    background: var(--surface); border: 1px solid #bae6fd; border-radius: 14px;
+    box-shadow: 0 4px 22px rgba(3, 105, 161, 0.1); overflow: hidden;
+  }
+  .uhc-a__head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 16px;
+    background: linear-gradient(105deg, #f0f9ff 0%, #fff 65%); border-bottom: 1px solid #e0f2fe;
+  }
+  .uhc-a__title { font-weight: 700; color: var(--accent-deep); display: inline-flex; align-items: center; gap: 8px; }
+  .uhc-a__title .fa { color: var(--accent); }
+  .uhc-a__head .seg { flex: 1 1 220px; justify-content: center; }
+  .uhc-a__head .save { margin-left: auto; }
+  .uhc-a__meta {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 16px; background: #f8fbfe;
+  }
+  .uhc-a__chip {
+    padding: 10px 12px; border-radius: 10px; border: 1px solid #bae6fd; background: #fff;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .uhc-a__steps {
+    padding: 12px 14px 14px; border-top: 1px solid #e0f2fe; background: #fff;
+  }
+
+  /* ═══ B: Split — meta ซ้าย ขั้นตอนขวา (จอกกว้าง) ═══ */
+  .uhc-b {
+    background: var(--surface); border-radius: 14px; border: 1px solid var(--line);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08); overflow: hidden;
+  }
+  .uhc-b__top {
+    padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    border-bottom: 3px solid var(--accent); background: #fff;
+  }
+  .uhc-b__top h2 { margin: 0; font-size: 0.95rem; color: var(--accent-deep); flex: 1 1 140px; }
+  .uhc-b__body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0; }
+  .uhc-b__meta {
+    padding: 14px 16px; background: #f8fafc; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .uhc-b__meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; }
+  .uhc-b__meta-row b.jobno { font-size: 1.1rem; color: var(--accent-deep); }
+  .uhc-b__steps {
+    padding: 14px 12px; display: flex; align-items: center; justify-content: center; min-height: 100%;
+    background: linear-gradient(180deg, #fff 0%, #f0f9ff 100%);
+  }
+  .uhc-b__steps .stepnav { width: 100%; }
+
+  /* ═══ C: Compact ribbon — แถวเดียว meta + แถบ step แนบใต้ ═══ */
+  .uhc-c {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+    background: var(--surface);
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  .uhc-c__ribbon {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px;
+    background: var(--accent); color: #fff;
+  }
+  .uhc-c__ribbon .seg { border-color: rgba(255,255,255,0.35); }
+  .uhc-c__ribbon .seg span { color: #e0f2fe; }
+  .uhc-c__ribbon .seg .on span { background: #fff; color: var(--accent-deep); }
+  .uhc-c__ribbon-title { font-weight: 700; font-size: 0.9rem; opacity: 0.95; }
+  .uhc-c__pills {
+    flex: 1 1 280px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center;
+  }
+  .uhc-c__pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.18); font-size: 0.82rem;
+  }
+  .uhc-c__pill b { font-weight: 700; }
+  .uhc-c__pill input[type="date"] {
+    border: 0; background: rgba(255,255,255,0.9); border-radius: 6px; padding: 2px 6px; font-size: 0.8rem;
+  }
+  .uhc-c__steps { padding: 10px 12px 12px; background: #fff; }
+
+  /* ═══ D: Timeline — step เป็นแถบ progress เต็มความกว้าง ═══ */
+  .uhc-d {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 6px 28px rgba(15, 23, 42, 0.07); overflow: hidden;
+  }
+  .uhc-d__hdr {
+    padding: 16px 18px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+  }
+  .uhc-d__brand {
+    width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+  }
+  .uhc-d__hdr-mid .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .uhc-d__hdr-mid h2 { margin: 0; font-size: 1rem; color: var(--ink); }
+  .uhc-d__hdr-meta { display: flex; flex-wrap: wrap; gap: 14px 18px; font-size: 0.84rem; color: var(--muted); }
+  .uhc-d__hdr-meta strong { color: var(--ink); }
+  .uhc-d__hdr-meta .jobno { color: var(--accent-deep); font-size: 1rem; }
+  .uhc-d__progress {
+    padding: 0 18px 16px;
+  }
+  .uhc-d__track {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; position: relative;
+  }
+  .uhc-d__track::before {
+    content: ''; position: absolute; left: 12%; right: 12%; top: 14px; height: 3px; background: #e2e8f0; z-index: 0;
+  }
+  .uhc-d__step {
+    position: relative; z-index: 1; text-align: center; padding: 0 4px; border: 0; background: transparent; cursor: pointer; font: inherit;
+  }
+  .uhc-d__dot {
+    width: 28px; height: 28px; margin: 0 auto 6px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; color: var(--todo);
+  }
+  .uhc-d__step.is-done .uhc-d__dot { background: var(--done); border-color: var(--done); color: #fff; font-size: 0; }
+  .uhc-d__step.is-done .uhc-d__dot::before { content: '\f00c'; font-family: FontAwesome; font-size: 0.75rem; }
+  .uhc-d__step.is-current .uhc-d__dot { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 4px var(--accent-soft); }
+  .uhc-d__step span { display: block; font-size: 0.7rem; font-weight: 600; color: var(--muted); line-height: 1.25; }
+  .uhc-d__step.is-current span { color: var(--accent-deep); }
+  .uhc-d__step.is-done span { color: var(--done); }
+
+  @media (max-width: 720px) {
+    .uhc-a__meta { grid-template-columns: 1fr; }
+    .uhc-b__body { grid-template-columns: 1fr; }
+    .uhc-b__meta { border-right: 0; border-bottom: 1px solid var(--line); }
+    .uhc-c__pills { justify-content: flex-start; }
+    .uhc-d__track { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .uhc-d__track::before { display: none; }
+  }
+  </style>
+</head>
+<body>
+  <h1>ตัวอย่างการ์ดรวม — <code>#aj_bar</code> + <code>#mn_aj_stepnav</code></h1>
+  <p class="intro">
+    เปิดไฟล์นี้ในเบราว์เซอร์ (เช่น <code>/maintenance/tools/preview_addjob_unified_header_card.html</code>)
+    เลือกแบบ A–D แล้วลองสลับขั้นตอน / โหมด — แต่ละแบบรวมหัวใบงาน + meta + step ไว้ในกรอบเดียว
+    เพื่อเปรียบเทียบก่อนนำไปลง <code>add_job.php</code>
+  </p>
+
+  <div class="toolbar">
+    <span><strong>เลือกแบบ:</strong></span>
+    <button type="button" class="pick" data-pick="a">A Classic</button>
+    <button type="button" class="pick" data-pick="b">B Split</button>
+    <button type="button" class="pick is-on" data-pick="c">C Ribbon</button>
+    <button type="button" class="pick" data-pick="d">D Timeline</button>
+    <span style="margin-left:auto"></span>
+    <label for="demoStep">ขั้นปัจจุบัน</label>
+    <select id="demoStep">
+      <option value="1">1 ลูกค้า</option>
+      <option value="2" selected>2 เครื่องซ่อม</option>
+      <option value="3">3 สำรอง</option>
+      <option value="4">4 ตรวจสอบ</option>
+    </select>
+    <label><input type="checkbox" id="demoSave" /> ขั้น 4 แสดงปุ่มบันทึก</label>
+    <label><input type="checkbox" id="demoExisting" /> โหมดเพิ่มเครื่อง (ซ่อน meta)</label>
+  </div>
+
+  <div class="samples">
+    <!-- A -->
+    <div class="sample-wrap" data-sample="a">
+      <div class="sample-label">
+        <strong>แบบ A — Classic (กรอบเดียว เรียงบนลงล่าง)</strong>
+        <span>ใกล้โครงปัจจุบันที่สุด: หัว + meta grid + step คั่นด้วยเส้น — อ่านง่าย รองรับมือถือดี</span>
+      </div>
+      <div class="page-dim"><div class="page-inner">
+        <article class="uhc-a demo-card" data-variant="a">
+          <div class="uhc-a__head demo-head">
+            <h2 class="uhc-a__title"><i class="fa fa-file-text-o"></i> ข้อมูลใบงาน</h2>
+            <div class="seg demo-mode"><span class="on"><span>เปิดงานใหม่</span></span><span><span>เพิ่มเครื่องเข้างานเดิม</span></span></div>
+            <a class="save demo-save is-hidden" href="#"><i class="fa fa-floppy-o"></i> บันทึก</a>
+          </div>
+          <div class="uhc-a__meta demo-meta">
+            <div class="uhc-a__chip"><span class="chip-lbl">เลขที่ใบงาน</span><span class="chip-val"><b class="jobno">69-0634</b></span></div>
+            <label class="uhc-a__chip"><span class="chip-lbl">วันที่รับเรื่อง</span><span class="chip-val"><input type="date" value="2026-12-03" /></span></label>
+            <div class="uhc-a__chip"><span class="chip-lbl">ผู้รับเรื่อง</span><span class="chip-val"><i class="fa fa-user"></i> <b>Max</b></span></div>
+          </div>
+          <div class="uhc-a__steps"><nav class="stepnav demo-steps" aria-label="ขั้นตอน"></nav></div>
+        </article>
+        <p class="fake-form-hint">↓ ฟอร์มขั้นลูกค้า / เครื่องซ่อม … (ไม่ได้จำลองในไฟล์นี้)</p>
+      </div></div>
+    </div>
+
+    <!-- B -->
+    <div class="sample-wrap" data-sample="b">
+      <div class="sample-label">
+        <strong>แบบ B — Split (meta ซ้าย · step ขวา)</strong>
+        <span>ประหยัดความสูงบนจอกว้าง — เหมาะเมื่อ step ไม่ต้องเต็มแถว; มือถือพับเป็นสองชั้น</span>
+      </div>
+      <div class="page-dim"><div class="page-inner">
+        <article class="uhc-b demo-card" data-variant="b">
+          <div class="uhc-b__top">
+            <h2><i class="fa fa-file-text-o" style="color:var(--accent)"></i> ข้อมูลใบงาน</h2>
+            <div class="seg demo-mode"><span class="on"><span>เปิดงานใหม่</span></span><span><span>เพิ่มเครื่องเข้างานเดิม</span></span></div>
+            <a class="save demo-save is-hidden" href="#"><i class="fa fa-floppy-o"></i> บันทึก</a>
+          </div>
+          <div class="uhc-b__body">
+            <div class="uhc-b__meta demo-meta">
+              <div class="uhc-b__meta-row"><span class="chip-lbl">เลขที่</span><b class="jobno">69-0634</b></div>
+              <div class="uhc-b__meta-row"><span class="chip-lbl">รับเรื่อง</span><input type="date" value="2026-12-03" style="padding:4px 8px;border-radius:6px;border:1px solid var(--line)" /></div>
+              <div class="uhc-b__meta-row"><span class="chip-lbl">ผู้รับ</span><span><i class="fa fa-user"></i> Max</span></div>
+            </div>
+            <div class="uhc-b__steps"><nav class="stepnav demo-steps" aria-label="ขั้นตอน"></nav></div>
+          </div>
+        </article>
+        <p class="fake-form-hint">↓ เนื้อหาขั้นตอน</p>
+      </div></div>
+    </div>
+
+    <!-- C -->
+    <div class="sample-wrap is-visible" data-sample="c">
+      <div class="sample-label">
+        <strong>แบบ C — Ribbon (แนะนำ · กรอบเดียว)</strong>
+        <span>แถบฟ้า + step ในการ์ดเดียว — ไม่ซ้อนกรอบ (ใช้ในหน้า add_job แล้ว)</span>
+      </div>
+      <div class="page-dim page-dim--flat">
+        <article class="uhc-c demo-card" data-variant="c">
+          <div class="uhc-c__ribbon">
+            <span class="uhc-c__ribbon-title"><i class="fa fa-file-text-o"></i> เปิดใบซ่อม</span>
+            <div class="seg demo-mode"><span class="on"><span>งานใหม่</span></span><span><span>เพิ่มเครื่อง</span></span></div>
+            <div class="uhc-c__pills demo-meta">
+              <span class="uhc-c__pill">เลข <b>69-0634</b></span>
+              <label class="uhc-c__pill">วันที่ <input type="date" value="2026-12-03" /></label>
+              <span class="uhc-c__pill"><i class="fa fa-user"></i> <b>Max</b></span>
+              <a class="save demo-save is-hidden" href="#" style="padding:4px 12px;font-size:0.8rem"><i class="fa fa-floppy-o"></i> บันทึก</a>
+            </div>
+          </div>
+          <div class="uhc-c__steps"><nav class="stepnav demo-steps"></nav></div>
+        </article>
+        <p class="fake-form-hint fake-form-hint--lite">↓ เนื้อหาขั้นตอน</p>
+      </div>
+    </div>
+
+    <!-- D -->
+    <div class="sample-wrap" data-sample="d">
+      <div class="sample-label">
+        <strong>แบบ D — Timeline (progress 4 ช่องเต็มความกว้าง)</strong>
+        <span>รู้สึกเป็น workflow ชัด — meta อยู่แถวเดียวกับไอคอน; step เป็น timeline ด้านล่าง (คลิกได้ใน demo)</span>
+      </div>
+      <div class="page-dim"><div class="page-inner">
+        <article class="uhc-d demo-card" data-variant="d">
+          <div class="uhc-d__hdr">
+            <div class="uhc-d__brand"><i class="fa fa-file-text-o"></i></div>
+            <div class="uhc-d__hdr-mid">
+              <div class="row1">
+                <h2>ข้อมูลใบงาน</h2>
+                <div class="seg demo-mode" style="transform:scale(0.92);transform-origin:left center"><span class="on"><span>เปิดงานใหม่</span></span><span><span>เพิ่มเครื่อง</span></span></div>
+              </div>
+              <div class="uhc-d__hdr-meta demo-meta">
+                <span>เลข <strong class="jobno">69-0634</strong></span>
+                <span>รับเรื่อง <strong>2026-12-03</strong></span>
+                <span>ผู้รับ <strong>Max</strong></span>
+              </div>
+            </div>
+            <a class="save demo-save is-hidden" href="#"><i class="fa fa-floppy-o"></i> บันทึก</a>
+          </div>
+          <div class="uhc-d__progress"><div class="uhc-d__track demo-steps-d" role="navigation" aria-label="ขั้นตอน"></div></div>
+        </article>
+        <p class="fake-form-hint">↓ เนื้อหาขั้นตอน</p>
+      </div></div>
+    </div>
+  </div>
+
+  <script>
+    var STEPS = [
+      { id: 1, lbl: 'ข้อมูลลูกค้า' },
+      { id: 2, lbl: 'ข้อมูลเครื่องซ่อม' },
+      { id: 3, lbl: 'เครื่องสำรอง' },
+      { id: 4, lbl: 'ตรวจสอบข้อมูล' }
+    ];
+    var state = { step: 2, save: false, existing: false, pick: 'c' };
+
+    function renderStepnav(container, variant) {
+      if (!container) { return; }
+      if (variant === 'd') {
+        container.innerHTML = STEPS.map(function (s) {
+          var cls = 'uhc-d__step';
+          if (s.id < state.step) { cls += ' is-done'; }
+          else if (s.id === state.step) { cls += ' is-current'; }
+          return '<button type="button" class="' + cls + '" data-step="' + s.id + '"><div class="uhc-d__dot">' + s.id + '</div><span>' + s.lbl + '</span></button>';
+        }).join('');
+        container.querySelectorAll('[data-step]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.step = parseInt(btn.getAttribute('data-step'), 10);
+            document.getElementById('demoStep').value = String(state.step);
+            refresh();
+          });
+        });
+        return;
+      }
+      var html = [];
+      STEPS.forEach(function (s, i) {
+        if (i) { html.push('<span class="stepnav__line" aria-hidden="true"></span>'); }
+        var cls = 'stepnav__item';
+        if (s.id < state.step) { cls += ' is-done'; }
+        else if (s.id === state.step) { cls += ' is-current'; }
+        html.push('<button type="button" class="' + cls + '" data-step="' + s.id + '"><span class="stepnav__num">' + s.id + '</span><span class="stepnav__lbl">' + s.lbl + '</span></button>');
+      });
+      container.innerHTML = html.join('');
+      container.querySelectorAll('[data-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.step = parseInt(btn.getAttribute('data-step'), 10);
+          document.getElementById('demoStep').value = String(state.step);
+          refresh();
+        });
+      });
+    }
+
+    function refresh() {
+      document.querySelectorAll('.demo-save').forEach(function (el) {
+        var show = state.step === 4 || state.save;
+        el.classList.toggle('is-hidden', !show);
+      });
+      document.querySelectorAll('.demo-meta').forEach(function (el) {
+        el.style.display = state.existing ? 'none' : '';
+      });
+      document.querySelectorAll('.demo-steps').forEach(function (el) {
+        renderStepnav(el, el.closest('[data-variant]') ? el.closest('[data-variant]').getAttribute('data-variant') : 'a');
+      });
+      document.querySelectorAll('.demo-steps-d').forEach(function (el) {
+        renderStepnav(el, 'd');
+      });
+      document.querySelectorAll('.demo-mode').forEach(function (seg) {
+        var spans = seg.querySelectorAll(':scope > span');
+        if (spans[0]) { spans[0].classList.toggle('on', !state.existing); }
+        if (spans[1]) { spans[1].classList.toggle('on', state.existing); }
+      });
+    }
+
+    document.querySelectorAll('.pick').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.pick = btn.getAttribute('data-pick');
+        document.querySelectorAll('.pick').forEach(function (b) { b.classList.toggle('is-on', b === btn); });
+        document.querySelectorAll('.sample-wrap').forEach(function (w) {
+          w.classList.toggle('is-visible', w.getAttribute('data-sample') === state.pick);
+        });
+      });
+    });
+    document.getElementById('demoStep').addEventListener('change', function () {
+      state.step = parseInt(this.value, 10);
+      refresh();
+    });
+    document.getElementById('demoSave').addEventListener('change', function () {
+      state.save = this.checked;
+      refresh();
+    });
+    document.getElementById('demoExisting').addEventListener('change', function () {
+      state.existing = this.checked;
+      refresh();
+    });
+    refresh();
+  </script>
+</body>
+</html>

@@ -193,9 +193,9 @@
 		if (block) {
 			block.style.display = isExisting ? 'none' : '';
 		}
-		var remarks = document.getElementById('mn-addjob-remarks-block');
-		if (remarks) {
-			remarks.style.display = isExisting ? 'none' : '';
+		var spareBlock = document.getElementById('mn-addjob-spare-block');
+		if (spareBlock) {
+			spareBlock.style.display = isExisting ? 'none' : '';
 		}
 		var summary = document.getElementById('mn-addjob-existing-summary');
 		var tsIdEl = document.getElementById('existing_ts_id');
@@ -634,7 +634,7 @@
 	 * - undefined
 	 */
 	/**
-	 * ล็อก/ปลดเบลอส่วนกรอกลูกค้า–ที่อยู่ จนกว่าจะเลือก End user หรือ มีบริษัท รปภ.
+	 * อัปเดตสถานะหลังเลือกประเภทลูกค้า (ไม่เบลอ/ไม่ล็อกช่องกรอก — คำใบ้อยู่ที่ aj_cus_hint ใน assist)
 	 */
 	window.mnAjSyncCustomerGate = function () {
 		var gate = document.getElementById('mn_aj_customer_gated');
@@ -644,8 +644,12 @@
 		var g1 = document.getElementById('ts_customer_group1');
 		var g2 = document.getElementById('ts_customer_group2');
 		var on = (g1 && g1.checked) || (g2 && g2.checked);
-		gate.classList.toggle('is-locked', !on);
-		gate.setAttribute('aria-hidden', on ? 'false' : 'true');
+		gate.classList.remove('is-locked');
+		gate.setAttribute('aria-hidden', 'false');
+		var hint = document.getElementById('aj_cus_hint');
+		if (hint) {
+			hint.hidden = !!on;
+		}
 	};
 
 	window.add_hideCustomer = function (mode) {

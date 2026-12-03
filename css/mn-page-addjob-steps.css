@@ -1,0 +1,228 @@
+/* Step Workflow หน้าเปิดใบซ่อม — ใช้ accent ฟ้าเดียวกับธีม mn (--mn-accent) */
+.mn-addjob-form-page {
+  --mn-aj-step-accent: var(--mn-accent, #0369a1);
+  --mn-aj-step-accent-soft: var(--mn-accent-soft, #e0f2fe);
+  --mn-aj-step-done: #16a34a;
+  --mn-aj-step-todo: #94a3b8;
+}
+
+/* ─ การ์ดรวม Ribbon (แบบ C): แถบฟ้า + step ในกรอบเดียว ไม่ซ้อนการ์ด ─ */
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-bar.mn-ajf-bar--ribbon {
+  position: relative;
+  top: auto;
+  z-index: 2;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
+  max-width: 920px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mn-border, #e2e8f0);
+  border-radius: 12px;
+  box-shadow: var(--mn-shadow, 0 4px 24px rgba(15, 23, 42, 0.08));
+  background: var(--mn-surface, #fff);
+  margin-bottom: 12px;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: var(--mn-accent, #0369a1);
+  color: #fff;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__ribbon-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: transparent;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon label + label { border-left-color: rgba(255, 255, 255, 0.35); }
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon span { color: #e0f2fe; }
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-seg--ribbon input:checked + span {
+  background: #fff;
+  color: #075985;
+  font-weight: 600;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__meta.mn-ajf-bar__pills {
+  flex: 1 1 220px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 0.82rem;
+  color: #fff;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 0;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__pill b {
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__date input[type="date"] {
+  width: auto;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--mn-text, #0f172a);
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__save {
+  margin-left: 0;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  background: #fff !important;
+  color: #075985 !important;
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__existing {
+  padding: 0 14px 8px;
+  background: var(--mn-accent, #0369a1);
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__existing-pill {
+  width: 100%;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  background: rgba(0, 0, 0, 0.12);
+}
+.mn-addjob-form-page .mn-ajf-bar--ribbon #mn-addjob-change-existing { color: #e0f2fe; font-size: 0.82rem; }
+.mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-stepnav--inbar {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+}
+@media (max-width: 720px) {
+  .mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__meta.mn-ajf-bar__pills { justify-content: flex-start; }
+  .mn-addjob-form-page .mn-ajf-bar--ribbon .mn-ajf-bar__save { width: 100%; justify-content: center; }
+}
+
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-cols { display: none; }
+.mn-addjob-form-page .mn-ajf-workflow { display: flex; flex-direction: column; gap: 16px; max-width: 920px; margin: 0 auto; width: 100%; }
+.mn-addjob-form-page .mn-aj-step-pane { display: none; min-width: 0; }
+.mn-addjob-form-page.mn-ajf-step-1 .mn-aj-step-pane[data-aj-step-panel="1"],
+.mn-addjob-form-page.mn-ajf-step-2 .mn-aj-step-pane[data-aj-step-panel="2"],
+.mn-addjob-form-page.mn-ajf-step-3 .mn-aj-step-pane[data-aj-step-panel="2"],
+.mn-addjob-form-page.mn-ajf-step-3 .mn-aj-step-pane[data-aj-step-panel="3"],
+.mn-addjob-form-page.mn-ajf-step-4 .mn-aj-step-pane[data-aj-step-panel="4"] { display: block; }
+
+.mn-addjob-form-page.mn-ajf-step-2 #mn_aj_machine_section .mn-ajf-sparewrap { display: none !important; }
+.mn-addjob-form-page.mn-ajf-step-3 #mn_aj_machine_section.is-step-spare-only .mn-ajf-items__bar,
+.mn-addjob-form-page.mn-ajf-step-3 #mn_aj_machine_section.is-step-spare-only .mn-ajf-item > :not(.mn-ajf-item__head):not(.mn-ajf-sparewrap) { display: none !important; }
+.mn-addjob-form-page.mn-ajf-step-3 #mn_aj_machine_section.is-step-spare-only .mn-ajf-item__head { display: flex; }
+.mn-addjob-form-page.mn-ajf-step-3 #mn_aj_machine_section.is-step-spare-skip .mn-ajf-sparewrap { display: none !important; }
+
+.mn-addjob-form-page .mn-ajf-stepnav {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px;
+  margin: 4px 0 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--mn-surface, #fff); border: 1px solid var(--mn-border, #e2e8f0);
+  box-shadow: var(--mn-shadow, 0 4px 24px rgba(15, 23, 42, 0.08));
+}
+.mn-addjob-form-page.mn-ajf-workflow-on .mn-ajf-stepnav:not(.mn-ajf-stepnav--inbar) { display: none; }
+.mn-addjob-form-page .mn-ajf-stepnav__line {
+  flex: 1 1 24px; min-width: 12px; max-width: 48px; height: 2px; background: #e2e8f0; border-radius: 1px;
+}
+.mn-addjob-form-page .mn-ajf-stepnav__item {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 4px 8px;
+  border: 0; background: transparent; cursor: pointer; font: inherit; color: var(--mn-step-todo, #94a3b8);
+}
+.mn-addjob-form-page .mn-ajf-stepnav__item.is-current { color: var(--mn-aj-step-accent, #0369a1); }
+.mn-addjob-form-page .mn-ajf-stepnav__item.is-done { color: var(--mn-aj-step-done, #16a34a); }
+.mn-addjob-form-page .mn-ajf-stepnav__num {
+  width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; font-weight: 700; border: 2px solid currentColor; background: #fff;
+}
+.mn-addjob-form-page .mn-ajf-stepnav__item.is-current .mn-ajf-stepnav__num {
+  background: var(--mn-aj-step-accent, #0369a1); color: #fff; border-color: var(--mn-aj-step-accent, #0369a1);
+}
+.mn-addjob-form-page .mn-ajf-stepnav__item.is-done .mn-ajf-stepnav__num {
+  background: var(--mn-aj-step-done, #16a34a); color: #fff; border-color: var(--mn-aj-step-done, #16a34a); font-size: 0;
+}
+.mn-addjob-form-page .mn-ajf-stepnav__item.is-done .mn-ajf-stepnav__num::before {
+  content: '\f00c'; font-family: FontAwesome; font-size: 0.85rem; line-height: 1;
+}
+.mn-addjob-form-page .mn-ajf-stepnav__lbl { font-size: 0.75rem; font-weight: 600; text-align: center; line-height: 1.25; }
+
+/* รายการสถานะซ้ำกับ step nav บนจอใหญ่ — แสดงเฉพาะมือถือ */
+.mn-addjob-form-page .mn-ajf-stepprog {
+  display: none; gap: 6px; margin-bottom: 4px; max-width: 920px; margin-left: auto; margin-right: auto; width: 100%;
+}
+@media (max-width: 640px) {
+  .mn-addjob-form-page .mn-ajf-stepprog { display: grid; }
+}
+.mn-addjob-form-page .mn-ajf-prog__row {
+  display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; border-radius: 8px;
+  font-size: 0.84rem; background: #f8fafc; border: 1px solid #e2e8f0;
+}
+.mn-addjob-form-page .mn-ajf-prog__row.is-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.mn-addjob-form-page .mn-ajf-prog__row.is-current { background: var(--mn-aj-step-accent-soft, #e0f2fe); border-color: #bae6fd; color: #075985; }
+.mn-addjob-form-page .mn-ajf-prog__badge { font-size: 0.78rem; font-weight: 600; }
+
+.mn-addjob-form-page .mn-ajf-step-foot {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+  max-width: 920px; margin: 8px auto 0; width: 100%; padding-bottom: 24px;
+}
+.mn-addjob-form-page .mn-ajf-step-btn {
+  appearance: none; font: inherit; cursor: pointer; min-height: 40px; padding: 0 20px; border-radius: 10px; font-weight: 600;
+}
+.mn-addjob-form-page .mn-ajf-step-btn.is-ghost { border: 1px solid #cbd5e1; background: #fff; color: #334155; }
+.mn-addjob-form-page .mn-ajf-step-btn.is-ghost:disabled { opacity: 0.45; cursor: default; }
+.mn-addjob-form-page .mn-ajf-step-btn.is-primary {
+  margin-left: auto; border: 0; background: var(--mn-aj-step-accent, #0369a1); color: #fff;
+}
+.mn-addjob-form-page .mn-ajf-step-btn.is-primary:hover { filter: brightness(1.06); }
+
+.mn-addjob-form-page .mn-ajf-tag {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 0.68rem; font-weight: 600;
+}
+.mn-addjob-form-page .mn-ajf-tag--req { background: #fee2e2; color: #b91c1c; }
+.mn-addjob-form-page .mn-ajf-tag--opt { background: #f1f5f9; color: #64748b; }
+.mn-addjob-form-page .mn-ajf-save--main { display: inline-flex; margin-top: 14px; width: 100%; justify-content: center; min-height: 44px; font-size: 1rem; }
+.mn-addjob-form-page.mn-ajf-step-4 .mn-ajf-save--main,
+.mn-addjob-form-page.mn-ajf-step-4 #mn_aj_bar_save { display: inline-flex !important; }
+
+.mn-addjob-form-page .mn-aj-review { display: flex; flex-direction: column; gap: 12px; }
+.mn-addjob-form-page .mn-aj-review-block {
+  padding: 12px 14px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fafafa;
+}
+.mn-addjob-form-page .mn-aj-review-block__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-weight: 600; color: #334155;
+}
+.mn-addjob-form-page .mn-aj-review-edit {
+  border: 0; background: transparent; color: var(--mn-aj-step-accent, #0369a1); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+}
+.mn-addjob-form-page .mn-aj-review-dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 0.88rem; }
+.mn-addjob-form-page .mn-aj-review-dl dt { margin: 0; color: #64748b; font-weight: 500; }
+.mn-addjob-form-page .mn-aj-review-dl dd { margin: 0; color: #0f172a; word-break: break-word; }
+.mn-addjob-form-page .mn-aj-review-list { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; }
+.mn-addjob-form-page .mn-aj-review-cause { color: #475569; font-size: 0.84rem; }
+
+.mn-addjob-form-page .content.mn-workspace { overflow-x: hidden; }
+.mn-addjob-form-page .mn-ajf-side--legacy { display: none !important; }
+
+@media (max-width: 640px) {
+  .mn-addjob-form-page .mn-ajf-stepnav__line { display: none; }
+  .mn-addjob-form-page .mn-ajf-stepnav { gap: 8px; justify-content: space-between; }
+  .mn-addjob-form-page .mn-ajf-stepnav__item { min-width: 0; flex: 1 1 22%; }
+  .mn-addjob-form-page .mn-ajf-stepnav__lbl { font-size: 0.68rem; }
+}

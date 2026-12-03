@@ -237,8 +237,11 @@
 			}
 		});
 		$(document).on('click', '.result p', function () {
-			$(this).parents('.search-box-user').find('input[type="text"]').val($(this).text());
-			$(this).parent('.result').empty();
+			var $p = $(this);
+			var $n = $p.find('.mn-aj-cus-suggest__name');
+			var name = $.trim($n.length ? $n.text() : $p.text());
+			$p.parents('.search-box-user').find('input[type="text"]').val(name);
+			$p.parent('.result').empty();
 		});
 
 		$('.search-box-sec input[type="text"]').on('keyup input', function () {
@@ -253,8 +256,11 @@
 			}
 		});
 		$(document).on('click', '.result_sec p', function () {
-			$(this).parents('.search-box-sec').find('input[type="text"]').val($(this).text());
-			$(this).parent('.result_sec').empty();
+			var $p = $(this);
+			var $n = $p.find('.mn-aj-cus-suggest__name');
+			var name = $.trim($n.length ? $n.text() : $p.text());
+			$p.parents('.search-box-sec').find('input[type="text"]').val(name);
+			$p.parent('.result_sec').empty();
 		});
 
 		$('.search-box-tambon input').on('keyup input', function () {
